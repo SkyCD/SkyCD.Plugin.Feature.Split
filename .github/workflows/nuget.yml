@@ -1,0 +1,31 @@
+name: Plugin NuGet
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published marketplace version to mirror to GitHub Packages
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  # Host integration is enabled after the SkyCD cutover that maps
+  # SkyCD.Plugin.Feature.Split in tools/scripts/ci/test-standalone-plugin.ps1.
+  release:
+    permissions:
+      contents: write
+      packages: write
+    uses: SkyCD/SkyCD/.github/workflows/plugin-release.yml@main
+    with:
+      publish: ${{ github.event_name == 'push' && github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' && inputs.version != '' }}
+      version: ${{ inputs.version || '' }}
+      skycd-ref: 4a9cb5f0fd624802de12938caf74602a4fec94c3

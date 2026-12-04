@@ -1,0 +1,72 @@
+namespace SkyCD.Plugin.Feature.Split.Localization;
+
+/// <summary>Localization keys owned by Split, namespaced to its stable plugin id.</summary>
+public static class SplitKeys
+{
+    private const string Prefix = "plugins.SkyCD.Plugin.Feature.Split.ui.";
+
+    public const string MenuTitle = Prefix + "MenuTitle";
+    public const string DialogTitle = Prefix + "DialogTitle";
+    public const string WelcomeStep = Prefix + "WelcomeStep";
+    public const string WelcomeText = Prefix + "WelcomeText";
+    public const string ProgressStep = Prefix + "ProgressStep";
+    public const string SummaryStep = Prefix + "SummaryStep";
+    public const string GeneratedCount = Prefix + "GeneratedCount";
+    public const string MissingCount = Prefix + "MissingCount";
+    public const string UnknownMissingCount = Prefix + "UnknownMissingCount";
+    public const string LimitsStep = Prefix + "LimitsStep";
+    public const string OutputStep = Prefix + "OutputStep";
+    public const string Back = Prefix + "Back";
+    public const string Next = Prefix + "Next";
+    public const string EntrySummary = Prefix + "EntrySummary";
+    public const string OutputFolder = Prefix + "OutputFolder";
+    public const string FileNamePattern = Prefix + "FileNamePattern";
+    public const string PatternHint = Prefix + "PatternHint";
+    public const string EntriesPerPart = Prefix + "EntriesPerPart";
+    public const string PartSize = Prefix + "PartSize";
+    public const string PartSizeHint = Prefix + "PartSizeHint";
+    public const string PartSizeUnit = Prefix + "PartSizeUnit";
+    public const string Bytes = Prefix + "Bytes";
+    public const string SavingFormat = Prefix + "SavingFormat";
+    public const string Action = Prefix + "Action";
+    public const string NoEntries = Prefix + "NoEntries";
+    public const string NoOpenCatalog = Prefix + "NoOpenCatalog";
+    public const string UnsavedCatalog = Prefix + "UnsavedCatalog";
+    public const string NoWritableFormat = Prefix + "NoWritableFormat";
+    public const string HostUnavailable = Prefix + "HostUnavailable";
+    public const string EntriesRequired = Prefix + "EntriesRequired";
+    public const string EntriesInvalid = Prefix + "EntriesInvalid";
+    public const string SizeInvalid = Prefix + "SizeInvalid";
+    public const string SizeUnitRequired = Prefix + "SizeUnitRequired";
+    public const string SizeTooLarge = Prefix + "SizeTooLarge";
+    public const string SizeTooSmall = Prefix + "SizeTooSmall";
+    public const string OutputFolderRequired = Prefix + "OutputFolderRequired";
+    public const string SplitFeedback = Prefix + "SplitFeedback";
+    public const string OutputFolderInvalid = Prefix + "OutputFolderInvalid";
+    public const string ElevationTitle = Prefix + "ElevationTitle";
+    public const string ElevationPrompt = Prefix + "ElevationPrompt";
+    public const string OutputFolderUnavailable = Prefix + "OutputFolderUnavailable";
+    public const string FolderPickerUnavailable = Prefix + "FolderPickerUnavailable";
+    public const string FolderPickerNotLocal = Prefix + "FolderPickerNotLocal";
+    public const string OutputConflict = Prefix + "OutputConflict";
+    public const string PatternExtensionMismatch = Prefix + "PatternExtensionMismatch";
+    public const string PatternInvalid = Prefix + "PatternInvalid";
+    public const string ExpandedPatternInvalid = Prefix + "ExpandedPatternInvalid";
+    public const string TargetPathTooLong = Prefix + "TargetPathTooLong";
+    public const string OutputFolderTooLong = Prefix + "OutputFolderTooLong";
+    public const string ProgressStatus = Prefix + "ProgressStatus";
+    public const string LossWarningTitle = Prefix + "LossWarningTitle";
+    public const string HierarchyWarning = Prefix + "HierarchyWarning";
+    public const string FormatLossWarning = Prefix + "FormatLossWarning";
+    public const string Planning = Prefix + "Planning";
+    public const string WritingParts = Prefix + "WritingParts";
+    public const string Cancelling = Prefix + "Cancelling";
+    public const string Outcome = Prefix + "Outcome";
+    public const string Completed = Prefix + "Completed";
+    public const string Cancelled = Prefix + "Cancelled";
+    public const string CancelledIncomplete = Prefix + "CancelledIncomplete";
+    public const string PublishedParts = Prefix + "PublishedParts";
+    public const string CleanupIncomplete = Prefix + "CleanupIncomplete";
+    public const string FailedIncomplete = Prefix + "FailedIncomplete";
+    public const string Failed = Prefix + "Failed";
+}

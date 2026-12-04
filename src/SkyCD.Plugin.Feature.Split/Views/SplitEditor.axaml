@@ -1,0 +1,191 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:converters="using:Avalonia.Data.Converters"
+        xmlns:i18n="clr-namespace:SkyCD.UI.Localization;assembly=SkyCD.UI"
+        xmlns:loc="clr-namespace:SkyCD.Plugin.Feature.Split.Localization"
+        xmlns:vm="clr-namespace:SkyCD.Plugin.Feature.Split.ViewModels"
+        x:Class="SkyCD.Plugin.Feature.Split.Views.SplitEditor"
+        x:DataType="vm:SplitDialogViewModel">
+
+    <Grid RowDefinitions="*,Auto">
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="*,Auto">
+            <Grid Name="BrandColumn" Grid.RowSpan="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource SkySplitWizardArtWidth}" />
+                </Grid.ColumnDefinitions>
+                <Border ClipToBounds="True">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                            <GradientStop Offset="0" Color="{DynamicResource SkyWizardBrandHighlight}" />
+                            <GradientStop Offset="1" Color="{DynamicResource SkyWizardBrandShadow}" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Grid>
+                        <Grid.Styles>
+                            <Style Selector="Image">
+                                <Setter Property="Stretch" Value="UniformToFill" />
+                                <Setter Property="IsHitTestVisible" Value="False" />
+                                <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+                            </Style>
+                        </Grid.Styles>
+                        <Image Name="WelcomeArt" Source="/Assets/Wizard/Welcome.png" IsVisible="{Binding IsWelcomeStep}" />
+                        <Image Name="LimitsArt" Source="/Assets/Wizard/Limits.png" IsVisible="{Binding IsLimitsStep}" />
+                        <Image Name="OutputArt" Source="/Assets/Wizard/Output.png" IsVisible="{Binding IsOutputStep}" />
+                        <Image Name="ProgressArt" Source="/Assets/Wizard/Progress.png" IsVisible="{Binding IsProgressStep}" />
+                        <Image Name="SummaryArt" Source="/Assets/Wizard/Summary.png" IsVisible="{Binding IsSummaryStep}" />
+                    </Grid>
+                </Border>
+            </Grid>
+            <ScrollViewer Name="PageScroll" Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="{DynamicResource SkyInsetLg}" Spacing="{DynamicResource SkySpaceMd}">
+                    <StackPanel IsVisible="{Binding IsWelcomeStep}" Spacing="{DynamicResource SkySpaceSm}">
+                        <TextBlock Name="WelcomeHeading" Classes="h1" TextWrapping="Wrap" Focusable="True" IsTabStop="False"
+                                   Text="{i18n:Translate {x:Static loc:SplitKeys.WelcomeStep}}" />
+                        <TextBlock TextWrapping="Wrap" Text="{Binding WelcomeText}" />
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding IsLimitsStep}" Spacing="{DynamicResource SkySpaceMd}">
+                        <TextBlock Classes="h1" TextWrapping="Wrap"
+                                   Text="{i18n:Translate {x:Static loc:SplitKeys.LimitsStep}}" />
+                        <TextBlock TextWrapping="Wrap" Text="{Binding EntrySummary}" />
+                        <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
+                            <TextBlock TextWrapping="Wrap" Text="{i18n:Translate {x:Static loc:SplitKeys.EntriesPerPart}}" />
+                            <TextBox Name="EntriesInput" Text="{Binding EntriesPerPart, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="{i18n:Translate {x:Static loc:SplitKeys.EntriesPerPart}}" />
+                        </StackPanel>
+                        <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
+                            <TextBlock TextWrapping="Wrap" Text="{i18n:Translate {x:Static loc:SplitKeys.PartSize}}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SkySpaceXs}">
+                                <TextBox Name="SizeInput" Text="{Binding PartSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="{i18n:Translate {x:Static loc:SplitKeys.PartSize}}" />
+                                <ComboBox Name="SizeUnitPicker" Grid.Column="1" MinWidth="{DynamicResource SkyWizardButtonMinWidth}"
+                                          ItemsSource="{Binding SizeUnits}"
+                                          SelectedItem="{Binding PartSizeUnit, Mode=TwoWay}"
+                                          AutomationProperties.Name="{i18n:Translate {x:Static loc:SplitKeys.PartSizeUnit}}" />
+                            </Grid>
+                            <TextBlock Classes="caption" TextWrapping="Wrap"
+                                       Text="{i18n:Translate {x:Static loc:SplitKeys.PartSizeHint}}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding IsOutputStep}" Spacing="{DynamicResource SkySpaceSm}">
+                        <TextBlock Classes="h1" TextWrapping="Wrap"
+                                   Text="{i18n:Translate {x:Static loc:SplitKeys.OutputStep}}" />
+                        <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
+                            <TextBlock TextWrapping="Wrap" Text="{i18n:Translate {x:Static loc:SplitKeys.SavingFormat}}" />
+                            <ComboBox x:Name="FormatPicker"
+                                      ItemsSource="{Binding Formats}"
+                                      SelectedItem="{Binding SelectedSplitFormat, Mode=TwoWay}"
+                                      AutomationProperties.Name="{i18n:Translate {x:Static loc:SplitKeys.SavingFormat}}"
+                                      HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SplitFormatOption">
+                                        <TextBlock Text="{Binding DisplayName}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
+                            <TextBlock TextWrapping="Wrap" Text="{i18n:Translate {x:Static loc:SplitKeys.OutputFolder}}" />
+                            <Grid Name="OutputFolderFields" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                                  ColumnSpacing="{DynamicResource SkySpaceXs}">
+                                <Grid.Styles>
+                                    <Style Selector="Grid.stacked">
+                                        <Setter Property="RowSpacing" Value="{DynamicResource SkySpaceXs}" />
+                                    </Style>
+                                </Grid.Styles>
+                                <TextBox Name="OutputFolderInput" Text="{Binding OutputFolder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="{i18n:Translate {x:Static loc:SplitKeys.OutputFolder}}" />
+                                <Button Classes="text-action" Name="OutputFolderBrowse" Grid.Column="1" HorizontalAlignment="Right"
+                                        Content="{i18n:Translate {x:Static i18n:UiKeys.Browse}}" Click="OnBrowseClicked" />
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
+                            <TextBlock TextWrapping="Wrap" Text="{i18n:Translate {x:Static loc:SplitKeys.FileNamePattern}}" />
+                            <TextBox Name="PatternInput" Text="{Binding FileNamePattern, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="{i18n:Translate {x:Static loc:SplitKeys.FileNamePattern}}" />
+                            <TextBlock Text="{i18n:Translate {x:Static loc:SplitKeys.PatternHint}}"
+                                       Classes="caption" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding IsProgressStep}" Spacing="{DynamicResource SkySpaceSm}">
+                        <TextBlock Name="ProgressHeading" Classes="h1" TextWrapping="Wrap" Focusable="True" IsTabStop="False"
+                                   Text="{i18n:Translate {x:Static loc:SplitKeys.ProgressStep}}" />
+                        <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                        <ProgressBar AutomationProperties.Name="{i18n:Translate {x:Static i18n:UiKeys.Progress}}"
+                                     Value="{Binding ProgressPercent}" IsIndeterminate="{Binding IsPlanning}" />
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding IsSummaryStep}" Spacing="{DynamicResource SkySpaceSm}">
+                        <TextBlock Name="SummaryHeading" Classes="h1" TextWrapping="Wrap" Focusable="True" IsTabStop="False"
+                                   Text="{i18n:Translate {x:Static loc:SplitKeys.SummaryStep}}" />
+                        <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                        <Border Name="ResultCounts" Classes.success="{Binding Succeeded}" Padding="{DynamicResource SkyInsetSm}"
+                                CornerRadius="{DynamicResource SkyCornerRadius}">
+                            <Border.Styles>
+                                <Style Selector="Border">
+                                    <Setter Property="Background" Value="{DynamicResource SkyAlertErrorBackground}" />
+                                    <Setter Property="TextElement.Foreground" Value="{DynamicResource SkyAlertErrorForeground}" />
+                                </Style>
+                                <Style Selector="Border.success">
+                                    <Setter Property="Background" Value="{DynamicResource SkyAlertSuccessBackground}" />
+                                    <Setter Property="TextElement.Foreground" Value="{DynamicResource SkyAlertSuccessForeground}" />
+                                </Style>
+                            </Border.Styles>
+                            <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
+                                <TextBlock Text="{Binding GeneratedSummary}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding MissingSummary}" TextWrapping="Wrap"
+                                           IsVisible="{Binding MissingSummary, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" />
+                                <SelectableTextBlock Name="ResultMessage" Text="{Binding FeedbackText}" TextWrapping="Wrap"
+                                                     Focusable="True"
+                                                     IsVisible="{Binding FeedbackText, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
+                                                     AutomationProperties.LiveSetting="Assertive"
+                                                     AutomationProperties.Name="{i18n:Translate {x:Static loc:SplitKeys.SplitFeedback}}"
+                                                     SelectionBrush="{DynamicResource SkyTextSelectionBackground}"
+                                                     SelectionForegroundBrush="{DynamicResource SkyTextSelectionForeground}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+            <StackPanel Grid.Row="1" Grid.Column="1"
+                        IsVisible="{Binding ShowFeedback}"
+                        Margin="{DynamicResource SkyInsetSm}" Spacing="{DynamicResource SkySpaceXs}">
+                <ScrollViewer Name="FeedbackScroll"
+                              MaxHeight="{DynamicResource SkyWizardErrorMaxHeight}"
+                              HorizontalScrollBarVisibility="Disabled" Focusable="True" IsTabStop="False"
+                              AutomationProperties.Name="{i18n:Translate {x:Static loc:SplitKeys.SplitFeedback}}">
+                    <SelectableTextBlock Name="FeedbackMessage" Text="{Binding FeedbackText}" TextWrapping="Wrap" Focusable="True"
+                                         AutomationProperties.LiveSetting="Assertive"
+                                         Foreground="{DynamicResource SkyErrorForeground}"
+                                         SelectionBrush="{DynamicResource SkyTextSelectionBackground}"
+                                         SelectionForegroundBrush="{DynamicResource SkyTextSelectionForeground}" />
+                </ScrollViewer>
+            </StackPanel>
+        </Grid>
+        <Border Name="NavigationBar" Grid.Row="1" Padding="{DynamicResource SkyInsetLg}" Background="{DynamicResource ThemeControlLowBrush}"
+                BorderBrush="{DynamicResource ThemeControlMidBrush}" BorderThickness="0,1,0,0">
+            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                       ItemSpacing="{DynamicResource SkySpaceSm}" LineSpacing="{DynamicResource SkySpaceSm}">
+                <Button Content="{i18n:Translate {x:Static loc:SplitKeys.Back}}"
+                        Command="{Binding BackCommand}" IsEnabled="{Binding CanGoBack}" MinWidth="{DynamicResource SkyWizardButtonMinWidth}" />
+                <Button Content="{i18n:Translate {x:Static loc:SplitKeys.Next}}"
+                        IsVisible="{Binding ShowNext}" IsDefault="{Binding CanNext}" IsEnabled="{Binding CanNext}"
+                        Command="{Binding NextCommand}" MinWidth="{DynamicResource SkyWizardButtonMinWidth}" />
+                <Button Content="{i18n:Translate {x:Static loc:SplitKeys.Action}}"
+                        IsVisible="{Binding IsOutputStep}" IsDefault="True"
+                        Command="{Binding SplitCommand}" MinWidth="{DynamicResource SkyWizardButtonMinWidth}" />
+                <Button Name="DismissButton" Classes.close="{Binding IsSummaryStep}"
+                        IsDefault="{Binding IsSummaryStep}" IsCancel="True"
+                        MinWidth="{DynamicResource SkyWizardButtonMinWidth}" Click="OnCancelClicked">
+                    <Button.Styles>
+                        <Style Selector="Button">
+                            <Setter Property="Content" Value="{i18n:Translate {x:Static i18n:UiKeys.Cancel}}" />
+                        </Style>
+                        <Style Selector="Button.close">
+                            <Setter Property="Content" Value="{i18n:Translate {x:Static i18n:UiKeys.Close}}" />
+                        </Style>
+                    </Button.Styles>
+                </Button>
+            </WrapPanel>
+        </Border>
+    </Grid>
+</UserControl>
