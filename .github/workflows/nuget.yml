@@ -18,9 +18,14 @@ permissions:
   packages: read
 
 jobs:
-  # Host integration is enabled after the SkyCD cutover that maps
-  # SkyCD.Plugin.Feature.Split in tools/scripts/ci/test-standalone-plugin.ps1.
+  host-integration:
+    uses: SkyCD/SkyCD/.github/workflows/plugin-host-tests.yml@main
+    with:
+      plugin-ref: ${{ inputs.version && format('v{0}', inputs.version) || github.ref }}
+      skycd-ref: 13821e296b50c6aec2440528609ad1eab20f386f
+
   release:
+    needs: host-integration
     permissions:
       contents: write
       packages: write
@@ -28,4 +33,4 @@ jobs:
     with:
       publish: ${{ github.event_name == 'push' && github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' && inputs.version != '' }}
       version: ${{ inputs.version || '' }}
-      skycd-ref: 4a9cb5f0fd624802de12938caf74602a4fec94c3
+      skycd-ref: 13821e296b50c6aec2440528609ad1eab20f386f
