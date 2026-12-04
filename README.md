@@ -10,7 +10,7 @@ Use the .NET 10 SDK and a SkyCD checkout that provides the host UI and test supp
 
 ```sh
 git clone https://github.com/SkyCD/SkyCD.git .host/SkyCD
-git -C .host/SkyCD checkout 13821e296b50c6aec2440528609ad1eab20f386f
+git -C .host/SkyCD checkout 762621f5284c3a47c93a811b3341ea5e44cffe1d
 dotnet restore src/SkyCD.Plugin.Feature.Split/SkyCD.Plugin.Feature.Split.csproj --locked-mode
 dotnet test tests/SkyCD.Plugin.Feature.Split.Tests/SkyCD.Plugin.Feature.Split.Tests.csproj --configuration Release
 ```
