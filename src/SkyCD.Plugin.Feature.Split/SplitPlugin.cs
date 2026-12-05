@@ -59,6 +59,12 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
     /// <inheritdoc />
     public IReadOnlyDictionary<string, string> GetTranslations() => SplitLocalization.Translations;
 
+    /// <summary>Cultures with an embedded catalog. Implements the SDK#38 contract once released.</summary>
+    public IReadOnlySet<string> GetSupportedCultures() => SplitLocalization.GetSupportedCultures();
+
+    /// <summary>One embedded YAML catalog, or null so the host falls back to English.</summary>
+    public string? GetCatalog(string cultureName) => SplitLocalization.GetCatalog(cultureName);
+
     /// <inheritdoc />
     public async Task ExecuteMenuCommandAsync(string commandId, MenuCommandContext context,
         CancellationToken cancellationToken = default)
