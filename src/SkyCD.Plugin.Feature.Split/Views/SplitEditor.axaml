@@ -161,8 +161,8 @@
                 </ScrollViewer>
             </StackPanel>
         </Grid>
-        <Border Name="NavigationBar" Grid.Row="1" Padding="{DynamicResource SkyInsetLg}" Background="{DynamicResource ThemeControlLowBrush}"
-                BorderBrush="{DynamicResource ThemeControlMidBrush}" BorderThickness="0,1,0,0">
+        <Border Name="NavigationBar" Grid.Row="1" Padding="{DynamicResource SkyInsetLg}" Background="{DynamicResource ThemeControlMidBrush}"
+                BorderBrush="{DynamicResource ThemeBorderLowBrush}" BorderThickness="0,1,0,0">
             <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right"
                        ItemSpacing="{DynamicResource SkySpaceSm}" LineSpacing="{DynamicResource SkySpaceSm}">
                 <Button Content="{i18n:Translate {x:Static loc:SplitKeys.Back}}"
