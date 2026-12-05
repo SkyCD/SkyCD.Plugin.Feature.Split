@@ -29,5 +29,6 @@
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="SkyCD.Plugin.Feature.Split.Tests" />
+        <InternalsVisibleTo Include="SkyCD.Plugin.Feature.Split.Ui.Tests" />
     </ItemGroup>
 </Project>
