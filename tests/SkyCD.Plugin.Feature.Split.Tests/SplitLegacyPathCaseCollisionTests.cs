@@ -31,6 +31,7 @@ using Xunit;
 
 namespace SkyCD.Plugin.Feature.Split.Tests;
 
+[Collection(nameof(SplitLocalizationCollection))]
 public sealed class SplitLegacyPathCaseCollisionTests
 {
     private const string FileFolderLoss = "File paths also needed as folders on reopen";
@@ -542,8 +543,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
         ]);
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        const string localizationNamespace = "plugins.SkyCD.Plugin.Feature.Split";
-        localization.Register(localizationNamespace, new SplitPlugin());
+        SplitTestLocalization.EnsureRegistered();
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -584,7 +584,6 @@ public sealed class SplitLegacyPathCaseCollisionTests
         finally
         {
             localization.SetCulture(previousCulture);
-            localization.Unregister(localizationNamespace);
         }
     }
 
@@ -856,3 +855,6 @@ public sealed class SplitLegacyPathCaseCollisionTests
             MaxPartSizeBytes = maxBytes
         };
 }
+
+[CollectionDefinition(nameof(SplitLocalizationCollection), DisableParallelization = true)]
+public sealed class SplitLocalizationCollection;
