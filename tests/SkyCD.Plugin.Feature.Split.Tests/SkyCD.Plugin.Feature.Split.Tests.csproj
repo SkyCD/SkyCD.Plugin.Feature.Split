@@ -23,5 +23,6 @@
         <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.UI/SkyCD.UI.csproj" />
         <ProjectReference Include="$(SkyCDHostRoot)/Plugins/SkyCD.Plugin.FileFormat.LegacySkyCD/SkyCD.Plugin.FileFormat.LegacySkyCD.csproj" />
         <ProjectReference Include="$(SkyCDHostRoot)/tests/SkyCD.TestSupport/SkyCD.TestSupport.csproj" />
+        <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.App/SkyCD.App.csproj" />
     </ItemGroup>
 </Project>

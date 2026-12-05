@@ -18,14 +18,7 @@ permissions:
   packages: read
 
 jobs:
-  host-integration:
-    uses: SkyCD/SkyCD/.github/workflows/plugin-host-tests.yml@main
-    with:
-      plugin-ref: ${{ inputs.version && format('v{0}', inputs.version) || github.ref }}
-      skycd-ref: 762621f5284c3a47c93a811b3341ea5e44cffe1d
-
   release:
-    needs: host-integration
     permissions:
       contents: write
       packages: write
@@ -33,4 +26,4 @@ jobs:
     with:
       publish: ${{ github.event_name == 'push' && github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' && inputs.version != '' }}
       version: ${{ inputs.version || '' }}
-      skycd-ref: 762621f5284c3a47c93a811b3341ea5e44cffe1d
+      skycd-ref: f8600f6b6fd00925ecfe3dcec5260fb5f7c3546d

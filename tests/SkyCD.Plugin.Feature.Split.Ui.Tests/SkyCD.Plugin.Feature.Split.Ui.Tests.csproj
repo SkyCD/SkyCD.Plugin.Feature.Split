@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="coverlet.collector" Version="10.1.0" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+        <PackageReference Include="xunit.v3" Version="[3.2.2]" />
+        <PackageReference Include="Avalonia.Headless.XUnit" Version="12.1.6" />
+        <PackageReference Include="Avalonia.Themes.Simple" Version="12.1.6" />
+        <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" />
+        <ProjectReference Include="../../src/SkyCD.Plugin.Feature.Split/SkyCD.Plugin.Feature.Split.csproj" />
+        <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.Presentation/SkyCD.Presentation.csproj" />
+        <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.Plugin.Runtime/SkyCD.Plugin.Runtime.csproj" />
+        <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.UI/SkyCD.UI.csproj" />
+        <ProjectReference Include="$(SkyCDHostRoot)/Plugins/SkyCD.Plugin.FileFormat.LegacySkyCD/SkyCD.Plugin.FileFormat.LegacySkyCD.csproj" />
+        <ProjectReference Include="$(SkyCDHostRoot)/tests/SkyCD.TestSupport/SkyCD.TestSupport.csproj" />
+        <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.App/SkyCD.App.csproj" />
+    </ItemGroup>
+</Project>
