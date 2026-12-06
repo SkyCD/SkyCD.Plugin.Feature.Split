@@ -31,12 +31,12 @@ public static class SplitKeys
     public const string Next = "common.next";
     public const string EntrySummary = "window.general.entry_summary";
     public const string OutputFolder = "window.general.output_folder";
-    public const string FileNamePattern = "window.general.file_name_pattern";
-    public const string PatternHint = "window.general.pattern_hint";
+    public const string FileNamePattern = "window.general.file_name.pattern";
+    public const string PatternHint = "window.general.file_name.hint";
     public const string EntriesPerPart = "window.general.entries_per_part";
-    public const string PartSize = "window.general.part_size";
-    public const string PartSizeHint = "window.general.part_size_hint";
-    public const string PartSizeUnit = "window.general.part_size_unit";
+    public const string PartSize = "window.general.part_size.label";
+    public const string PartSizeHint = "window.general.part_size.hint";
+    public const string PartSizeUnit = "window.general.part_size.unit";
     public const string Bytes = "window.general.bytes";
     public const string SavingFormat = "window.general.saving_format";
     public const string Action = "window.general.action";
