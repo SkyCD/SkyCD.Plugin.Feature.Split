@@ -104,7 +104,7 @@ public sealed class SplitPickerLifecycleTests
         }
         else
         {
-            Assert.Equal(LocalizationService.Current.Get(SplitKeys.FolderPickerUnavailable), dialog.ViewModel.ErrorText);
+            Assert.Equal(SplitKeys.Text.Get(SplitKeys.FolderPickerUnavailable), dialog.ViewModel.ErrorText);
             Assert.Same(dialog.Editor.FindControl<TextBox>("OutputFolderInput"),
                 dialog.Window.FocusManager?.GetFocusedElement());
         }

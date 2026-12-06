@@ -52,7 +52,7 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
     /// <inheritdoc />
     public IReadOnlyCollection<MenuContribution> GetMenuContributions() =>
     [
-        new(SplitCommandId, LocalizationService.Current.Get(SplitKeys.MenuTitle), FileMenuLocation,
+        new(SplitCommandId, SplitKeys.Text.Get(SplitKeys.MenuTitle), FileMenuLocation,
             FileMenuOrder, RequiresWritableFormat: true)
     ];
 
@@ -79,14 +79,14 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
 
         if (catalogApi is null)
         {
-            await NotifyAsync(context, LocalizationService.Current.Get(SplitKeys.NoOpenCatalog),
+            await NotifyAsync(context, SplitKeys.Text.Get(SplitKeys.NoOpenCatalog),
                 cancellationToken);
             return;
         }
 
         if (saveHost is null || dialogApi is null)
         {
-            await NotifyAsync(context, LocalizationService.Current.Get(SplitKeys.HostUnavailable),
+            await NotifyAsync(context, SplitKeys.Text.Get(SplitKeys.HostUnavailable),
                 cancellationToken);
             return;
         }
@@ -96,7 +96,7 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
         // A catalog can contain the host's Library root without any user entries.
         if (entries.Count == 0 || (entries.Count == 1 && SplitPlanner.IsLibraryRoot(entries[0])))
         {
-            await NotifyAsync(context, LocalizationService.Current.Get(SplitKeys.NoEntries),
+            await NotifyAsync(context, SplitKeys.Text.Get(SplitKeys.NoEntries),
                 cancellationToken);
             return;
         }
@@ -106,7 +106,7 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
             .ToArray();
         if (formats.Length == 0)
         {
-            await NotifyAsync(context, LocalizationService.Current.Get(SplitKeys.NoWritableFormat),
+            await NotifyAsync(context, SplitKeys.Text.Get(SplitKeys.NoWritableFormat),
                 cancellationToken);
             return;
         }
@@ -118,7 +118,7 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
         };
         var viewModel = new SplitDialogViewModel(
             string.IsNullOrWhiteSpace(sourcePath)
-                ? LocalizationService.Current.Get(SplitKeys.UnsavedCatalog)
+                ? SplitKeys.Text.Get(SplitKeys.UnsavedCatalog)
                 : Path.GetFileName(sourcePath),
             entries.Count,
             string.IsNullOrWhiteSpace(sourcePath)
@@ -130,7 +130,7 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
                 entries, request, preview => ConfirmDataLossAsync(preview), progress, token));
 
         await dialogApi.ShowAsync(new HostWindowRequest(
-            LocalizationService.Current.Get(SplitKeys.DialogTitle),
+            SplitKeys.Text.Get(SplitKeys.DialogTitle),
             560,
             400,
             () => new SplitEditor { DataContext = viewModel }));
@@ -154,7 +154,7 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
             return false;
         }
 
-        var localization = LocalizationService.Current;
+        var localization = SplitKeys.Text;
         var result = await dialogApi.AskAsync(new QuestionRequest(localization.Get(SplitKeys.ElevationTitle),
             localization.Get(SplitKeys.ElevationPrompt), QuestionButtons.YesNoCancel)).ConfigureAwait(false);
         return result == QuestionResult.Yes;
@@ -173,7 +173,7 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
 
     internal static QuestionRequest BuildDataLossQuestion(SplitDataLossPreview preview)
     {
-        var localization = LocalizationService.Current;
+        var localization = SplitKeys.Text;
         var paragraphs = new List<string>(2);
         if (preview.PromotedEntryCount > 0)
         {
@@ -182,10 +182,9 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
 
         if (preview.FormatLosses.Count > 0)
         {
-            var intro = CatalogDataLossText.HasCompatibilityAdvisory(preview.FormatLosses)
-                ? UiKeys.FormatWarningIntro
-                : SplitKeys.FormatLossWarning;
-            paragraphs.Add(localization.Format(intro, preview.FormatDisplayName));
+            paragraphs.Add(CatalogDataLossText.HasCompatibilityAdvisory(preview.FormatLosses)
+                ? LocalizationService.Current.Format(UiKeys.FormatWarningIntro, preview.FormatDisplayName)
+                : localization.Format(SplitKeys.FormatLossWarning, preview.FormatDisplayName));
         }
 
         return new QuestionRequest(localization.Get(SplitKeys.LossWarningTitle),

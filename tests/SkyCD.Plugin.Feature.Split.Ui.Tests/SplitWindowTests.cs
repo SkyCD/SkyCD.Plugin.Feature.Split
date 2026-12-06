@@ -379,7 +379,7 @@ public sealed class SplitWindowTests
             Assert.Same(size, window.FocusManager?.GetFocusedElement());
             Assert.Equal("invalid", size.Text);
             var sizePeer = ControlAutomationPeer.CreatePeerForElement(size);
-            var sizeHint = localization.Get(SplitKeys.PartSizeHint);
+            var sizeHint = SplitKeys.Text.Get(SplitKeys.PartSizeHint);
             Assert.Equal(viewModel.ErrorText + Environment.NewLine + sizeHint, sizePeer.GetHelpText());
             size.Text = string.Empty;
             Assert.Empty(viewModel.ErrorText);
@@ -660,7 +660,7 @@ public sealed class SplitWindowTests
                 Assert.Equal(width == 480, brand.IsEffectivelyVisible);
                 AssertField(entries, SplitKeys.EntriesPerPart);
                 AssertField(size, SplitKeys.PartSize);
-                Assert.Equal(localization.Get(SplitKeys.PartSizeUnit), AutomationProperties.GetName(units));
+                Assert.Equal(SplitKeys.Text.Get(SplitKeys.PartSizeUnit), AutomationProperties.GetName(units));
                 AssertFitsHorizontally(units);
 
                 viewModel.NextCommand.Execute(null);
@@ -709,7 +709,7 @@ public sealed class SplitWindowTests
 
             void AssertField(Control control, string labelKey)
             {
-                var name = localization.Get(labelKey);
+                var name = SplitKeys.Text.Get(labelKey);
                 Assert.Equal(name, AutomationProperties.GetName(control));
                 Assert.True(control.Bounds.Width >= 80, $"Field '{name}' is only {control.Bounds.Width} pixels wide at {window.ClientSize.Width} pixels.");
                 AssertFitsHorizontally(control);
@@ -799,7 +799,7 @@ public sealed class SplitWindowTests
             Assert.Equal("bad.json", pattern.Text);
             Assert.Contains("Įveskite failo pavadinimą", viewModel.ErrorText, StringComparison.Ordinal);
             var patternPeer = ControlAutomationPeer.CreatePeerForElement(pattern);
-            var patternHint = localization.Get(SplitKeys.PatternHint);
+            var patternHint = SplitKeys.Text.Get(SplitKeys.PatternHint);
             Assert.Equal(viewModel.ErrorText + Environment.NewLine + patternHint, patternPeer.GetHelpText());
 
             pattern.Text = "part {n}.json";
@@ -1026,8 +1026,8 @@ public sealed class SplitWindowTests
             Assert.Contains(cleanupWarning, viewModel.CleanupWarning);
             Assert.Contains(firstPart, viewModel.CleanupWarning);
             Assert.True(viewModel.IsSummaryStep);
-            Assert.Equal(localization.Format(SplitKeys.GeneratedCount, 1), viewModel.GeneratedSummary);
-            Assert.Equal(localization.Format(SplitKeys.MissingCount, 1), viewModel.MissingSummary);
+            Assert.Equal(SplitKeys.Text.Format(SplitKeys.GeneratedCount, 1), viewModel.GeneratedSummary);
+            Assert.Equal(SplitKeys.Text.Format(SplitKeys.MissingCount, 1), viewModel.MissingSummary);
             var back = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
                 button.IsEffectivelyVisible && ReferenceEquals(button.Command, viewModel.BackCommand));
             var next = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
@@ -1050,7 +1050,7 @@ public sealed class SplitWindowTests
             Assert.Same(message, window.FocusManager?.GetFocusedElement());
 
             var pattern = editor.FindControl<TextBox>("PatternInput")!;
-            var patternHint = localization.Get(SplitKeys.PatternHint);
+            var patternHint = SplitKeys.Text.Get(SplitKeys.PatternHint);
             Assert.Equal(viewModel.ErrorText + Environment.NewLine + patternHint,
                 ControlAutomationPeer.CreatePeerForElement(pattern).GetHelpText());
             var feedbackRegionName = cultureName == "lt" ? "Skaidymo informacija" : "Split feedback";
@@ -1269,7 +1269,7 @@ public sealed class SplitWindowTests
             Assert.True(counts.IsEffectivelyVisible);
             Assert.DoesNotContain("success", counts.Classes);
             Assert.Contains(counts.GetVisualDescendants().OfType<TextBlock>(), block =>
-                block.IsEffectivelyVisible && block.Text == localization.Format(SplitKeys.MissingCount, 1));
+                block.IsEffectivelyVisible && block.Text == SplitKeys.Text.Format(SplitKeys.MissingCount, 1));
             AssertStepArtwork(editor, "SummaryArt");
             var back = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
                 button.IsEffectivelyVisible && ReferenceEquals(button.Command, viewModel.BackCommand));
@@ -1301,7 +1301,7 @@ public sealed class SplitWindowTests
                 var successCounts = successEditor.FindControl<Border>("ResultCounts")!;
                 Assert.Contains("success", successCounts.Classes);
                 Assert.Contains(successCounts.GetVisualDescendants().OfType<TextBlock>(), block =>
-                    block.IsEffectivelyVisible && block.Text == localization.Format(SplitKeys.GeneratedCount, 1));
+                    block.IsEffectivelyVisible && block.Text == SplitKeys.Text.Format(SplitKeys.GeneratedCount, 1));
                 Assert.Empty(success.MissingSummary);
                 Assert.Single(Directory.GetFiles(output));
                 var close = successEditor.FindControl<Button>("DismissButton")!;
