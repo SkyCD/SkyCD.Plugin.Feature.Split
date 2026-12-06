@@ -73,7 +73,7 @@ public sealed class LocalizationCatalogTests
     public void EnglishCatalogCoversEveryKey()
     {
         var english = Parse(RegisteredCatalog().GetCatalog("en")!);
-        const string scope = "plugins.SkyCD.Plugin.Feature.Split.";
+        const string scope = "plugins.feature.split.";
         var fields = typeof(SplitKeys).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(field => field.IsLiteral)
             .Select(field => (string)field.GetRawConstantValue()!);

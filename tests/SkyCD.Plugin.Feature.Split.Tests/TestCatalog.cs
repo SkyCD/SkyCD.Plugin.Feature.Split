@@ -193,7 +193,7 @@ internal sealed class TestCatalog
 /// <summary>Registers the plugin catalogs so dialog and notification assertions see real messages.</summary>
 internal static class SplitTestLocalization
 {
-    public const string Namespace = "plugins.SkyCD.Plugin.Feature.Split";
+    public const string Namespace = "plugins.feature.split";
 
     private static readonly object Gate = new();
     private static bool registered;

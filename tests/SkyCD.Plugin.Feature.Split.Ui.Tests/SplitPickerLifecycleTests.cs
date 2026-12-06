@@ -138,7 +138,7 @@ public sealed class SplitPickerLifecycleTests
 
     private sealed class PickerDialog : IDisposable
     {
-        private const string LocalizationNamespace = "plugins.SkyCD.Plugin.Feature.Split";
+        private const string LocalizationNamespace = "plugins.feature.split";
         private static readonly FieldInfo StorageProviderField = typeof(TopLevel)
             .GetField("_storageProvider", BindingFlags.Instance | BindingFlags.NonPublic)!;
         private static readonly FieldInfo PickingField = typeof(SplitEditor)

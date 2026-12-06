@@ -62,7 +62,7 @@ public sealed class SplitWindowTests
     [InlineData("lt", "Baitai")]
     public async Task SizeUnitMenuLocalizesBytesWithoutChangingTheByteLimit(string cultureName, string bytesLabel)
     {
-        const string localizationNamespace = "plugins.SkyCD.Plugin.Feature.Split";
+        const string localizationNamespace = "plugins.feature.split";
         using var workspace = new TestWorkspace();
         SplitRequest? captured = null;
         var viewModel = new SplitDialogViewModel("catalog", 12, workspace.Root,
@@ -121,7 +121,7 @@ public sealed class SplitWindowTests
     public void SplitPresentsOlderReaderAdvisoriesWithoutClaimingTheWriterDropsData(
         string cultureName, bool includeActualLoss)
     {
-        const string localizationNamespace = "plugins.SkyCD.Plugin.Feature.Split";
+        const string localizationNamespace = "plugins.feature.split";
         const string format = "Example format";
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
@@ -178,7 +178,7 @@ public sealed class SplitWindowTests
     public void SplitWarningDistinguishesHierarchyChangesFromFormatLoss(
         string cultureName, int promotedCount, bool hasFormatLoss)
     {
-        const string localizationNamespace = "plugins.SkyCD.Plugin.Feature.Split";
+        const string localizationNamespace = "plugins.feature.split";
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
         localization.Register(localizationNamespace, new SplitPlugin());
@@ -228,7 +228,7 @@ public sealed class SplitWindowTests
     public async Task SplitWarningDetailsCanBeReadWithTheKeyboardAndKeepCancelAsTheDefault(
         string cultureName, string detailsName)
     {
-        const string localizationNamespace = "plugins.SkyCD.Plugin.Feature.Split";
+        const string localizationNamespace = "plugins.feature.split";
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
         localization.Register(localizationNamespace, new SplitPlugin());
@@ -298,7 +298,7 @@ public sealed class SplitWindowTests
     [InlineData(2.0, "lt")]
     public async Task WelcomeLimitsAndOutputKeepKeyboardNavigationInsideTheHostWindow(double scaling, string cultureName)
     {
-        const string localizationNamespace = "plugins.SkyCD.Plugin.Feature.Split";
+        const string localizationNamespace = "plugins.feature.split";
         using var workspace = new TestWorkspace();
         var viewModel = new SplitDialogViewModel("catalog", 12, workspace.CreateDirectory(new string('a', 100)),
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
@@ -429,7 +429,7 @@ public sealed class SplitWindowTests
     public async Task GeneratedNamesAndFolderFailuresReportGuidanceInsideTheResultsArea(
         string cultureName, string invalidNameText, string longTargetText, string badFolderText)
     {
-        const string localizationNamespace = "plugins.SkyCD.Plugin.Feature.Split";
+        const string localizationNamespace = "plugins.feature.split";
         using var workspace = new TestWorkspace();
         var output = workspace.CreateDirectory("parts");
         var blockedFolder = Path.Combine(workspace.CreateFile("block", "keep"), "parts");
@@ -530,7 +530,7 @@ public sealed class SplitWindowTests
     [InlineData("lt")]
     public async Task ResizingTheHostedOutputStepKeepsEveryActionVisibleAndKeyboardReachable(string cultureName)
     {
-        const string localizationNamespace = "plugins.SkyCD.Plugin.Feature.Split";
+        const string localizationNamespace = "plugins.feature.split";
         using var workspace = new TestWorkspace();
         var viewModel = new SplitDialogViewModel("catalog", 12, workspace.Root,
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
@@ -624,7 +624,7 @@ public sealed class SplitWindowTests
     [InlineData("lt")]
     public async Task HostedFormKeepsLabelsAndInputsUsableAtNarrowWidths(string cultureName)
     {
-        const string localizationNamespace = "plugins.SkyCD.Plugin.Feature.Split";
+        const string localizationNamespace = "plugins.feature.split";
         using var workspace = new TestWorkspace();
         var viewModel = new SplitDialogViewModel("catalog", 12, workspace.CreateDirectory(new string('a', 100)),
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
@@ -757,7 +757,7 @@ public sealed class SplitWindowTests
     [AvaloniaFact]
     public async Task LithuanianOutputErrorsFocusTheFieldAndKeepLongFeedbackScrollable()
     {
-        const string localizationNamespace = "plugins.SkyCD.Plugin.Feature.Split";
+        const string localizationNamespace = "plugins.feature.split";
         using var workspace = new TestWorkspace();
         var existingFile = workspace.CreateFile("catalog.json", "catalog");
         var conflictPath = Path.Combine(workspace.Root, new string('a', 500), "part 1.json");
@@ -840,7 +840,7 @@ public sealed class SplitWindowTests
     public async Task FailedCleanupShowsOnlyRemainingFilesAndPreservesTheOriginalFailure(
         string cultureName, bool cancel, string warning, string status)
     {
-        const string localizationNamespace = "plugins.SkyCD.Plugin.Feature.Split";
+        const string localizationNamespace = "plugins.feature.split";
         using var workspace = new TestWorkspace();
         var output = workspace.CreateDirectory("parts");
         var unrelated = workspace.CreateFile(Path.Combine("parts", "keep.txt"), "keep");
@@ -954,7 +954,7 @@ public sealed class SplitWindowTests
     public async Task TargetLengthFailureShowsPublishedPartsInsideTheResultsArea(
         string cultureName, string status, string targetGuidance, string cleanupWarning)
     {
-        const string localizationNamespace = "plugins.SkyCD.Plugin.Feature.Split";
+        const string localizationNamespace = "plugins.feature.split";
         using var workspace = new TestWorkspace();
         var output = workspace.CreateDirectory(Path.Combine("parts",
             Path.Combine(Enumerable.Repeat(new string('p', 92), 6).ToArray())));
@@ -1190,7 +1190,7 @@ public sealed class SplitWindowTests
     public async Task FirstPartShowsWritingAndCancellationUntilTheStagedFileIsRemoved(
         string cultureName, string writingText, string cancellingText, string cancelledText)
     {
-        const string localizationNamespace = "plugins.SkyCD.Plugin.Feature.Split";
+        const string localizationNamespace = "plugins.feature.split";
         using var workspace = new TestWorkspace();
         var output = workspace.CreateDirectory("parts");
         var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1409,7 +1409,7 @@ public sealed class SplitWindowTests
     [AvaloniaFact]
     public async Task HostWindowDisablesMinimizeFromWelcomeThroughTheResultsStep()
     {
-        const string localizationNamespace = "plugins.SkyCD.Plugin.Feature.Split";
+        const string localizationNamespace = "plugins.feature.split";
         using var workspace = new TestWorkspace();
         var viewModel = new SplitDialogViewModel("catalog", 12, workspace.Root,
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
