@@ -57,13 +57,17 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
     ];
 
     /// <inheritdoc />
-    public IReadOnlyDictionary<string, string> GetTranslations() => SplitLocalization.Translations;
+    private static readonly EmbeddedTranslationCatalog Catalogs =
+        new(typeof(SplitPlugin).Assembly, "SkyCD.Plugin.Feature.Split.Translations.");
 
-    /// <summary>Cultures with an embedded catalog. Implements the SDK#38 contract once released.</summary>
-    public IReadOnlySet<string> GetSupportedCultures() => SplitLocalization.GetSupportedCultures();
+    /// <inheritdoc />
+    public IReadOnlyDictionary<string, string> GetTranslations() => Catalogs.GetTranslations();
 
-    /// <summary>One embedded YAML catalog, or null so the host falls back to English.</summary>
-    public string? GetCatalog(string cultureName) => SplitLocalization.GetCatalog(cultureName);
+    /// <inheritdoc />
+    public IReadOnlySet<string> GetSupportedCultures() => Catalogs.GetSupportedCultures();
+
+    /// <inheritdoc />
+    public string? GetCatalog(string cultureName) => Catalogs.GetCatalog(cultureName);
 
     /// <inheritdoc />
     public async Task ExecuteMenuCommandAsync(string commandId, MenuCommandContext context,
