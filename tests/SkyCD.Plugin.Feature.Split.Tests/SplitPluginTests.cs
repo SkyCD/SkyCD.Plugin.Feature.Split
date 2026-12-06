@@ -25,7 +25,7 @@ public sealed class SplitPluginTests
         var contribution = Assert.Single(new SplitPlugin().GetMenuContributions());
 
         Assert.Equal(SplitPlugin.SplitCommandId, contribution.CommandId);
-        Assert.Equal(LocalizationService.Current.Get(SplitKeys.MenuTitle), contribution.Title);
+        Assert.Equal(SplitKeys.Text.Get(SplitKeys.MenuTitle), contribution.Title);
         Assert.NotEqual(SplitKeys.MenuTitle, contribution.Title);
         Assert.Equal("File", contribution.Location);
         Assert.Equal(140, contribution.Order);
@@ -61,7 +61,7 @@ public sealed class SplitPluginTests
 
         await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
 
-        Assert.Equal(LocalizationService.Current.Get(SplitKeys.NoOpenCatalog), Assert.Single(host.Messages));
+        Assert.Equal(SplitKeys.Text.Get(SplitKeys.NoOpenCatalog), Assert.Single(host.Messages));
     }
 
     [Fact]
@@ -74,7 +74,7 @@ public sealed class SplitPluginTests
 
         await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
 
-        Assert.Equal(LocalizationService.Current.Get(SplitKeys.HostUnavailable), Assert.Single(host.Messages));
+        Assert.Equal(SplitKeys.Text.Get(SplitKeys.HostUnavailable), Assert.Single(host.Messages));
     }
 
     [Theory]
@@ -91,7 +91,7 @@ public sealed class SplitPluginTests
 
         await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
 
-        Assert.Equal(LocalizationService.Current.Get(SplitKeys.NoEntries), Assert.Single(host.Messages));
+        Assert.Equal(SplitKeys.Text.Get(SplitKeys.NoEntries), Assert.Single(host.Messages));
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class SplitPluginTests
 
         await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
 
-        Assert.Equal(LocalizationService.Current.Get(SplitKeys.NoWritableFormat), Assert.Single(host.Messages));
+        Assert.Equal(SplitKeys.Text.Get(SplitKeys.NoWritableFormat), Assert.Single(host.Messages));
     }
 
     [Theory]
@@ -123,7 +123,7 @@ public sealed class SplitPluginTests
         await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
 
         var request = Assert.Single(dialogs.Requests);
-        Assert.Equal(LocalizationService.Current.Get(SplitKeys.DialogTitle), request.Title);
+        Assert.Equal(SplitKeys.Text.Get(SplitKeys.DialogTitle), request.Title);
         Assert.Equal(560, request.Width);
         Assert.Equal(400, request.Height);
         Assert.Empty(host.Messages);

@@ -51,10 +51,10 @@ public sealed partial class SplitDialogViewModel : ObservableObject
     /// <summary>Gets the source catalog entry count.</summary>
     public int EntryCount { get; }
 
-    public string WelcomeText => LocalizationService.Current.Format(SplitKeys.WelcomeText, SourceName, EntryCount);
+    public string WelcomeText => SplitKeys.Text.Format(SplitKeys.WelcomeText, SourceName, EntryCount);
 
     /// <summary>Gets the source catalog entry count as dialog text.</summary>
-    public string EntrySummary => LocalizationService.Current.Format(SplitKeys.EntrySummary, EntryCount);
+    public string EntrySummary => SplitKeys.Text.Format(SplitKeys.EntrySummary, EntryCount);
 
     /// <summary>Gets the saving formats the parts can be written in.</summary>
     public IReadOnlyList<SplitFormatOption> Formats { get; }
@@ -207,7 +207,7 @@ public sealed partial class SplitDialogViewModel : ObservableObject
         OutcomeMessage = null;
         if (SelectedSplitFormat is not { } format)
         {
-            ReportValidation(LocalizationService.Current.Get(SplitKeys.NoWritableFormat), nameof(SelectedSplitFormat));
+            ReportValidation(SplitKeys.Text.Get(SplitKeys.NoWritableFormat), nameof(SelectedSplitFormat));
             return;
         }
 
@@ -222,7 +222,7 @@ public sealed partial class SplitDialogViewModel : ObservableObject
         IsBusy = true;
         IsPlanning = true;
         ProgressPercent = 0;
-        StatusText = LocalizationService.Current.Get(SplitKeys.Planning);
+        StatusText = SplitKeys.Text.Get(SplitKeys.Planning);
         Page = WizardPage.Progress;
         int? plannedCount = null;
         var generatedCount = 0;
@@ -265,55 +265,55 @@ public sealed partial class SplitDialogViewModel : ObservableObject
             plannedCount = generatedCount;
             RequiresCleanupAcknowledgment = cleanupPaths.Count > 0 || publishedPaths.Count > 0;
             ProgressPercent = 100;
-            OutcomeMessage = LocalizationService.Current.Format(SplitKeys.Outcome,
+            OutcomeMessage = SplitKeys.Text.Format(SplitKeys.Outcome,
                 SourceName, result.TotalEntries, result.Parts.Count, request.OutputFolder);
             Succeeded = true;
             StatusText = RequiresCleanupAcknowledgment
-                ? LocalizationService.Current.Get(SplitKeys.Completed)
+                ? SplitKeys.Text.Get(SplitKeys.Completed)
                 : OutcomeMessage;
         }
         catch (OperationCanceledException)
         {
-            StatusText = LocalizationService.Current.Get(HasIncompleteCleanup() ? SplitKeys.CancelledIncomplete : SplitKeys.Cancelled);
+            StatusText = SplitKeys.Text.Get(HasIncompleteCleanup() ? SplitKeys.CancelledIncomplete : SplitKeys.Cancelled);
             return;
         }
         catch (SplitOutputConflictException exception)
         {
-            StatusText = LocalizationService.Current.Get(HasIncompleteCleanup() ? SplitKeys.FailedIncomplete : SplitKeys.Failed);
-            ReportValidation(LocalizationService.Current.Format(SplitKeys.OutputConflict, exception.TargetPath),
+            StatusText = SplitKeys.Text.Get(HasIncompleteCleanup() ? SplitKeys.FailedIncomplete : SplitKeys.Failed);
+            ReportValidation(SplitKeys.Text.Format(SplitKeys.OutputConflict, exception.TargetPath),
                 nameof(FileNamePattern));
             return;
         }
         catch (SplitPatternException)
         {
-            StatusText = LocalizationService.Current.Get(HasIncompleteCleanup() ? SplitKeys.FailedIncomplete : SplitKeys.Failed);
-            ReportValidation(LocalizationService.Current.Get(SplitKeys.ExpandedPatternInvalid), nameof(FileNamePattern));
+            StatusText = SplitKeys.Text.Get(HasIncompleteCleanup() ? SplitKeys.FailedIncomplete : SplitKeys.Failed);
+            ReportValidation(SplitKeys.Text.Get(SplitKeys.ExpandedPatternInvalid), nameof(FileNamePattern));
             return;
         }
         catch (SplitTargetPathTooLongException)
         {
-            StatusText = LocalizationService.Current.Get(HasIncompleteCleanup() ? SplitKeys.FailedIncomplete : SplitKeys.Failed);
-            ReportValidation(LocalizationService.Current.Get(SplitKeys.TargetPathTooLong), nameof(FileNamePattern));
+            StatusText = SplitKeys.Text.Get(HasIncompleteCleanup() ? SplitKeys.FailedIncomplete : SplitKeys.Failed);
+            ReportValidation(SplitKeys.Text.Get(SplitKeys.TargetPathTooLong), nameof(FileNamePattern));
             return;
         }
         catch (SplitOutputFolderException exception) when (exception.InnerException is PathTooLongException)
         {
-            StatusText = LocalizationService.Current.Get(HasIncompleteCleanup() ? SplitKeys.FailedIncomplete : SplitKeys.Failed);
-            ReportValidation(LocalizationService.Current.Get(SplitKeys.OutputFolderTooLong), nameof(OutputFolder));
+            StatusText = SplitKeys.Text.Get(HasIncompleteCleanup() ? SplitKeys.FailedIncomplete : SplitKeys.Failed);
+            ReportValidation(SplitKeys.Text.Get(SplitKeys.OutputFolderTooLong), nameof(OutputFolder));
             return;
         }
         catch (Exception exception) when (exception is SplitOutputFolderException or UnauthorizedAccessException
             or DirectoryNotFoundException)
         {
-            StatusText = LocalizationService.Current.Get(HasIncompleteCleanup() ? SplitKeys.FailedIncomplete : SplitKeys.Failed);
-            ReportValidation(LocalizationService.Current.Format(SplitKeys.OutputFolderUnavailable, request.OutputFolder),
+            StatusText = SplitKeys.Text.Get(HasIncompleteCleanup() ? SplitKeys.FailedIncomplete : SplitKeys.Failed);
+            ReportValidation(SplitKeys.Text.Format(SplitKeys.OutputFolderUnavailable, request.OutputFolder),
                 nameof(OutputFolder));
             return;
         }
         catch (Exception exception)
         {
             ErrorText = CatalogWriteErrorText.Describe(exception);
-            StatusText = LocalizationService.Current.Get(HasIncompleteCleanup() ? SplitKeys.FailedIncomplete : SplitKeys.Failed);
+            StatusText = SplitKeys.Text.Get(HasIncompleteCleanup() ? SplitKeys.FailedIncomplete : SplitKeys.Failed);
             return;
         }
         finally
@@ -341,20 +341,20 @@ public sealed partial class SplitDialogViewModel : ObservableObject
                 var warnings = new List<string>();
                 if (publishedPaths.Count > 0)
                 {
-                    warnings.Add(LocalizationService.Current.Format(SplitKeys.PublishedParts,
+                    warnings.Add(SplitKeys.Text.Format(SplitKeys.PublishedParts,
                         string.Join(Environment.NewLine, publishedPaths)));
                 }
 
                 if (cleanupPaths.Count > 0)
                 {
-                    warnings.Add(LocalizationService.Current.Format(SplitKeys.CleanupIncomplete,
+                    warnings.Add(SplitKeys.Text.Format(SplitKeys.CleanupIncomplete,
                         string.Join(Environment.NewLine, cleanupPaths)));
                 }
 
                 CleanupWarning = string.Join(Environment.NewLine + Environment.NewLine, warnings);
             }
 
-            var localization = LocalizationService.Current;
+            var localization = SplitKeys.Text;
             GeneratedSummary = localization.Format(SplitKeys.GeneratedCount, generatedCount);
             MissingSummary = plannedCount switch
             {
@@ -375,7 +375,7 @@ public sealed partial class SplitDialogViewModel : ObservableObject
     {
         if (runCancellation is { IsCancellationRequested: false } cancellation)
         {
-            StatusText = LocalizationService.Current.Get(SplitKeys.Cancelling);
+            StatusText = SplitKeys.Text.Get(SplitKeys.Cancelling);
             cancellation.Cancel();
         }
     }
@@ -395,8 +395,8 @@ public sealed partial class SplitDialogViewModel : ObservableObject
         IsPlanning = false;
         ProgressPercent = progress.Percent;
         StatusText = progress.PartsWritten == 0
-            ? LocalizationService.Current.Format(SplitKeys.WritingParts, progress.TotalParts)
-            : LocalizationService.Current.Format(SplitKeys.ProgressStatus,
+            ? SplitKeys.Text.Format(SplitKeys.WritingParts, progress.TotalParts)
+            : SplitKeys.Text.Format(SplitKeys.ProgressStatus,
                 progress.PartsWritten, progress.TotalParts, progress.EntriesWritten, progress.TotalEntries);
     }
 
@@ -427,7 +427,7 @@ public sealed partial class SplitDialogViewModel : ObservableObject
 
             if (string.IsNullOrWhiteSpace(path))
             {
-                ReportValidation(LocalizationService.Current.Get(SplitKeys.FolderPickerNotLocal), nameof(OutputFolder));
+                ReportValidation(SplitKeys.Text.Get(SplitKeys.FolderPickerNotLocal), nameof(OutputFolder));
                 return;
             }
 
@@ -440,7 +440,7 @@ public sealed partial class SplitDialogViewModel : ObservableObject
         }
         catch (Exception)
         {
-            ReportValidation(LocalizationService.Current.Get(SplitKeys.FolderPickerUnavailable), nameof(OutputFolder));
+            ReportValidation(SplitKeys.Text.Get(SplitKeys.FolderPickerUnavailable), nameof(OutputFolder));
         }
     }
 
@@ -477,7 +477,7 @@ public sealed partial class SplitDialogViewModel : ObservableObject
         var folder = OutputFolder;
         if (string.IsNullOrWhiteSpace(folder))
         {
-            failure = LocalizationService.Current.Get(SplitKeys.OutputFolderRequired);
+            failure = SplitKeys.Text.Get(SplitKeys.OutputFolderRequired);
             return false;
         }
 
@@ -487,18 +487,18 @@ public sealed partial class SplitDialogViewModel : ObservableObject
         }
         catch (PathTooLongException)
         {
-            failure = LocalizationService.Current.Get(SplitKeys.OutputFolderTooLong);
+            failure = SplitKeys.Text.Get(SplitKeys.OutputFolderTooLong);
             return false;
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
         {
-            failure = LocalizationService.Current.Get(SplitKeys.OutputFolderInvalid);
+            failure = SplitKeys.Text.Get(SplitKeys.OutputFolderInvalid);
             return false;
         }
 
         if (File.Exists(folder))
         {
-            failure = LocalizationService.Current.Get(SplitKeys.OutputFolderInvalid);
+            failure = SplitKeys.Text.Get(SplitKeys.OutputFolderInvalid);
             return false;
         }
 
@@ -510,13 +510,13 @@ public sealed partial class SplitDialogViewModel : ObservableObject
         }
         catch (SplitPatternException)
         {
-            failure = LocalizationService.Current.Get(SplitKeys.PatternInvalid);
+            failure = SplitKeys.Text.Get(SplitKeys.PatternInvalid);
             return false;
         }
 
         if (!ExtensionMatchesFormat(pattern, format))
         {
-            failure = LocalizationService.Current.Format(SplitKeys.PatternExtensionMismatch,
+            failure = SplitKeys.Text.Format(SplitKeys.PatternExtensionMismatch,
                 Path.GetExtension(pattern), format.DisplayName, string.Join(", ", format.Extensions));
             return false;
         }
@@ -545,8 +545,8 @@ public sealed partial class SplitDialogViewModel : ObservableObject
             || entries <= 0)
         {
             failure = entryText.Length == 0
-                ? LocalizationService.Current.Get(SplitKeys.EntriesRequired)
-                : LocalizationService.Current.Format(SplitKeys.EntriesInvalid, entryText);
+                ? SplitKeys.Text.Get(SplitKeys.EntriesRequired)
+                : SplitKeys.Text.Format(SplitKeys.EntriesInvalid, entryText);
             return false;
         }
 
@@ -561,7 +561,7 @@ public sealed partial class SplitDialogViewModel : ObservableObject
         if (!double.TryParse(sizeText, NumberStyles.Float, CultureInfo.CurrentCulture, out var size)
             || !double.IsFinite(size) || size <= 0)
         {
-            failure = LocalizationService.Current.Format(SplitKeys.SizeInvalid, sizeText);
+            failure = SplitKeys.Text.Format(SplitKeys.SizeInvalid, sizeText);
             return false;
         }
 
@@ -576,7 +576,7 @@ public sealed partial class SplitDialogViewModel : ObservableObject
         if (multiplier == 0)
         {
             field = nameof(PartSizeUnit);
-            failure = LocalizationService.Current.Get(SplitKeys.SizeUnitRequired);
+            failure = SplitKeys.Text.Get(SplitKeys.SizeUnitRequired);
             return false;
         }
 
@@ -586,13 +586,13 @@ public sealed partial class SplitDialogViewModel : ObservableObject
         }
         catch (OverflowException)
         {
-            failure = LocalizationService.Current.Get(SplitKeys.SizeTooLarge);
+            failure = SplitKeys.Text.Get(SplitKeys.SizeTooLarge);
             return false;
         }
 
         if (bytes == 0)
         {
-            failure = LocalizationService.Current.Get(SplitKeys.SizeTooSmall);
+            failure = SplitKeys.Text.Get(SplitKeys.SizeTooSmall);
             return false;
         }
 

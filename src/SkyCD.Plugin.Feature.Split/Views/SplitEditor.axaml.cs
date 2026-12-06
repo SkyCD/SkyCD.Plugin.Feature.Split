@@ -33,7 +33,7 @@ public partial class SplitEditor : UserControl
         InitializeComponent();
         SizeUnitPicker.DisplayMemberBinding = new MultiBinding
         {
-            Bindings = { new Binding("."), TranslateExtension.CreateBinding(SplitKeys.Bytes) },
+            Bindings = { new Binding("."), TranslateExtension.CreateBinding(SplitKeys.Namespace, SplitKeys.Bytes) },
             Converter = new SizeUnitLabelConverter()
         };
         BindInputHelp(EntriesInput, nameof(SplitDialogViewModel.EntriesPerPart));
@@ -53,7 +53,7 @@ public partial class SplitEditor : UserControl
         };
         if (hintKey is not null)
         {
-            binding.Bindings.Add(TranslateExtension.CreateBinding(hintKey));
+            binding.Bindings.Add(TranslateExtension.CreateBinding(SplitKeys.Namespace, hintKey));
         }
 
         input.Bind(AutomationProperties.HelpTextProperty, binding);
@@ -223,7 +223,7 @@ public partial class SplitEditor : UserControl
                         if (!IsCurrent()) return (false, null);
                         var folders = await picker.OpenFolderPickerAsync(new FolderPickerOpenOptions
                         {
-                            Title = LocalizationService.Current.Get(SplitKeys.OutputFolder),
+                            Title = SplitKeys.Text.Get(SplitKeys.OutputFolder),
                             AllowMultiple = false,
                             SuggestedStartLocation = suggestedStartLocation
                         });
