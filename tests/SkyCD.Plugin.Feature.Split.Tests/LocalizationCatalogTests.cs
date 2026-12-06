@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using SkyCD.Plugin.Feature.Split.Localization;
+using SkyCD.SDK.Localization;
 using Xunit;
 using YamlDotNet.Serialization;
 
@@ -13,48 +14,48 @@ public sealed class LocalizationCatalogTests
     [Fact]
     public void SupportedCulturesAreEnglishAndLithuanian()
     {
-        Assert.Equivalent(new[] { "en", "lt" }, new SplitPlugin().GetSupportedCultures());
+        Assert.Equivalent(new[] { "en", "lt" }, RegisteredCatalog().GetSupportedCultures());
     }
 
     [Fact]
     public void CatalogServesOnlyTheRequestedLanguage()
     {
-        var plugin = new SplitPlugin();
+        var catalogs = RegisteredCatalog();
 
-        Assert.Contains("Split limits", plugin.GetCatalog("en"));
-        Assert.DoesNotContain("Skaidymo ribos", plugin.GetCatalog("en"));
-        Assert.Contains("Skaidymo ribos", plugin.GetCatalog("lt"));
+        Assert.Contains("Split limits", catalogs.GetCatalog("en"));
+        Assert.DoesNotContain("Skaidymo ribos", catalogs.GetCatalog("en"));
+        Assert.Contains("Skaidymo ribos", catalogs.GetCatalog("lt"));
     }
 
     [Fact]
     public void UnknownCultureReturnsNullSoTheHostFallsBackToEnglish()
     {
-        Assert.Null(new SplitPlugin().GetCatalog("fr"));
+        Assert.Null(RegisteredCatalog().GetCatalog("fr"));
     }
 
     [Fact]
     public void BlankCultureIsRejected()
     {
-        Assert.Throws<ArgumentException>(() => new SplitPlugin().GetCatalog(" "));
+        Assert.Throws<ArgumentException>(() => RegisteredCatalog().GetCatalog(" "));
     }
 
     [Fact]
     public void TranslationsMatchTheEmbeddedCatalogs()
     {
-        var plugin = new SplitPlugin();
-        var translations = plugin.GetTranslations();
+        var catalogs = RegisteredCatalog();
+        var translations = new SplitPlugin().GetTranslations();
 
         Assert.Equivalent(new[] { "en", "lt" }, translations.Keys);
-        Assert.Equal(plugin.GetCatalog("en"), translations["en"]);
-        Assert.Equal(plugin.GetCatalog("lt"), translations["lt"]);
+        Assert.Equal(catalogs.GetCatalog("en"), translations["en"]);
+        Assert.Equal(catalogs.GetCatalog("lt"), translations["lt"]);
     }
 
     [Fact]
     public void CatalogsParseToIdenticalFlatKeySets()
     {
-        var plugin = new SplitPlugin();
-        var english = Parse(plugin.GetCatalog("en")!);
-        var lithuanian = Parse(plugin.GetCatalog("lt")!);
+        var catalogs = RegisteredCatalog();
+        var english = Parse(catalogs.GetCatalog("en")!);
+        var lithuanian = Parse(catalogs.GetCatalog("lt")!);
 
         Assert.Equivalent(english.Keys, lithuanian.Keys);
         Assert.All(english.Values, value => Assert.NotNull(value));
@@ -63,7 +64,7 @@ public sealed class LocalizationCatalogTests
     [Fact]
     public void MultiLineValuesKeepTheirNewlines()
     {
-        var english = Parse(new SplitPlugin().GetCatalog("en")!);
+        var english = Parse(RegisteredCatalog().GetCatalog("en")!);
 
         Assert.Contains("\n", english["ui.PublishedParts"]);
     }
@@ -71,7 +72,7 @@ public sealed class LocalizationCatalogTests
     [Fact]
     public void EnglishCatalogCoversEveryKey()
     {
-        var english = Parse(new SplitPlugin().GetCatalog("en")!);
+        var english = Parse(RegisteredCatalog().GetCatalog("en")!);
         const string scope = "plugins.SkyCD.Plugin.Feature.Split.";
         var fields = typeof(SplitKeys).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(field => field.IsLiteral)
@@ -83,6 +84,21 @@ public sealed class LocalizationCatalogTests
             Assert.StartsWith(scope, key);
             Assert.True(english.ContainsKey(key[scope.Length..]), $"Missing key: {key}");
         }
+    }
+
+    private static EmbeddedTranslationCatalog RegisteredCatalog()
+    {
+        var plugin = new SplitPlugin();
+        var registry = new RecordingRegistry();
+        plugin.InitializeTranslationRegistry(registry);
+        return Assert.IsType<EmbeddedTranslationCatalog>(registry.Registered);
+    }
+
+    private sealed class RecordingRegistry : ITranslationRegistry
+    {
+        public EmbeddedTranslationCatalog? Registered { get; private set; }
+
+        public void RegisterCatalog(EmbeddedTranslationCatalog catalog) => Registered = catalog;
     }
 
     private static Dictionary<string, string?> Parse(string yaml) =>
