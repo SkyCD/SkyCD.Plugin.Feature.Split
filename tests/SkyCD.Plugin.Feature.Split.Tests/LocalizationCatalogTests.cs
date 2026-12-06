@@ -66,7 +66,7 @@ public sealed class LocalizationCatalogTests
     {
         var english = Parse(RegisteredCatalog().GetCatalog("en")!);
 
-        Assert.Contains("\n", english["window.general.published_parts"]);
+        Assert.Contains("\n", english["dialog.split.summary.published_parts"]);
     }
 
     [Fact]
