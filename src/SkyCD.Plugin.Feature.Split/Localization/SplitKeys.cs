@@ -27,8 +27,6 @@ public static class SplitKeys
     public const string UnknownMissingCount = "dialog.split.summary.unknown_missing";
     public const string LimitsStep = "dialog.split.limits.step";
     public const string OutputStep = "dialog.split.output.step";
-    public const string Back = "common.back";
-    public const string Next = "common.next";
     public const string EntrySummary = "dialog.split.limits.summary";
     public const string OutputFolder = "dialog.split.output.folder";
     public const string FileNamePattern = "dialog.split.output.file_name.pattern";

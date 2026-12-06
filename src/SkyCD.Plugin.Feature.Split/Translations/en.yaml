@@ -48,9 +48,6 @@ dialog:
     prompt: "SkyCD could not write to the output folder. Retry publishing the remaining parts with administrator permission?"
   loss:
     title: "Review Split changes"
-common:
-  back: "< _Back"
-  next: "_Next >"
 message:
   split:
     host_unavailable: "Split needs a host window and the host save service, which this host does not provide."

@@ -48,9 +48,6 @@ dialog:
     prompt: "SkyCD negalėjo rašyti į išvesties aplanką. Ar bandyti įrašyti likusias dalis su administratoriaus teisėmis?"
   loss:
     title: "Peržiūrėkite skaidymo pakeitimus"
-common:
-  back: "< _Atgal"
-  next: "_Toliau >"
 message:
   split:
     host_unavailable: "Skaidymui reikia pagrindinės programos lango ir įrašymo paslaugos, kurių ši aplinka neteikia."
