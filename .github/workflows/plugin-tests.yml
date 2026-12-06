@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: SkyCD/SkyCD
-          ref: 283723c479eebf1aebe95f142374b83943d9404c
+          ref: 92266964800f3db1058b711f41af553e48191d51
           path: .host/SkyCD
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
