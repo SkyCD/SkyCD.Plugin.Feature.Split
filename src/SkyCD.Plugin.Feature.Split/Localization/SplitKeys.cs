@@ -3,7 +3,7 @@ namespace SkyCD.Plugin.Feature.Split.Localization;
 /// <summary>Localization keys owned by Split, namespaced to its stable plugin id.</summary>
 public static class SplitKeys
 {
-    private const string Prefix = "plugins.SkyCD.Plugin.Feature.Split.ui.";
+    private const string Prefix = "plugins.feature.split.ui.";
 
     public const string MenuTitle = Prefix + "MenuTitle";
     public const string DialogTitle = Prefix + "DialogTitle";

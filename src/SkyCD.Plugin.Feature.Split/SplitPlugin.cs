@@ -25,7 +25,7 @@ namespace SkyCD.Plugin.Feature.Split;
 /// writing. A cancelled or failed run reports any parts already published.
 /// </summary>
 public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, ICatalogSaveHostConsumer,
-    IHostDialogConsumer, ILocalizationPluginCapability
+    IHostDialogConsumer, ILocalizationPluginCapability, ITranslationRegistryConsumer
 {
     /// <summary>The File-menu command id. It is persisted menu state, so it must not change.</summary>
     public const string SplitCommandId = "skycd.split";
@@ -57,7 +57,15 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
     ];
 
     /// <inheritdoc />
-    public IReadOnlyDictionary<string, string> GetTranslations() => SplitLocalization.Translations;
+    private static readonly EmbeddedTranslationCatalog Catalogs =
+        new(typeof(SplitPlugin).Assembly, "SkyCD.Plugin.Feature.Split.Translations.");
+
+    /// <inheritdoc />
+    public void InitializeTranslationRegistry(ITranslationRegistry registry) =>
+        registry.RegisterCatalog(Catalogs);
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<string, string> GetTranslations() => Catalogs.GetTranslations();
 
     /// <inheritdoc />
     public async Task ExecuteMenuCommandAsync(string commandId, MenuCommandContext context,

@@ -26,6 +26,7 @@
         <AssemblyMetadata Include="AuthorUrl" Value="https://sourceforge.net/projects/skycd/" />
         <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath="" />
         <EmbeddedResource Include="Assets/icon.ico" LogicalName="SkyCD.Plugin.Icon.ico" />
+        <EmbeddedResource Include="Translations\*.yaml" />
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="SkyCD.Plugin.Feature.Split.Tests" />
