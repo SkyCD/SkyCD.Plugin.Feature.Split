@@ -226,6 +226,7 @@ public sealed partial class SplitDialogViewModel : ObservableObject
         Page = WizardPage.Progress;
         int? plannedCount = null;
         var generatedCount = 0;
+        var acceptProgress = true;
         IProgress<SplitProgress> uiProgress = SynchronizationContext.Current is null
             ? new InlineProgress(ReportCurrentRun)
             : new Progress<SplitProgress>(ReportCurrentRun);
@@ -239,7 +240,7 @@ public sealed partial class SplitDialogViewModel : ObservableObject
 
         void ReportCurrentRun(SplitProgress update)
         {
-            if (!update.IsPreparing && ReferenceEquals(runCancellation, cancellation) && !cancellation.IsCancellationRequested)
+            if (acceptProgress && !update.IsPreparing && ReferenceEquals(runCancellation, cancellation) && !cancellation.IsCancellationRequested)
             {
                 Report(update);
             }
@@ -264,6 +265,8 @@ public sealed partial class SplitDialogViewModel : ObservableObject
             generatedCount = result.Parts.Count;
             plannedCount = generatedCount;
             RequiresCleanupAcknowledgment = cleanupPaths.Count > 0 || publishedPaths.Count > 0;
+            // Drop reports already posted to the UI context so they cannot replace completion.
+            acceptProgress = false;
             ProgressPercent = 100;
             OutcomeMessage = SplitKeys.Text.Format(SplitKeys.Outcome,
                 SourceName, result.TotalEntries, result.Parts.Count, request.OutputFolder);
@@ -318,6 +321,7 @@ public sealed partial class SplitDialogViewModel : ObservableObject
         }
         finally
         {
+            acceptProgress = false;
             if (cleanup is not null)
             {
                 generatedCount = cleanup.PublishedPaths.Count;
