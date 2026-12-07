@@ -71,7 +71,7 @@ public sealed class SplitWindowTests
         const string localizationNamespace = "plugins.feature.split";
         using var workspace = new TestWorkspace();
         SplitRequest? captured = null;
-        var viewModel = new SplitDialogViewModel("catalog", 12, workspace.Root,
+        var viewModel = new SplitDialogViewModel(SplitTranslations.Provider, "catalog", 12, workspace.Root,
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
             (request, _, _) =>
             {
@@ -85,7 +85,7 @@ public sealed class SplitWindowTests
         var window = new Window { Width = 480, Height = 340, Content = editor };
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -131,7 +131,7 @@ public sealed class SplitWindowTests
         const string format = "Example format";
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -145,7 +145,8 @@ public sealed class SplitWindowTests
                 items.Add(new FileFormatDataLossItem(FileFormatDataLossCategories.Entries, FileFormatDataLossFields.Status, 4));
             }
 
-            var split = SplitPlugin.BuildDataLossQuestion(new SplitDataLossPreview(format, items, 1));
+            var split = SplitPlugin.BuildDataLossQuestion(
+                new SplitDataLossPreview(format, items, 1), SplitTranslations.Provider);
             var intro = cultureName == "lt"
                 ? "Prieš tęsdami peržiūrėkite formato „Example format“ įspėjimus."
                 : "Review the warnings for Example format before continuing.";
@@ -187,7 +188,7 @@ public sealed class SplitWindowTests
         const string localizationNamespace = "plugins.feature.split";
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -195,7 +196,8 @@ public sealed class SplitWindowTests
             FileFormatDataLossItem[] losses = hasFormatLoss
                 ? [new(FileFormatDataLossCategories.Entries, FileFormatDataLossFields.Status, 7)]
                 : [];
-            var request = SplitPlugin.BuildDataLossQuestion(new SplitDataLossPreview(formatName, losses, promotedCount));
+            var request = SplitPlugin.BuildDataLossQuestion(
+                new SplitDataLossPreview(formatName, losses, promotedCount), SplitTranslations.Provider);
             var dialog = new QuestionDialog(request);
 
             Assert.Equal(QuestionButtons.SaveAnywayCancel, request.Buttons);
@@ -237,7 +239,7 @@ public sealed class SplitWindowTests
         const string localizationNamespace = "plugins.feature.split";
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
         var owner = new Window();
         owner.Show();
         try
@@ -245,7 +247,8 @@ public sealed class SplitWindowTests
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
             var losses = Enumerable.Range(1, 25).Select(index => new FileFormatDataLossItem(
                 FileFormatDataLossCategories.Entries, $"Metadata field {index}", index)).ToArray();
-            var request = SplitPlugin.BuildDataLossQuestion(new SplitDataLossPreview("Legacy SCD", losses, 0));
+            var request = SplitPlugin.BuildDataLossQuestion(
+                new SplitDataLossPreview("Legacy SCD", losses, 0), SplitTranslations.Provider);
             Assert.Equal(25, request.Details!.Count);
 
             await InspectWarning(PhysicalKey.Escape);
@@ -306,7 +309,8 @@ public sealed class SplitWindowTests
     {
         const string localizationNamespace = "plugins.feature.split";
         using var workspace = new TestWorkspace();
-        var viewModel = new SplitDialogViewModel("catalog", 12, workspace.CreateDirectory(new string('a', 100)),
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "catalog", 12, workspace.CreateDirectory(new string('a', 100)),
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
             (_, _, _) => Task.FromResult(new SplitResult([], 0)))
         {
@@ -316,7 +320,7 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
         owner.Show();
         try
         {
@@ -385,7 +389,7 @@ public sealed class SplitWindowTests
             Assert.Same(size, window.FocusManager?.GetFocusedElement());
             Assert.Equal("invalid", size.Text);
             var sizePeer = ControlAutomationPeer.CreatePeerForElement(size);
-            var sizeHint = SplitKeys.Text.Get(SplitKeys.PartSizeHint);
+            var sizeHint = SplitTranslations.Provider.Get(SplitKeys.PartSizeHint);
             Assert.Equal(viewModel.ErrorText + Environment.NewLine + sizeHint, sizePeer.GetHelpText());
             size.Text = string.Empty;
             Assert.Empty(viewModel.ErrorText);
@@ -394,7 +398,7 @@ public sealed class SplitWindowTests
             Dispatcher.UIThread.RunJobs();
             Assert.True(viewModel.IsOutputStep);
             AssertStepArtwork(editor, "Output");
-            Assert.Equal(SplitKeys.Text.Get(SplitKeys.Action), firstAction.Content);
+            Assert.Equal(SplitTranslations.Provider.Get(SplitKeys.Action), firstAction.Content);
             Assert.Same(format, window.FocusManager?.GetFocusedElement());
             Assert.Equal(firstCancelPosition, cancel.TranslatePoint(default, window));
             var visibleActions = editor.GetVisualDescendants().OfType<Button>()
@@ -447,7 +451,7 @@ public sealed class SplitWindowTests
         ];
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -463,7 +467,8 @@ public sealed class SplitWindowTests
 
             async Task AssertFailureAsync(string pattern, string fieldName, string expectedMessage, string? folder = null)
             {
-                var viewModel = new SplitDialogViewModel("vol:1.json", entries.Length, folder ?? output,
+                var viewModel = new SplitDialogViewModel(
+                    SplitTranslations.Provider, "vol:1.json", entries.Length, folder ?? output,
                     [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
                     (request, progress, token) =>
                         planner.SplitAsync(entries, request, _ => Task.FromResult(true), progress, token))
@@ -539,14 +544,14 @@ public sealed class SplitWindowTests
     {
         const string localizationNamespace = "plugins.feature.split";
         using var workspace = new TestWorkspace();
-        var viewModel = new SplitDialogViewModel("catalog", 12, workspace.Root,
+        var viewModel = new SplitDialogViewModel(SplitTranslations.Provider, "catalog", 12, workspace.Root,
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
             (_, _, _) => Task.FromResult(new SplitResult([], 0)));
         var editor = new SplitEditor { DataContext = viewModel };
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
         owner.Show();
         try
         {
@@ -633,14 +638,15 @@ public sealed class SplitWindowTests
     {
         const string localizationNamespace = "plugins.feature.split";
         using var workspace = new TestWorkspace();
-        var viewModel = new SplitDialogViewModel("catalog", 12, workspace.CreateDirectory(new string('a', 100)),
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "catalog", 12, workspace.CreateDirectory(new string('a', 100)),
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
             (_, _, _) => Task.FromResult(new SplitResult([], 0)));
         var editor = new SplitEditor { DataContext = viewModel };
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
         owner.Show();
         try
         {
@@ -667,7 +673,7 @@ public sealed class SplitWindowTests
                 Assert.Equal(width == 480, brand.IsEffectivelyVisible);
                 AssertField(entries, SplitKeys.EntriesPerPart);
                 AssertField(size, SplitKeys.PartSize);
-                Assert.Equal(SplitKeys.Text.Get(SplitKeys.PartSizeUnit), AutomationProperties.GetName(units));
+                Assert.Equal(SplitTranslations.Provider.Get(SplitKeys.PartSizeUnit), AutomationProperties.GetName(units));
                 AssertFitsHorizontally(units);
 
                 viewModel.NextCommand.Execute(null);
@@ -716,7 +722,7 @@ public sealed class SplitWindowTests
 
             void AssertField(Control control, string labelKey)
             {
-                var name = SplitKeys.Text.Get(labelKey);
+                var name = SplitTranslations.Provider.Get(labelKey);
                 Assert.Equal(name, AutomationProperties.GetName(control));
                 Assert.True(control.Bounds.Width >= 80, $"Field '{name}' is only {control.Bounds.Width} pixels wide at {window.ClientSize.Width} pixels.");
                 AssertFitsHorizontally(control);
@@ -768,14 +774,14 @@ public sealed class SplitWindowTests
         using var workspace = new TestWorkspace();
         var existingFile = workspace.CreateFile("catalog.json", "catalog");
         var conflictPath = Path.Combine(workspace.Root, new string('a', 500), "part 1.json");
-        var viewModel = new SplitDialogViewModel("catalog", 12, existingFile,
+        var viewModel = new SplitDialogViewModel(SplitTranslations.Provider, "catalog", 12, existingFile,
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
             (_, _, _) => Task.FromException<SplitResult>(new SplitOutputConflictException(conflictPath)));
         var editor = new SplitEditor { DataContext = viewModel };
         var window = new Window { Width = 480, Height = 340, Content = editor };
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo("lt"));
@@ -806,7 +812,7 @@ public sealed class SplitWindowTests
             Assert.Equal("bad.json", pattern.Text);
             Assert.Contains("Įveskite failo pavadinimą", viewModel.ErrorText, StringComparison.Ordinal);
             var patternPeer = ControlAutomationPeer.CreatePeerForElement(pattern);
-            var patternHint = SplitKeys.Text.Get(SplitKeys.PatternHint);
+            var patternHint = SplitTranslations.Provider.Get(SplitKeys.PatternHint);
             Assert.Equal(viewModel.ErrorText + Environment.NewLine + patternHint, patternPeer.GetHelpText());
 
             pattern.Text = "part {n}.json";
@@ -871,7 +877,7 @@ public sealed class SplitWindowTests
             index.ToString(CultureInfo.InvariantCulture), $"file{index}", $"/file{index}", null,
             CatalogEntryKind.File, 1, new Dictionary<string, string>())).ToArray();
         SplitCleanupException? observed = null;
-        var viewModel = new SplitDialogViewModel("catalog", entries.Length, output,
+        var viewModel = new SplitDialogViewModel(SplitTranslations.Provider, "catalog", entries.Length, output,
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
             async (request, progress, token) =>
             {
@@ -892,7 +898,7 @@ public sealed class SplitWindowTests
         var window = new Window { Width = 480, Height = 340, Content = editor };
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -983,7 +989,7 @@ public sealed class SplitWindowTests
             index.ToString(CultureInfo.InvariantCulture), $"file{index}", $"/file{index}", null,
             CatalogEntryKind.File, 1, new Dictionary<string, string>())).ToArray();
         SplitCleanupException? observed = null;
-        var viewModel = new SplitDialogViewModel("catalog", entries.Length, output,
+        var viewModel = new SplitDialogViewModel(SplitTranslations.Provider, "catalog", entries.Length, output,
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
             async (request, progress, token) =>
             {
@@ -1005,7 +1011,7 @@ public sealed class SplitWindowTests
         var window = new Window { Width = 480, Height = 340, Content = editor, RequestedThemeVariant = theme };
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -1033,8 +1039,8 @@ public sealed class SplitWindowTests
             Assert.Contains(cleanupWarning, viewModel.CleanupWarning);
             Assert.Contains(firstPart, viewModel.CleanupWarning);
             Assert.True(viewModel.IsSummaryStep);
-            Assert.Equal(SplitKeys.Text.Format(SplitKeys.GeneratedCount, 1), viewModel.GeneratedSummary);
-            Assert.Equal(SplitKeys.Text.Format(SplitKeys.MissingCount, 1), viewModel.MissingSummary);
+            Assert.Equal(SplitTranslations.Provider.Format(SplitKeys.GeneratedCount, 1), viewModel.GeneratedSummary);
+            Assert.Equal(SplitTranslations.Provider.Format(SplitKeys.MissingCount, 1), viewModel.MissingSummary);
             var back = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
                 button.IsEffectivelyVisible && button.Name == "BackButton");
             var next = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
@@ -1057,7 +1063,7 @@ public sealed class SplitWindowTests
             Assert.Same(message, window.FocusManager?.GetFocusedElement());
 
             var pattern = editor.FindControl<TextBox>("PatternInput")!;
-            var patternHint = SplitKeys.Text.Get(SplitKeys.PatternHint);
+            var patternHint = SplitTranslations.Provider.Get(SplitKeys.PatternHint);
             Assert.Equal(viewModel.ErrorText + Environment.NewLine + patternHint,
                 ControlAutomationPeer.CreatePeerForElement(pattern).GetHelpText());
             var feedbackRegionName = cultureName == "lt" ? "Skaidymo informacija" : "Split feedback";
@@ -1208,7 +1214,7 @@ public sealed class SplitWindowTests
             new("entry", "readme.txt", "/readme.txt", null, CatalogEntryKind.File, 1, new Dictionary<string, string>())
         ];
         IProgress<SplitProgress>? runProgress = null;
-        var viewModel = new SplitDialogViewModel("catalog", entries.Length, output,
+        var viewModel = new SplitDialogViewModel(SplitTranslations.Provider, "catalog", entries.Length, output,
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
             (request, progress, token) =>
             {
@@ -1219,7 +1225,7 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
         owner.Show();
         try
         {
@@ -1278,7 +1284,7 @@ public sealed class SplitWindowTests
             Assert.True(counts.IsEffectivelyVisible);
             Assert.DoesNotContain("success", counts.Classes);
             Assert.Contains(counts.GetVisualDescendants().OfType<TextBlock>(), block =>
-                block.IsEffectivelyVisible && block.Text == SplitKeys.Text.Format(SplitKeys.MissingCount, 1));
+                block.IsEffectivelyVisible && block.Text == SplitTranslations.Provider.Format(SplitKeys.MissingCount, 1));
             AssertStepArtwork(editor, "Summary");
             var back = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
                 button.IsEffectivelyVisible && button.Name == "BackButton");
@@ -1290,7 +1296,7 @@ public sealed class SplitWindowTests
             await showing.WaitAsync(TimeSpan.FromSeconds(5));
 
             // The results step is terminal, so a successful run starts from a fresh wizard.
-            var success = new SplitDialogViewModel("catalog", entries.Length, output,
+            var success = new SplitDialogViewModel(SplitTranslations.Provider, "catalog", entries.Length, output,
                 [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
                 (request, progress, token) =>
                     planner.SplitAsync(entries, request, _ => Task.FromResult(true), progress, token));
@@ -1310,7 +1316,7 @@ public sealed class SplitWindowTests
                 var successCounts = successEditor.FindControl<Border>("ResultCounts")!;
                 Assert.Contains("success", successCounts.Classes);
                 Assert.Contains(successCounts.GetVisualDescendants().OfType<TextBlock>(), block =>
-                    block.IsEffectivelyVisible && block.Text == SplitKeys.Text.Format(SplitKeys.GeneratedCount, 1));
+                    block.IsEffectivelyVisible && block.Text == SplitTranslations.Provider.Format(SplitKeys.GeneratedCount, 1));
                 Assert.Empty(success.MissingSummary);
                 Assert.Single(Directory.GetFiles(output));
                 var close = GetWizard(successEditor).FindControl<Button>("CancelButton")!;
@@ -1365,7 +1371,8 @@ public sealed class SplitWindowTests
         using var workspace = new TestWorkspace();
         var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
         var finishCleanup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var viewModel = new SplitDialogViewModel("catalog", 1, workspace.CreateDirectory("parts"),
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "catalog", 1, workspace.CreateDirectory("parts"),
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
             async (_, _, cancellationToken) =>
             {
@@ -1420,7 +1427,7 @@ public sealed class SplitWindowTests
     {
         const string localizationNamespace = "plugins.feature.split";
         using var workspace = new TestWorkspace();
-        var viewModel = new SplitDialogViewModel("catalog", 12, workspace.Root,
+        var viewModel = new SplitDialogViewModel(SplitTranslations.Provider, "catalog", 12, workspace.Root,
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
             (_, _, _) => Task.FromResult(new SplitResult([], 0)));
         var editor = new SplitEditor { DataContext = viewModel };
@@ -1429,7 +1436,7 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
         owner.Show();
         try
         {

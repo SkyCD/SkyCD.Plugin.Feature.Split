@@ -24,11 +24,10 @@ namespace SkyCD.Plugin.Feature.Split;
 /// written through the host save surface, so the parts use the host save formats and warn about changes before
 /// writing. A cancelled or failed run reports any parts already published.
 /// </summary>
-public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationProvider? translations = null) : IMenuPluginCapability, ICatalogApiConsumer,
+public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationProvider translationProvider)
+    : IMenuPluginCapability, ICatalogApiConsumer,
     ICatalogSaveHostConsumer, ILocalizationPluginCapability, ITranslationRegistryConsumer
 {
-    private readonly ITranslationProvider text = translations ?? new ScopedTranslationProvider(SplitKeys.Text);
-
     /// <summary>The File-menu command id. It is persisted menu state, so it must not change.</summary>
     public const string SplitCommandId = "skycd.split";
 
@@ -38,6 +37,8 @@ public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationPr
     private ICatalogApi? catalogApi;
     private ICatalogSaveHostApi? saveHost;
     private readonly IHostDialogService dialogs = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
+
+    private readonly ITranslationProvider text = translationProvider ?? throw new ArgumentNullException(nameof(translationProvider));
 
     /// <inheritdoc />
     public void InitializeCatalogApi(ICatalogApi api) =>
@@ -115,6 +116,7 @@ public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationPr
             ConfirmElevation = ConfirmElevationAsync
         };
         var viewModel = new SplitDialogViewModel(
+            text,
             string.IsNullOrWhiteSpace(sourcePath)
                 ? text.Get(SplitKeys.UnsavedCatalog)
                 : Path.GetFileName(sourcePath),
@@ -147,9 +149,8 @@ public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationPr
 
     private async Task<bool> ConfirmElevationAsync()
     {
-        var localization = text;
-        var result = await dialogs.AskAsync(new QuestionRequest(localization.Get(SplitKeys.ElevationTitle),
-            localization.Get(SplitKeys.ElevationPrompt), QuestionButtons.YesNoCancel)).ConfigureAwait(false);
+        var result = await dialogs.AskAsync(new QuestionRequest(text.Get(SplitKeys.ElevationTitle),
+            text.Get(SplitKeys.ElevationPrompt), QuestionButtons.YesNoCancel)).ConfigureAwait(false);
         return result == QuestionResult.Yes;
     }
 
@@ -160,9 +161,8 @@ public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationPr
     }
 
     internal static QuestionRequest BuildDataLossQuestion(SplitDataLossPreview preview,
-        ITranslationProvider? translations = null)
+        ITranslationProvider localization)
     {
-        var localization = translations ?? new ScopedTranslationProvider(SplitKeys.Text);
         var paragraphs = new List<string>(2);
         if (preview.PromotedEntryCount > 0)
         {

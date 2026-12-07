@@ -44,7 +44,7 @@ public sealed class LocalizationCatalogTests
     public void TranslationsMatchTheEmbeddedCatalogs()
     {
         var catalogs = RegisteredCatalog();
-        var translations = new SplitPlugin(TestHostDialogService.Instance).GetTranslations();
+        var translations = new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider).GetTranslations();
 
         Assert.Equivalent(new[] { "en", "lt" }, translations.Keys);
         Assert.Equal(catalogs.GetCatalog("en"), translations["en"]);
@@ -89,7 +89,7 @@ public sealed class LocalizationCatalogTests
 
     private static EmbeddedTranslationCatalog RegisteredCatalog()
     {
-        var plugin = new SplitPlugin(TestHostDialogService.Instance);
+        var plugin = new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider);
         var registry = new RecordingRegistry();
         plugin.InitializeTranslationRegistry(registry);
         return Assert.IsType<EmbeddedTranslationCatalog>(registry.Registered);
