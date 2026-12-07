@@ -85,7 +85,7 @@ public sealed class SplitWindowTests
         var window = new Window { Width = 480, Height = 340, Content = editor };
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin());
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -131,7 +131,7 @@ public sealed class SplitWindowTests
         const string format = "Example format";
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin());
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -187,7 +187,7 @@ public sealed class SplitWindowTests
         const string localizationNamespace = "plugins.feature.split";
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin());
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -237,7 +237,7 @@ public sealed class SplitWindowTests
         const string localizationNamespace = "plugins.feature.split";
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin());
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
         var owner = new Window();
         owner.Show();
         try
@@ -316,13 +316,13 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin());
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
         owner.Show();
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
-            var host = new AvaloniaHostDialogApi(() => owner);
-            var showing = host.ShowAsync(new HostWindowRequest("Split", 480, 340, () => editor));
+            var host = new AvaloniaHostDialogService(() => owner);
+            var showing = host.ShowAsync("Split", 480, 340, _ => editor);
             Dispatcher.UIThread.RunJobs();
             var window = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
             window.SetRenderScaling(scaling);
@@ -447,7 +447,7 @@ public sealed class SplitWindowTests
         ];
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin());
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -546,13 +546,13 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin());
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
         owner.Show();
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
-            var host = new AvaloniaHostDialogApi(() => owner);
-            var showing = host.ShowAsync(new HostWindowRequest("Split", 480, 340, () => editor));
+            var host = new AvaloniaHostDialogService(() => owner);
+            var showing = host.ShowAsync("Split", 480, 340, _ => editor);
             Dispatcher.UIThread.RunJobs();
             var window = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
             viewModel.NextCommand.Execute(null);
@@ -640,13 +640,13 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin());
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
         owner.Show();
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
-            var host = new AvaloniaHostDialogApi(() => owner);
-            var showing = host.ShowAsync(new HostWindowRequest("Split", 480, 340, () => editor));
+            var host = new AvaloniaHostDialogService(() => owner);
+            var showing = host.ShowAsync("Split", 480, 340, _ => editor);
             Dispatcher.UIThread.RunJobs();
             var window = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
             var brand = GetWizard(editor).FindControl<Border>("ArtPanel")!;
@@ -775,7 +775,7 @@ public sealed class SplitWindowTests
         var window = new Window { Width = 480, Height = 340, Content = editor };
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin());
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo("lt"));
@@ -892,7 +892,7 @@ public sealed class SplitWindowTests
         var window = new Window { Width = 480, Height = 340, Content = editor };
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin());
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -1005,7 +1005,7 @@ public sealed class SplitWindowTests
         var window = new Window { Width = 480, Height = 340, Content = editor, RequestedThemeVariant = theme };
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin());
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -1219,13 +1219,13 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin());
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
         owner.Show();
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
-            var host = new AvaloniaHostDialogApi(() => owner);
-            var showing = host.ShowAsync(new HostWindowRequest("Split", 480, 340, () => editor));
+            var host = new AvaloniaHostDialogService(() => owner);
+            var showing = host.ShowAsync("Split", 480, 340, _ => editor);
             Dispatcher.UIThread.RunJobs();
             var window = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
             window.RequestedThemeVariant = cultureName == "lt" ? ThemeVariant.Dark : ThemeVariant.Light;
@@ -1381,8 +1381,8 @@ public sealed class SplitWindowTests
         owner.Show();
         try
         {
-            var host = new AvaloniaHostDialogApi(() => owner);
-            var dialog = host.ShowAsync(new HostWindowRequest("Split", 600, 400, () => editor));
+            var host = new AvaloniaHostDialogService(() => owner);
+            var dialog = host.ShowAsync("Split", 600, 400, _ => editor);
             await attached.Task.WaitAsync(TimeSpan.FromSeconds(5));
             var window = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
             viewModel.NextCommand.Execute(null);
@@ -1429,13 +1429,13 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin());
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance));
         owner.Show();
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo("en"));
-            var host = new AvaloniaHostDialogApi(() => owner);
-            var showing = host.ShowAsync(new HostWindowRequest("Split", 480, 340, () => editor));
+            var host = new AvaloniaHostDialogService(() => owner);
+            var showing = host.ShowAsync("Split", 480, 340, _ => editor);
             await attached.Task.WaitAsync(TimeSpan.FromSeconds(5));
             var window = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
             Dispatcher.UIThread.RunJobs();

@@ -16,6 +16,7 @@ using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.SDK.Capabilities.Menu;
 using SkyCD.SDK.Capabilities.Ui;
 using SkyCD.SDK.Localization;
+using SkyCD.TestSupport;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Feature.Split.Tests;
@@ -214,7 +215,7 @@ internal static class SplitTestLocalization
 
     private sealed class Provider : ITranslationProvider
     {
-        public IReadOnlyDictionary<string, string> GetTranslations() => new SplitPlugin().GetTranslations();
+        public IReadOnlyDictionary<string, string> GetTranslations() => new SplitPlugin(TestHostDialogService.Instance).GetTranslations();
     }
 }
 
@@ -232,18 +233,19 @@ internal sealed class RecordingHostCommandApi : IHostCommandApi
     }
 }
 
-internal sealed class RecordingDialogApi : IHostDialogApi
+internal sealed class RecordingDialogService : IHostDialogService
 {
-    public List<HostWindowRequest> Requests { get; } = [];
+    public List<(string Title, int Width, int Height)> Requests { get; } = [];
 
     public Queue<QuestionResult> Answers { get; } = new();
 
     public List<QuestionRequest> Questions { get; } = [];
 
-    public Task ShowAsync(HostWindowRequest request)
+    public Task<QuestionResult> ShowAsync(string title, int width, int height,
+        Func<Action<QuestionResult>, object> createContent)
     {
-        Requests.Add(request);
-        return Task.CompletedTask;
+        Requests.Add((title, width, height));
+        return Task.FromResult(QuestionResult.Cancel);
     }
 
     public Task<QuestionResult> AskAsync(QuestionRequest request)
