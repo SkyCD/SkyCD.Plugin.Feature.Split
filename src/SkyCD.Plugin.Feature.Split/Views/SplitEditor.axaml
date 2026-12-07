@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:input="clr-namespace:SkyCD.UI.Controls.Inputs;assembly=SkyCD.UI"
         xmlns:converters="using:Avalonia.Data.Converters"
         xmlns:i18n="clr-namespace:SkyCD.UI.Localization;assembly=SkyCD.UI"
         xmlns:loc="clr-namespace:SkyCD.Plugin.Feature.Split.Localization"
@@ -7,6 +8,12 @@
         xmlns:wizards="clr-namespace:SkyCD.UI.Controls.Wizards;assembly=SkyCD.UI"
         x:Class="SkyCD.Plugin.Feature.Split.Views.SplitEditor"
         x:DataType="vm:SplitDialogViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock#FieldLabel">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Styles>
 
     <UserControl.Resources>
         <ScrollViewer x:Key="FeedbackPanel" MaxHeight="{DynamicResource SkyWizardErrorMaxHeight}"
@@ -39,16 +46,14 @@
                            Text="{i18n:Translate {x:Static loc:SplitKeys.LimitsStep}, Namespace={x:Static loc:SplitKeys.Namespace}}" />
                 <TextBlock TextWrapping="Wrap" Text="{Binding EntrySummary}" />
                 <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
-                    <TextBlock TextWrapping="Wrap" Text="{i18n:Translate {x:Static loc:SplitKeys.EntriesPerPart}, Namespace={x:Static loc:SplitKeys.Namespace}}" />
-                    <TextBox Name="EntriesInput" Text="{Binding EntriesPerPart, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="{i18n:Translate {x:Static loc:SplitKeys.EntriesPerPart}, Namespace={x:Static loc:SplitKeys.Namespace}}" />
+                    <input:LabeledTextBox Name="EntriesInput" Label="{i18n:Translate {x:Static loc:SplitKeys.EntriesPerPart}, Namespace={x:Static loc:SplitKeys.Namespace}}"
+                                          Text="{Binding EntriesPerPart, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
-                    <TextBlock TextWrapping="Wrap" Text="{i18n:Translate {x:Static loc:SplitKeys.PartSize}, Namespace={x:Static loc:SplitKeys.Namespace}}" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SkySpaceXs}">
-                        <TextBox Name="SizeInput" Text="{Binding PartSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                 AutomationProperties.Name="{i18n:Translate {x:Static loc:SplitKeys.PartSize}, Namespace={x:Static loc:SplitKeys.Namespace}}" />
-                        <ComboBox Name="SizeUnitPicker" Grid.Column="1" MinWidth="{DynamicResource SkyWizardButtonMinWidth}"
+                        <input:LabeledTextBox Name="SizeInput" Label="{i18n:Translate {x:Static loc:SplitKeys.PartSize}, Namespace={x:Static loc:SplitKeys.Namespace}}"
+                                          Text="{Binding PartSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <ComboBox Name="SizeUnitPicker" Grid.Column="1" VerticalAlignment="Bottom" MinWidth="{DynamicResource SkyWizardButtonMinWidth}"
                                   ItemsSource="{Binding SizeUnits}"
                                   SelectedItem="{Binding PartSizeUnit, Mode=TwoWay}"
                                   AutomationProperties.Name="{i18n:Translate {x:Static loc:SplitKeys.PartSizeUnit}, Namespace={x:Static loc:SplitKeys.Namespace}}" />
@@ -79,7 +84,6 @@
                     </ComboBox>
                 </StackPanel>
                 <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
-                    <TextBlock TextWrapping="Wrap" Text="{i18n:Translate {x:Static loc:SplitKeys.OutputFolder}, Namespace={x:Static loc:SplitKeys.Namespace}}" />
                     <Grid Name="OutputFolderFields" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
                           ColumnSpacing="{DynamicResource SkySpaceXs}">
                         <Grid.Styles>
@@ -87,17 +91,16 @@
                                 <Setter Property="RowSpacing" Value="{DynamicResource SkySpaceXs}" />
                             </Style>
                         </Grid.Styles>
-                        <TextBox Name="OutputFolderInput" Text="{Binding OutputFolder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                 AutomationProperties.Name="{i18n:Translate {x:Static loc:SplitKeys.OutputFolder}, Namespace={x:Static loc:SplitKeys.Namespace}}" />
-                        <Button Classes="text-action" Name="OutputFolderBrowse" Grid.Column="1" HorizontalAlignment="Right"
+                        <input:LabeledTextBox Name="OutputFolderInput" Label="{i18n:Translate {x:Static loc:SplitKeys.OutputFolder}, Namespace={x:Static loc:SplitKeys.Namespace}}"
+                                          Text="{Binding OutputFolder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Classes="text-action" Name="OutputFolderBrowse" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                 Content="{i18n:Translate {x:Static i18n:UiKeys.Browse}}" Click="OnBrowseClicked" />
                     </Grid>
                 </StackPanel>
 
                 <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
-                    <TextBlock TextWrapping="Wrap" Text="{i18n:Translate {x:Static loc:SplitKeys.FileNamePattern}, Namespace={x:Static loc:SplitKeys.Namespace}}" />
-                    <TextBox Name="PatternInput" Text="{Binding FileNamePattern, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="{i18n:Translate {x:Static loc:SplitKeys.FileNamePattern}, Namespace={x:Static loc:SplitKeys.Namespace}}" />
+                    <input:LabeledTextBox Name="PatternInput" Label="{i18n:Translate {x:Static loc:SplitKeys.FileNamePattern}, Namespace={x:Static loc:SplitKeys.Namespace}}"
+                                          Text="{Binding FileNamePattern, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     <TextBlock Text="{i18n:Translate {x:Static loc:SplitKeys.PatternHint}, Namespace={x:Static loc:SplitKeys.Namespace}}"
                                Classes="caption" TextWrapping="Wrap" />
                 </StackPanel>
