@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
-using System.IO;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -13,6 +12,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using SkyCD.Plugin.Feature.Split.Localization;
 using SkyCD.Plugin.Feature.Split.ViewModels;
+using SkyCD.UI.Controls.Wizards;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Feature.Split.Views;
@@ -23,14 +23,40 @@ namespace SkyCD.Plugin.Feature.Split.Views;
 /// </summary>
 public partial class SplitEditor : UserControl
 {
+    private readonly ScrollViewer feedbackPanel;
     private SplitDialogViewModel? boundViewModel;
     private Window? hostWindow;
     private bool isPickingFolder;
+    private bool isNavigating;
     private long pickerGeneration;
 
     public SplitEditor()
     {
         InitializeComponent();
+        // The wizard moves content in and out of its visual tree. Keep form bindings
+        // active while detached, including field help after an execution failure.
+        foreach (var page in Wizard.Pages)
+        {
+            page.Bind(DataContextProperty, new Binding(nameof(DataContext)) { Source = this });
+            if (page.Content is Control content)
+            {
+                content.Bind(DataContextProperty, new Binding(nameof(DataContext)) { Source = this });
+            }
+        }
+        feedbackPanel = (ScrollViewer)Resources["FeedbackPanel"]!;
+        // Keep feedback below the scrolling form so it stays visible while focus
+        // moves to an invalid field. The pinned WizardView owns the surrounding chrome.
+        var pageScroll = Wizard.FindControl<ScrollViewer>("PageScroll")!;
+        var body = (Grid)pageScroll.Parent!;
+        body.RowDefinitions = new RowDefinitions("*,Auto");
+        Grid.SetRowSpan(Wizard.FindControl<Border>("ArtPanel")!, 2);
+        Grid.SetRow(feedbackPanel, 1);
+        Grid.SetColumn(feedbackPanel, 1);
+        body.Children.Add(feedbackPanel);
+
+        Wizard.Navigating += OnWizardNavigating;
+        Wizard.PageChanged += (_, _) => UpdateWizardPage();
+        UpdateWizardPage();
         SizeUnitPicker.DisplayMemberBinding = new MultiBinding
         {
             Bindings = { new Binding("."), TranslateExtension.CreateBinding(SplitKeys.Namespace, SplitKeys.Bytes) },
@@ -88,7 +114,7 @@ public partial class SplitEditor : UserControl
         if (this.TryFindResource("SkyWizardCompactWidth", out var resource) && resource is double compactWidth)
         {
             var compact = e.NewSize.Width < compactWidth;
-            BrandColumn.IsVisible = !compact;
+            UpdateArtVisibility(e.NewSize.Width);
             OutputFolderFields.Classes.Set("stacked", compact);
             Grid.SetColumnSpan(OutputFolderInput, compact ? 2 : 1);
             Grid.SetColumnSpan(OutputFolderBrowse, compact ? 2 : 1);
@@ -100,6 +126,7 @@ public partial class SplitEditor : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        UpdateWizardPage();
         hostWindow = TopLevel.GetTopLevel(this) as Window;
         if (hostWindow is not null)
         {
@@ -143,6 +170,8 @@ public partial class SplitEditor : UserControl
             boundViewModel.ValidationFailed += FocusInvalidInput;
             boundViewModel.PropertyChanged += OnStepChanged;
         }
+
+        SyncWizardPage();
     }
 
     private void OnStepChanged(object? sender, PropertyChangedEventArgs e)
@@ -153,24 +182,106 @@ public partial class SplitEditor : UserControl
             pickerGeneration++;
         }
 
-        if (e.PropertyName == nameof(SplitDialogViewModel.Page))
+        if (e.PropertyName == nameof(SplitDialogViewModel.Page) && !isNavigating)
         {
-            PageScroll.Offset = default;
-            FeedbackScroll.Offset = default;
-            Dispatcher.UIThread.Post(() =>
-            {
-                Control target = boundViewModel switch
-                {
-                    { IsWelcomeStep: true } => WelcomeHeading,
-                    { IsLimitsStep: true } => EntriesInput,
-                    { IsOutputStep: true } => FormatPicker,
-                    { IsProgressStep: true } => ProgressHeading,
-                    { RequiresCleanupAcknowledgment: true } => ResultMessage,
-                    _ => SummaryHeading
-                };
-                target.Focus();
-            }, DispatcherPriority.Loaded);
+            SyncWizardPage();
         }
+    }
+
+    private void OnWizardNavigating(object? sender, WizardNavigatingEventArgs e)
+    {
+        if (boundViewModel is not { } viewModel)
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        if (viewModel.IsOutputStep && e.Direction == WizardNavigationDirection.Forward)
+        {
+            // A valid request enters Progress, then finishes on Summary. A validation
+            // failure keeps Output current, so the view model drives this transition.
+            e.Cancel = true;
+            viewModel.SplitCommand.Execute(null);
+            return;
+        }
+
+        var previousPage = viewModel.Page;
+        isNavigating = true;
+        try
+        {
+            var command = e.Direction == WizardNavigationDirection.Backward
+                ? viewModel.BackCommand
+                : viewModel.NextCommand;
+            command.Execute(null);
+        }
+        finally
+        {
+            isNavigating = false;
+        }
+
+        e.Cancel = viewModel.Page == previousPage;
+        e.TargetPage = PageFor(viewModel.Page);
+    }
+
+    private WizardPage PageFor(SplitDialogViewModel.WizardPage page) => page switch
+    {
+        SplitDialogViewModel.WizardPage.Limits => LimitsPage,
+        SplitDialogViewModel.WizardPage.Output => OutputPage,
+        SplitDialogViewModel.WizardPage.Progress => ProgressPage,
+        SplitDialogViewModel.WizardPage.Summary => SummaryPage,
+        _ => WelcomePage
+    };
+
+    private void SyncWizardPage()
+    {
+        var page = PageFor(boundViewModel?.Page ?? SplitDialogViewModel.WizardPage.Welcome);
+        if (!ReferenceEquals(Wizard.CurrentPage, page))
+        {
+            Wizard.GoToPage(page);
+        }
+        else
+        {
+            UpdateWizardPage();
+        }
+    }
+
+    private void UpdateArtVisibility(double width)
+    {
+        var compact = this.TryFindResource("SkyWizardCompactWidth", out var resource) &&
+                      resource is double compactWidth && width < compactWidth;
+        Wizard.FindControl<Border>("ArtPanel")!.IsVisible = !compact && Wizard.CurrentPage?.Image is not null;
+    }
+
+    private void UpdateWizardPage()
+    {
+        feedbackPanel.Offset = default;
+        var summary = Wizard.CurrentPage == SummaryPage;
+        var next = Wizard.FindControl<Button>("NextButton")!;
+        next.IsEnabled = !summary && (Wizard.CurrentPage != OutputPage || boundViewModel?.EntryCount > 0);
+        next.IsDefault = !summary && Wizard.CurrentPage != ProgressPage;
+        if (summary)
+        {
+            Wizard.FindControl<Button>("BackButton")!.IsEnabled = false;
+        }
+
+        var cancel = Wizard.FindControl<Button>("CancelButton")!;
+        cancel.Content = LocalizationService.Current.Get(summary ? UiKeys.Close : UiKeys.Cancel);
+        cancel.IsDefault = summary;
+        UpdateArtVisibility(Bounds.Width);
+        Dispatcher.UIThread.Post(() =>
+        {
+            Control? target = boundViewModel switch
+            {
+                { IsWelcomeStep: true } => WelcomeHeading,
+                { IsLimitsStep: true } => EntriesInput,
+                { IsOutputStep: true } => FormatPicker,
+                { IsProgressStep: true } => ProgressPage.FindControl<TextBlock>("TitleHost"),
+                { RequiresCleanupAcknowledgment: true } => ResultMessage,
+                { IsSummaryStep: true } => SummaryHeading,
+                _ => null
+            };
+            target?.Focus();
+        }, DispatcherPriority.Loaded);
     }
 
     private void FocusInvalidInput(string field) => Dispatcher.UIThread.Post(() =>
@@ -258,22 +369,12 @@ public partial class SplitEditor : UserControl
         }
     }
 
-    private void OnCancelClicked(object? sender, RoutedEventArgs e) => CloseHostWindow();
-
     private void OnHostWindowClosing(object? sender, WindowClosingEventArgs e)
     {
         if (boundViewModel is { IsBusy: true } viewModel)
         {
             e.Cancel = true;
             viewModel.CancelCommand.Execute(null);
-        }
-    }
-
-    private void CloseHostWindow()
-    {
-        if (TopLevel.GetTopLevel(this) is Window window)
-        {
-            window.Close();
         }
     }
 }
