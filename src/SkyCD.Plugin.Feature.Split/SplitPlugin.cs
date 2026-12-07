@@ -24,9 +24,11 @@ namespace SkyCD.Plugin.Feature.Split;
 /// written through the host save surface, so the parts use the host save formats and warn about changes before
 /// writing. A cancelled or failed run reports any parts already published.
 /// </summary>
-public sealed class SplitPlugin(IHostDialogService dialogService) : IMenuPluginCapability, ICatalogApiConsumer,
+public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationProvider? translations = null) : IMenuPluginCapability, ICatalogApiConsumer,
     ICatalogSaveHostConsumer, ILocalizationPluginCapability, ITranslationRegistryConsumer
 {
+    private readonly ITranslationProvider text = translations ?? new ScopedTranslationProvider(SplitKeys.Text);
+
     /// <summary>The File-menu command id. It is persisted menu state, so it must not change.</summary>
     public const string SplitCommandId = "skycd.split";
 
@@ -48,7 +50,7 @@ public sealed class SplitPlugin(IHostDialogService dialogService) : IMenuPluginC
     /// <inheritdoc />
     public IReadOnlyCollection<MenuContribution> GetMenuContributions() =>
     [
-        new(SplitCommandId, SplitKeys.Text.Get(SplitKeys.MenuTitle), FileMenuLocation,
+        new(SplitCommandId, text.Get(SplitKeys.MenuTitle), FileMenuLocation,
             FileMenuOrder, RequiresWritableFormat: true)
     ];
 
@@ -75,14 +77,14 @@ public sealed class SplitPlugin(IHostDialogService dialogService) : IMenuPluginC
 
         if (catalogApi is null)
         {
-            await NotifyAsync(context, SplitKeys.Text.Get(SplitKeys.NoOpenCatalog),
+            await NotifyAsync(context, text.Get(SplitKeys.NoOpenCatalog),
                 cancellationToken);
             return;
         }
 
         if (saveHost is null)
         {
-            await NotifyAsync(context, SplitKeys.Text.Get(SplitKeys.HostUnavailable),
+            await NotifyAsync(context, text.Get(SplitKeys.HostUnavailable),
                 cancellationToken);
             return;
         }
@@ -92,7 +94,7 @@ public sealed class SplitPlugin(IHostDialogService dialogService) : IMenuPluginC
         // A catalog can contain the host's Library root without any user entries.
         if (entries.Count == 0 || (entries.Count == 1 && SplitPlanner.IsLibraryRoot(entries[0])))
         {
-            await NotifyAsync(context, SplitKeys.Text.Get(SplitKeys.NoEntries),
+            await NotifyAsync(context, text.Get(SplitKeys.NoEntries),
                 cancellationToken);
             return;
         }
@@ -102,7 +104,7 @@ public sealed class SplitPlugin(IHostDialogService dialogService) : IMenuPluginC
             .ToArray();
         if (formats.Length == 0)
         {
-            await NotifyAsync(context, SplitKeys.Text.Get(SplitKeys.NoWritableFormat),
+            await NotifyAsync(context, text.Get(SplitKeys.NoWritableFormat),
                 cancellationToken);
             return;
         }
@@ -114,7 +116,7 @@ public sealed class SplitPlugin(IHostDialogService dialogService) : IMenuPluginC
         };
         var viewModel = new SplitDialogViewModel(
             string.IsNullOrWhiteSpace(sourcePath)
-                ? SplitKeys.Text.Get(SplitKeys.UnsavedCatalog)
+                ? text.Get(SplitKeys.UnsavedCatalog)
                 : Path.GetFileName(sourcePath),
             entries.Count,
             string.IsNullOrWhiteSpace(sourcePath)
@@ -126,7 +128,7 @@ public sealed class SplitPlugin(IHostDialogService dialogService) : IMenuPluginC
                 entries, request, preview => ConfirmDataLossAsync(preview), progress, token));
 
         await dialogs.ShowAsync(
-            SplitKeys.Text.Get(SplitKeys.DialogTitle),
+            text.Get(SplitKeys.DialogTitle),
             560,
             400,
             _ => new SplitEditor { DataContext = viewModel });
@@ -145,7 +147,7 @@ public sealed class SplitPlugin(IHostDialogService dialogService) : IMenuPluginC
 
     private async Task<bool> ConfirmElevationAsync()
     {
-        var localization = SplitKeys.Text;
+        var localization = text;
         var result = await dialogs.AskAsync(new QuestionRequest(localization.Get(SplitKeys.ElevationTitle),
             localization.Get(SplitKeys.ElevationPrompt), QuestionButtons.YesNoCancel)).ConfigureAwait(false);
         return result == QuestionResult.Yes;
@@ -153,13 +155,14 @@ public sealed class SplitPlugin(IHostDialogService dialogService) : IMenuPluginC
 
     private async Task<bool> ConfirmDataLossAsync(SplitDataLossPreview preview)
     {
-        var result = await dialogs.AskAsync(BuildDataLossQuestion(preview)).ConfigureAwait(false);
+        var result = await dialogs.AskAsync(BuildDataLossQuestion(preview, text)).ConfigureAwait(false);
         return result == QuestionResult.Save;
     }
 
-    internal static QuestionRequest BuildDataLossQuestion(SplitDataLossPreview preview)
+    internal static QuestionRequest BuildDataLossQuestion(SplitDataLossPreview preview,
+        ITranslationProvider? translations = null)
     {
-        var localization = SplitKeys.Text;
+        var localization = translations ?? new ScopedTranslationProvider(SplitKeys.Text);
         var paragraphs = new List<string>(2);
         if (preview.PromotedEntryCount > 0)
         {
