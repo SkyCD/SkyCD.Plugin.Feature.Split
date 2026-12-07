@@ -26,4 +26,4 @@ jobs:
     with:
       publish: ${{ github.event_name == 'push' && github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' && inputs.version != '' }}
       version: ${{ inputs.version || '' }}
-      skycd-ref: 392add393ad8b4fffdbcb10680cafd82a3f7570a
+      skycd-ref: e5723aeeb2667fd2960c9b64d9303e6ae5f11a7b
