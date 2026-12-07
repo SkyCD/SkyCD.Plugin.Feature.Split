@@ -15,15 +15,6 @@ public sealed class SplitEditorLayoutTests
     private static readonly XNamespace Avalonia = "https://github.com/avaloniaui";
 
     [Fact]
-    public void ProgressHasAnAccessibleName()
-    {
-        var root = ReadSplitEditor();
-        var progress = root.Descendants(Avalonia + "ProgressBar").Single();
-
-        Assert.Contains("UiKeys.Progress", progress.Attribute("AutomationProperties.Name")?.Value);
-    }
-
-    [Fact]
     public void TheFormIsEmbeddableContentNotAWindow()
     {
         var root = ReadSplitEditor();
@@ -56,21 +47,18 @@ public sealed class SplitEditorLayoutTests
     }
 
     [Fact]
-    public void WizardOffersBackNextSplitAndCancel()
+    public void FormUsesSharedWizardPagesWithPerStepArtAndSplitAction()
     {
-        var buttons = ReadSplitEditor().Descendants(Avalonia + "Button").ToArray();
+        var wizard = Assert.Single(ReadSplitEditor().Elements(), element => element.Name.LocalName == "WizardView");
+        var pages = wizard.Elements().ToArray();
 
-        var split = Assert.Single(buttons, button =>
-            (string?)button.Attribute("Command") == "{Binding SplitCommand}");
-        Assert.Equal("True", split.Attribute("IsDefault")?.Value);
-
-        Assert.Single(buttons, button => (string?)button.Attribute("Command") == "{Binding BackCommand}");
-        var next = Assert.Single(buttons, button =>
-            (string?)button.Attribute("Command") == "{Binding NextCommand}");
-        Assert.Equal("{Binding CanNext}", next.Attribute("IsDefault")?.Value);
-        var cancel = Assert.Single(buttons, button =>
-            (string?)button.Attribute("IsCancel") == "True");
-        Assert.Equal("OnCancelClicked", cancel.Attribute("Click")?.Value);
+        Assert.Equal(new[] { "Welcome", "Limits", "Output", "Progress", "Summary" },
+            pages.Select(page => (string?)page.Attribute("Step")));
+        Assert.Equal(new[] { "WizardPage", "WizardPage", "WizardPage", "WizardProgressPage", "WizardPage" },
+            pages.Select(page => page.Name.LocalName));
+        Assert.All(pages, page => Assert.Equal($"/Assets/Wizard/{page.Attribute("Step")?.Value}.png",
+            page.Attribute("Image")?.Value));
+        Assert.Contains("SplitKeys.Action", pages[2].Attribute("NextButtonText")?.Value);
     }
 
     [Fact]

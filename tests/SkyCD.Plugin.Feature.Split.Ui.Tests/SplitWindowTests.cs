@@ -33,6 +33,7 @@ using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.SDK.Capabilities.Ui;
 using SkyCD.TestSupport;
+using SkyCD.UI.Controls.Wizards;
 using SkyCD.UI.Dialogs;
 using SkyCD.UI.Localization;
 using Xunit;
@@ -41,15 +42,20 @@ namespace SkyCD.Plugin.Feature.Split.Tests;
 
 public sealed class SplitWindowTests
 {
-    private static void AssertStepArtwork(SplitEditor editor, string expectedName)
+    private static WizardView GetWizard(SplitEditor editor) => editor.FindControl<WizardView>("Wizard")!;
+
+    private static void AssertStepArtwork(SplitEditor editor, string expectedStep)
     {
         editor.UpdateLayout();
-        var column = editor.FindControl<Grid>("BrandColumn")!;
-        var navigation = editor.FindControl<Border>("NavigationBar")!;
+        var column = GetWizard(editor).FindControl<Border>("ArtPanel")!;
+        var navigation = GetWizard(editor).FindControl<Border>("NavigationBar")!;
         var artwork = Assert.Single(column.GetVisualDescendants().OfType<Image>(), image => image.IsEffectivelyVisible);
 
-        Assert.Equal(expectedName, artwork.Name);
+        var wizard = GetWizard(editor);
+        Assert.Equal(expectedStep, wizard.CurrentStep);
         Assert.NotNull(artwork.Source);
+        Assert.Same(wizard.CurrentPage!.Image, artwork.Source);
+        Assert.Equal(wizard.Pages.Count, wizard.Pages.Select(page => page.Image).Distinct().Count());
         Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(artwork));
         Assert.False(artwork.IsHitTestVisible);
         var bottom = column.TranslatePoint(new Point(0, column.Bounds.Height), editor)!.Value.Y;
@@ -323,26 +329,26 @@ public sealed class SplitWindowTests
             Dispatcher.UIThread.RunJobs();
 
             Assert.Equal(scaling, window.RenderScaling);
-            var branding = editor.FindControl<Grid>("BrandColumn")!;
+            var branding = GetWizard(editor).FindControl<Border>("ArtPanel")!;
             Assert.Equal(136, branding.Bounds.Width);
-            AssertStepArtwork(editor, "WelcomeArt");
+            AssertStepArtwork(editor, "Welcome");
             var cancel = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
                 button.IsCancel && button.IsEffectivelyVisible);
             var firstCancelPosition = cancel.TranslatePoint(default, window);
             var firstAction = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
                 button.IsDefault && button.IsEffectivelyVisible);
-            Assert.Same(viewModel.NextCommand, firstAction.Command);
+            Assert.Equal(localization.Get(UiKeys.Next), firstAction.Content);
             Assert.False(window.CanResize);
             Assert.True(viewModel.IsWelcomeStep);
             Assert.Contains("catalog", viewModel.WelcomeText);
             Assert.Contains("12", viewModel.WelcomeText);
             var welcomeBack = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
-                button.IsEffectivelyVisible && ReferenceEquals(button.Command, viewModel.BackCommand));
+                button.IsEffectivelyVisible && button.Name == "BackButton");
             Assert.False(welcomeBack.IsEnabled);
             Assert.True(firstAction.Focus());
             PressEnter(window);
             Assert.True(viewModel.IsLimitsStep);
-            AssertStepArtwork(editor, "LimitsArt");
+            AssertStepArtwork(editor, "Limits");
             var entries = editor.FindControl<TextBox>("EntriesInput")!;
             var format = editor.FindControl<ComboBox>("FormatPicker")!;
             var size = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>(), control =>
@@ -368,7 +374,7 @@ public sealed class SplitWindowTests
             var error = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(), control =>
                 control.IsEffectivelyVisible && control.Text == viewModel.ErrorText);
             Assert.Equal(AutomationLiveSetting.Assertive, AutomationProperties.GetLiveSetting(error));
-            AssertStepArtwork(editor, "LimitsArt");
+            AssertStepArtwork(editor, "Limits");
 
             entries.Text = "5";
             Assert.Empty(viewModel.ErrorText);
@@ -387,12 +393,13 @@ public sealed class SplitWindowTests
             PressEnter(window);
             Dispatcher.UIThread.RunJobs();
             Assert.True(viewModel.IsOutputStep);
-            AssertStepArtwork(editor, "OutputArt");
+            AssertStepArtwork(editor, "Output");
+            Assert.Equal(SplitKeys.Text.Get(SplitKeys.Action), firstAction.Content);
             Assert.Same(format, window.FocusManager?.GetFocusedElement());
             Assert.Equal(firstCancelPosition, cancel.TranslatePoint(default, window));
             var visibleActions = editor.GetVisualDescendants().OfType<Button>()
                 .Where(button => button.IsEffectivelyVisible &&
-                    (button.IsCancel || button.IsDefault || ReferenceEquals(button.Command, viewModel.BackCommand)))
+                    (button.IsCancel || button.IsDefault || button.Name == "BackButton"))
                 .ToArray();
             Assert.Equal(3, visibleActions.Length);
             foreach (var button in visibleActions)
@@ -405,7 +412,7 @@ public sealed class SplitWindowTests
                 Assert.InRange(bottom.Y, top.Y, window.ClientSize.Height);
             }
 
-            var back = Assert.Single(visibleActions, button => ReferenceEquals(button.Command, viewModel.BackCommand));
+            var back = Assert.Single(visibleActions, button => button.Name == "BackButton");
             Assert.True(back.Focus());
             PressEnter(window);
             Dispatcher.UIThread.RunJobs();
@@ -472,7 +479,7 @@ public sealed class SplitWindowTests
                     viewModel.NextCommand.Execute(null);
                     Dispatcher.UIThread.RunJobs();
                     var split = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
-                        button.IsEffectivelyVisible && ReferenceEquals(button.Command, viewModel.SplitCommand));
+                        button.IsEffectivelyVisible && button.Name == "NextButton");
                     Assert.True(split.Focus());
                     PressEnter(window);
                     var completion = viewModel.SplitCommand.ExecutionTask;
@@ -554,8 +561,8 @@ public sealed class SplitWindowTests
 
             var actions = editor.GetVisualDescendants().OfType<Button>().Where(button => button.IsEffectivelyVisible)
                 .ToArray();
-            var back = Assert.Single(actions, button => ReferenceEquals(button.Command, viewModel.BackCommand));
-            var split = Assert.Single(actions, button => ReferenceEquals(button.Command, viewModel.SplitCommand));
+            var back = Assert.Single(actions, button => button.Name == "BackButton");
+            var split = Assert.Single(actions, button => button.Name == "NextButton");
             var cancel = Assert.Single(actions, button => button.IsCancel);
 
             foreach (var width in new[] { 480, 300, 280 })
@@ -642,7 +649,7 @@ public sealed class SplitWindowTests
             var showing = host.ShowAsync(new HostWindowRequest("Split", 480, 340, () => editor));
             Dispatcher.UIThread.RunJobs();
             var window = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
-            var brand = editor.FindControl<Grid>("BrandColumn")!;
+            var brand = GetWizard(editor).FindControl<Border>("ArtPanel")!;
             var entries = editor.FindControl<TextBox>("EntriesInput")!;
             var size = editor.FindControl<TextBox>("SizeInput")!;
             var units = editor.FindControl<ComboBox>("SizeUnitPicker")!;
@@ -779,7 +786,7 @@ public sealed class SplitWindowTests
             var folder = editor.FindControl<TextBox>("OutputFolderInput")!;
             var pattern = editor.FindControl<TextBox>("PatternInput")!;
             var split = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
-                button.IsEffectivelyVisible && ReferenceEquals(button.Command, viewModel.SplitCommand));
+                button.IsEffectivelyVisible && button.Name == "NextButton");
 
             Assert.True(split.Focus());
             PressEnter(window);
@@ -820,7 +827,7 @@ public sealed class SplitWindowTests
             Assert.NotNull(messageScroll);
             Assert.True(messageScroll.Extent.Height > messageScroll.Viewport.Height);
             Assert.True(message.Focus());
-            Assert.False(split.IsEffectivelyVisible);
+            Assert.False(split.IsEnabled);
             Assert.False(viewModel.BackCommand.CanExecute(null));
             Assert.False(viewModel.NextCommand.CanExecute(null));
         }
@@ -1007,7 +1014,7 @@ public sealed class SplitWindowTests
             viewModel.NextCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
             var split = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
-                button.IsEffectivelyVisible && ReferenceEquals(button.Command, viewModel.SplitCommand));
+                button.IsEffectivelyVisible && button.Name == "NextButton");
             Assert.True(split.Focus());
             PressEnter(window);
             var completion = viewModel.SplitCommand.ExecutionTask;
@@ -1029,13 +1036,13 @@ public sealed class SplitWindowTests
             Assert.Equal(SplitKeys.Text.Format(SplitKeys.GeneratedCount, 1), viewModel.GeneratedSummary);
             Assert.Equal(SplitKeys.Text.Format(SplitKeys.MissingCount, 1), viewModel.MissingSummary);
             var back = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
-                button.IsEffectivelyVisible && ReferenceEquals(button.Command, viewModel.BackCommand));
+                button.IsEffectivelyVisible && button.Name == "BackButton");
             var next = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
-                button.IsEffectivelyVisible && ReferenceEquals(button.Command, viewModel.NextCommand));
+                button.IsEffectivelyVisible && button.Name == "NextButton");
             Assert.False(back.IsEnabled);
             Assert.False(next.IsEnabled);
 
-            var close = editor.FindControl<Button>("DismissButton")!;
+            var close = GetWizard(editor).FindControl<Button>("CancelButton")!;
             Assert.True(close.IsEffectivelyVisible);
             Assert.True(close.IsEnabled);
             Assert.True(close.IsDefault);
@@ -1222,9 +1229,8 @@ public sealed class SplitWindowTests
             Dispatcher.UIThread.RunJobs();
             var window = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
             window.RequestedThemeVariant = cultureName == "lt" ? ThemeVariant.Dark : ThemeVariant.Light;
-            var brand = editor.FindControl<Grid>("BrandColumn")!;
-            var panel = Assert.IsType<Border>(Assert.Single(brand.Children));
-            var gradient = Assert.IsType<LinearGradientBrush>(panel.Background);
+            var brand = GetWizard(editor).FindControl<Border>("ArtPanel")!;
+            var gradient = Assert.IsType<LinearGradientBrush>(brand.Background);
             Assert.All(gradient.GradientStops, stop => Assert.Equal(byte.MaxValue, stop.Color.A));
             viewModel.NextCommand.Execute(null);
             viewModel.NextCommand.Execute(null);
@@ -1236,7 +1242,10 @@ public sealed class SplitWindowTests
 
                 var bar = Assert.Single(editor.GetVisualDescendants().OfType<ProgressBar>());
                 Assert.True(bar.IsEffectivelyVisible);
-                AssertStepArtwork(editor, "ProgressArt");
+                AssertStepArtwork(editor, "Progress");
+                Assert.IsType<WizardProgressPage>(GetWizard(editor).CurrentPage);
+                Assert.False(GetWizard(editor).FindControl<Button>("BackButton")!.IsEffectivelyVisible);
+                Assert.False(GetWizard(editor).FindControl<Button>("NextButton")!.IsEffectivelyVisible);
                 Assert.False(bar.IsIndeterminate);
                 Assert.Equal(0, bar.Value);
                 var status = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
@@ -1270,11 +1279,11 @@ public sealed class SplitWindowTests
             Assert.DoesNotContain("success", counts.Classes);
             Assert.Contains(counts.GetVisualDescendants().OfType<TextBlock>(), block =>
                 block.IsEffectivelyVisible && block.Text == SplitKeys.Text.Format(SplitKeys.MissingCount, 1));
-            AssertStepArtwork(editor, "SummaryArt");
+            AssertStepArtwork(editor, "Summary");
             var back = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
-                button.IsEffectivelyVisible && ReferenceEquals(button.Command, viewModel.BackCommand));
+                button.IsEffectivelyVisible && button.Name == "BackButton");
             var next = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
-                button.IsEffectivelyVisible && ReferenceEquals(button.Command, viewModel.NextCommand));
+                button.IsEffectivelyVisible && button.Name == "NextButton");
             Assert.False(back.IsEnabled);
             Assert.False(next.IsEnabled);
             PressEnter(window);
@@ -1297,14 +1306,14 @@ public sealed class SplitWindowTests
 
                 Assert.True(successWindow.IsVisible);
                 Assert.True(success.IsSummaryStep);
-                AssertStepArtwork(successEditor, "SummaryArt");
+                AssertStepArtwork(successEditor, "Summary");
                 var successCounts = successEditor.FindControl<Border>("ResultCounts")!;
                 Assert.Contains("success", successCounts.Classes);
                 Assert.Contains(successCounts.GetVisualDescendants().OfType<TextBlock>(), block =>
                     block.IsEffectivelyVisible && block.Text == SplitKeys.Text.Format(SplitKeys.GeneratedCount, 1));
                 Assert.Empty(success.MissingSummary);
                 Assert.Single(Directory.GetFiles(output));
-                var close = successEditor.FindControl<Button>("DismissButton")!;
+                var close = GetWizard(successEditor).FindControl<Button>("CancelButton")!;
                 Assert.True(close.IsDefault);
                 Assert.True(close.Focus());
                 PressEnter(successWindow);
@@ -1444,7 +1453,7 @@ public sealed class SplitWindowTests
             Assert.False(window.CanMinimize);
             Assert.False(window.CanResize);
 
-            var dismiss = editor.FindControl<Button>("DismissButton")!;
+            var dismiss = GetWizard(editor).FindControl<Button>("CancelButton")!;
             Assert.True(dismiss.IsDefault);
             Assert.True(dismiss.IsCancel);
             Assert.True(dismiss.Focus());
