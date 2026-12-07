@@ -48,7 +48,9 @@ jobs:
 
           foreach ($suite in $tests) {
             $results = Join-Path $env:RUNNER_TEMP "plugin-test-results/$($suite.BaseName)"
-            dotnet test $suite.FullName --configuration Release --results-directory $results --logger trx
+            dotnet restore $suite.FullName --locked-mode
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            dotnet test $suite.FullName --configuration Release --no-restore --results-directory $results --logger trx
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
       - name: Upload test results
