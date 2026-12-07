@@ -313,7 +313,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
         {
             // The folder also collapses into the media root, so both merged paths affect two entries.
             Assert.Equal(4, Assert.Single(preview.FormatLosses, item => item.Name == NormalizedLoss).AffectedCount);
-            Assert.Equal(1, Assert.Single(preview.FormatLosses, item => item.Name == ReservedLoss).AffectedCount);
+            Assert.Equal(1, Assert.Single(preview.FormatLosses, item => item.Name is FileFormatDataLossFields.LegacyReservedPathSyntax or ReservedLoss).AffectedCount);
             Assert.DoesNotContain(preview.FormatLosses, item => item.Name == CaseLoss);
             return Task.FromResult(accept);
         }
@@ -500,7 +500,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
                 preview =>
                 {
                     Assert.DoesNotContain(preview.FormatLosses, item => item.Name == NormalizedLoss);
-                    Assert.Contains(preview.FormatLosses, item => item.Name == ReservedLoss);
+                    Assert.Contains(preview.FormatLosses, item => item.Name is FileFormatDataLossFields.LegacyReservedPathSyntax or ReservedLoss);
                     return Task.FromResult(true);
                 });
 
@@ -634,7 +634,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
         }
 
         static void AssertReservedWarning(IReadOnlyList<FileFormatDataLossItem> items) =>
-            Assert.Equal(2, Assert.Single(items, item => item.Name == ReservedLoss).AffectedCount);
+            Assert.Equal(2, Assert.Single(items, item => item.Name is FileFormatDataLossFields.LegacyReservedPathSyntax or ReservedLoss).AffectedCount);
     }
 
     [Theory]
@@ -657,8 +657,8 @@ public sealed class SplitLegacyPathCaseCollisionTests
         var result = await new SplitPlanner(catalog.SaveHost).SplitAsync(catalog.Entries,
             Request(workspace.GetPath("orphan"), formatId, extension, 1), preview =>
             {
-                Assert.Equal(1, Assert.Single(preview.FormatLosses, item => item.Name == "Stored folder sizes").AffectedCount);
-                Assert.DoesNotContain(preview.FormatLosses, item => item.Name == "Size precision");
+                Assert.Equal(1, Assert.Single(preview.FormatLosses, item => item.Name is FileFormatDataLossFields.LegacyDirectorySizes or "Stored folder sizes").AffectedCount);
+                Assert.DoesNotContain(preview.FormatLosses, item => item.Name is FileFormatDataLossFields.SizePrecision or "Size precision");
                 return Task.FromResult(true);
             });
         var reopened = await new CatalogLoadService(catalog.Formats).LoadAsync(Assert.Single(result.Parts).Path,
@@ -686,7 +686,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
         await Assert.ThrowsAsync<OperationCanceledException>(() => new SplitPlanner(catalog.SaveHost).SplitAsync(
             catalog.Entries, Request(output, "legacy-scd", ".scd", 1), preview =>
             {
-                Assert.Equal(count, Assert.Single(preview.FormatLosses, item => item.Name == "Stored folder sizes").AffectedCount);
+                Assert.Equal(count, Assert.Single(preview.FormatLosses, item => item.Name is FileFormatDataLossFields.LegacyDirectorySizes or "Stored folder sizes").AffectedCount);
                 return Task.FromResult(false);
             }));
         Assert.False(Directory.Exists(output));
@@ -710,7 +710,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             Request(workspace.GetPath("parts"), "legacy-scd", ".scd", 1, maxBytes: 1024 * 1024), preview =>
             {
                 confirmations++;
-                Assert.DoesNotContain(preview.FormatLosses, item => item.Name == "Stored folder sizes");
+                Assert.DoesNotContain(preview.FormatLosses, item => item.Name is FileFormatDataLossFields.LegacyDirectorySizes or "Stored folder sizes");
                 documents.Save("parent", new CatalogDocument
                 {
                     Id = "parent",
