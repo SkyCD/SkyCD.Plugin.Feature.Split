@@ -563,7 +563,8 @@ public sealed class SplitLegacyPathCaseCollisionTests
             {
                 var output = workspace.GetPath($"parts-{limit}-{size}");
                 var planner = new SplitPlanner(catalog.SaveHost);
-                var viewModel = new SplitDialogViewModel("catalog", catalog.Entries.Count, output,
+                var viewModel = new SplitDialogViewModel(
+                    SplitTranslations.Provider, "catalog", catalog.Entries.Count, output,
                     [new SplitFormatOption(formatId, "Legacy", extension, [extension])], formatId,
                     (request, progress, token) => planner.SplitAsync(catalog.Entries, request,
                         _ => Task.FromResult(true), progress, token))

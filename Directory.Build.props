@@ -1,6 +1,6 @@
 <Project>
     <PropertyGroup>
-        <SkyCdSdkVersion>3.0.0-alpha.30</SkyCdSdkVersion>
+        <SkyCdSdkVersion>3.0.0-alpha.32</SkyCdSdkVersion>
         <SkyCDHostRoot Condition="'$(SkyCDHostRoot)' == ''">$(MSBuildThisFileDirectory).host/SkyCD</SkyCDHostRoot>
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     </PropertyGroup>
@@ -8,4 +8,7 @@
         <!-- SkyCD.Testing still pins SDK alpha.2; the host runs it against the newer SDK. -->
         <MSBuildWarningsNotAsErrors>$(MSBuildWarningsNotAsErrors);NU1608</MSBuildWarningsNotAsErrors>
     </PropertyGroup>
+    <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+        <Compile Include="$(MSBuildThisFileDirectory)tests/SplitTranslations.cs" />
+    </ItemGroup>
 </Project>

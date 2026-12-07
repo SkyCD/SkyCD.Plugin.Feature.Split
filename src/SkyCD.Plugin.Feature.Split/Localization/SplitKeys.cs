@@ -1,5 +1,4 @@
 using SkyCD.SDK.Localization;
-using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Feature.Split.Localization;
 
@@ -9,9 +8,6 @@ public static class SplitKeys
     /// <summary>Translation namespace for this plugin, derived like the host registry derives it.</summary>
     public static readonly string Namespace = TranslationNamespace.FromAssemblyName(
         typeof(SplitKeys).Assembly.GetName().Name, PluginId);
-
-    /// <summary>Short-key lookups in <see cref="Namespace"/>.</summary>
-    public static readonly ILocalizationScope Text = LocalizationService.Current.ForNamespace(Namespace);
 
     // Plugin id from AssemblyInfo.cs; used only when the assembly falls outside the SkyCD.Plugin.* convention.
     private const string PluginId = "SkyCD.Plugin.Feature.Split";

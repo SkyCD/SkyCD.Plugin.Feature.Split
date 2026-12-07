@@ -215,7 +215,7 @@ internal static class SplitTestLocalization
 
     private sealed class Provider : ITranslationProvider
     {
-        public IReadOnlyDictionary<string, string> GetTranslations() => new SplitPlugin(TestHostDialogService.Instance).GetTranslations();
+        public IReadOnlyDictionary<string, string> GetTranslations() => new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider).GetTranslations();
     }
 }
 

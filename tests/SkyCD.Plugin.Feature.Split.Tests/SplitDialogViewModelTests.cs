@@ -26,7 +26,8 @@ public class SplitDialogViewModelTests
     [Fact]
     public async Task FolderPickerPreservesThePathOnCancelAndReportsUnavailableOrNonlocalSelection()
     {
-        var viewModel = new SplitDialogViewModel("catalog", 1, "original", [Scd], "legacy-scd", UnusedRunner);
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "catalog", 1, "original", [Scd], "legacy-scd", UnusedRunner);
         string? focusedField = null;
         viewModel.ValidationFailed += field => focusedField = field;
 
@@ -68,7 +69,8 @@ public class SplitDialogViewModelTests
         var selected = workspace.CreateDirectory("Parts ");
         var catalog = new TestCatalog([new CatalogDocument { Id = "entry", Name = "readme.txt" }]);
         var planner = new SplitPlanner(catalog.SaveHost);
-        var viewModel = new SplitDialogViewModel("catalog", 1, usePicker ? sibling : selected,
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "catalog", 1, usePicker ? sibling : selected,
             [Json], Json.FormatId, (request, progress, token) =>
                 planner.SplitAsync(catalog.Entries(), request, _ => Task.FromResult(true), progress, token));
 
@@ -94,7 +96,8 @@ public class SplitDialogViewModelTests
     public async Task WhitespaceOnlyOutputFolderIsRejectedWithoutRunningSplit()
     {
         var calls = 0;
-        var viewModel = new SplitDialogViewModel("catalog", 1, " \t ", [Json], Json.FormatId, (_, _, _) =>
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "catalog", 1, " \t ", [Json], Json.FormatId, (_, _, _) =>
         {
             calls++;
             return Task.FromResult(new SplitResult([], 0));
@@ -115,7 +118,8 @@ public class SplitDialogViewModelTests
         using var workspace = new TestWorkspace();
         var output = workspace.CreateDirectory("parts");
 
-        var viewModel = new SplitDialogViewModel("gamez", 13, output, [Scd, Json], "legacy-scd", UnusedRunner);
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "gamez", 13, output, [Scd, Json], "legacy-scd", UnusedRunner);
 
         Assert.Equal(output, viewModel.OutputFolder);
         Assert.Equal("part #N.scd", viewModel.FileNamePattern);
@@ -133,7 +137,8 @@ public class SplitDialogViewModelTests
     [Fact]
     public void WizardValidatesLimitsBeforeAdvancingAndKeepsSettingsOnBack()
     {
-        var viewModel = new SplitDialogViewModel("gamez", 13, "output", [Scd], "legacy-scd", UnusedRunner)
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "gamez", 13, "output", [Scd], "legacy-scd", UnusedRunner)
         {
             EntriesPerPart = "many"
         };
@@ -163,7 +168,8 @@ public class SplitDialogViewModelTests
     [InlineData("0.0005", "KB")]
     public void ASizeLimitBelowOneByteKeepsTheWizardOnTheLimitsStep(string size, string unit)
     {
-        var viewModel = new SplitDialogViewModel("gamez", 13, "output", [Scd], "legacy-scd", UnusedRunner)
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "gamez", 13, "output", [Scd], "legacy-scd", UnusedRunner)
         {
             PartSize = size,
             PartSizeUnit = unit
@@ -188,7 +194,8 @@ public class SplitDialogViewModelTests
         using var workspace = new TestWorkspace();
         var output = workspace.CreateDirectory("parts");
         var calls = 0;
-        var viewModel = new SplitDialogViewModel("gamez", 13, output, [Scd, Json], "legacy-scd",
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "gamez", 13, output, [Scd, Json], "legacy-scd",
             (_, _, _) =>
             {
                 calls++;
@@ -211,7 +218,8 @@ public class SplitDialogViewModelTests
     public void AnEmptyEntryLimitIsReportedWithoutRunning()
     {
         var calls = 0;
-        var viewModel = new SplitDialogViewModel("gamez", 13, "output", [Scd, Json], "legacy-scd",
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "gamez", 13, "output", [Scd, Json], "legacy-scd",
             (_, _, _) =>
             {
                 calls++;
@@ -232,7 +240,8 @@ public class SplitDialogViewModelTests
     public async Task AnUnsafePatternIsReportedWithoutRunning()
     {
         var calls = 0;
-        var viewModel = new SplitDialogViewModel("gamez", 13, "output", [Scd, Json], "legacy-scd",
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "gamez", 13, "output", [Scd, Json], "legacy-scd",
             (_, _, _) =>
             {
                 calls++;
@@ -254,7 +263,8 @@ public class SplitDialogViewModelTests
     public async Task APatternExtensionMustMatchTheChosenFormat()
     {
         SplitRequest? seen = null;
-        var viewModel = new SplitDialogViewModel("gamez", 13, "output", [Scd, Json], "legacy-scd",
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "gamez", 13, "output", [Scd, Json], "legacy-scd",
             (request, _, _) =>
             {
                 seen = request;
@@ -275,7 +285,8 @@ public class SplitDialogViewModelTests
     [Fact]
     public void SwitchingFormatSwapsThePatternExtensionButKeepsTheStem()
     {
-        var viewModel = new SplitDialogViewModel("gamez", 13, "output", [Scd, Json], "legacy-scd", UnusedRunner);
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "gamez", 13, "output", [Scd, Json], "legacy-scd", UnusedRunner);
 
         viewModel.SelectedSplitFormat = Json;
         Assert.Equal("part #N.json", viewModel.FileNamePattern);
@@ -290,7 +301,8 @@ public class SplitDialogViewModelTests
     [InlineData("   ", "part #N")]
     public void SwitchingFormatAddsAnExtensionToAnExtensionlessPattern(string pattern, string expectedStem)
     {
-        var viewModel = new SplitDialogViewModel("gamez", 13, "output", [Scd, Json], "legacy-scd", UnusedRunner)
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "gamez", 13, "output", [Scd, Json], "legacy-scd", UnusedRunner)
         {
             FileNamePattern = pattern
         };
@@ -308,7 +320,8 @@ public class SplitDialogViewModelTests
         using var workspace = new TestWorkspace();
         var output = workspace.CreateDirectory("parts");
         SplitRequest? seen = null;
-        var viewModel = new SplitDialogViewModel("gamez", 13, output, [Scd, Json], "legacy-scd",
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "gamez", 13, output, [Scd, Json], "legacy-scd",
             (request, progress, _) =>
             {
                 seen = request;
@@ -348,7 +361,8 @@ public class SplitDialogViewModelTests
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultureName);
             SplitRequest? seen = null;
-            var viewModel = new SplitDialogViewModel("catalog", 1, "output", [Scd], "legacy-scd",
+            var viewModel = new SplitDialogViewModel(
+                SplitTranslations.Provider, "catalog", 1, "output", [Scd], "legacy-scd",
                 (request, _, _) =>
                 {
                     seen = request;
@@ -373,7 +387,8 @@ public class SplitDialogViewModelTests
     {
         using var workspace = new TestWorkspace();
         var updates = new ConcurrentQueue<(int Percent, int Thread)>();
-        var viewModel = new SplitDialogViewModel("catalog", 2, workspace.Root, [Scd], "legacy-scd",
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "catalog", 2, workspace.Root, [Scd], "legacy-scd",
             (_, progress, _) =>
             {
                 var producerThread = Environment.CurrentManagedThreadId;
@@ -406,7 +421,8 @@ public class SplitDialogViewModelTests
     {
         var started = new TaskCompletionSource<IProgress<SplitProgress>>(TaskCreationOptions.RunContinuationsAsynchronously);
         var finish = new TaskCompletionSource<SplitResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var viewModel = new SplitDialogViewModel("catalog", 2, "output", [Scd], "legacy-scd",
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "catalog", 2, "output", [Scd], "legacy-scd",
             (_, progress, _) =>
             {
                 started.SetResult(progress);
@@ -444,7 +460,8 @@ public class SplitDialogViewModelTests
         using var workspace = new TestWorkspace();
         var output = workspace.CreateDirectory("parts");
         var sentinel = workspace.CreateFile("parts/part #1.scd", "[Disk]\nkept\n");
-        var viewModel = new SplitDialogViewModel("gamez", 13, output, [Scd, Json], "legacy-scd",
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "gamez", 13, output, [Scd, Json], "legacy-scd",
             (_, _, _) => Task.FromException<SplitResult>(new SplitOutputConflictException(sentinel)))
         {
             EntriesPerPart = "5"
@@ -463,7 +480,8 @@ public class SplitDialogViewModelTests
     [Fact]
     public async Task CancellingTheRunReportsThatNoPartsWereKept()
     {
-        var viewModel = new SplitDialogViewModel("gamez", 13, "output", [Scd, Json], "legacy-scd",
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "gamez", 13, "output", [Scd, Json], "legacy-scd",
             (_, _, _) => Task.FromException<SplitResult>(new OperationCanceledException()));
 
         viewModel.NextCommand.Execute(null);
@@ -478,7 +496,8 @@ public class SplitDialogViewModelTests
     [Fact]
     public async Task AFailingRunReportsTheError()
     {
-        var viewModel = new SplitDialogViewModel("gamez", 13, "output", [Scd, Json], "legacy-scd",
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "gamez", 13, "output", [Scd, Json], "legacy-scd",
             (_, progress, _) =>
             {
                 progress.Report(new SplitProgress(1, 3, 5, 13));
@@ -508,7 +527,8 @@ public class SplitDialogViewModelTests
     [Fact]
     public void AnEmptyCatalogDisablesTheSplitCommand()
     {
-        var viewModel = new SplitDialogViewModel("gamez", 0, "output", [Scd, Json], "legacy-scd", UnusedRunner);
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "gamez", 0, "output", [Scd, Json], "legacy-scd", UnusedRunner);
 
         viewModel.NextCommand.Execute(null);
         viewModel.NextCommand.Execute(null);
@@ -519,7 +539,7 @@ public class SplitDialogViewModelTests
     public async Task WithoutAFormatTheSplitIsRefused()
     {
         var calls = 0;
-        var viewModel = new SplitDialogViewModel("gamez", 13, "output", [], string.Empty,
+        var viewModel = new SplitDialogViewModel(SplitTranslations.Provider, "gamez", 13, "output", [], string.Empty,
             (_, _, _) =>
             {
                 calls++;

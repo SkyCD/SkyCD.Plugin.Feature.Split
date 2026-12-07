@@ -334,7 +334,7 @@ public partial class SplitEditor : UserControl
                         if (!IsCurrent()) return (false, null);
                         var folders = await picker.OpenFolderPickerAsync(new FolderPickerOpenOptions
                         {
-                            Title = SplitKeys.Text.Get(SplitKeys.OutputFolder),
+                            Title = viewModel.Translations.Get(SplitKeys.OutputFolder),
                             AllowMultiple = false,
                             SuggestedStartLocation = suggestedStartLocation
                         });
