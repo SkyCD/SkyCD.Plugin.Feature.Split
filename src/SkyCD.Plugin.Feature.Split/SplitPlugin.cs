@@ -24,8 +24,8 @@ namespace SkyCD.Plugin.Feature.Split;
 /// written through the host save surface, so the parts use the host save formats and warn about changes before
 /// writing. A cancelled or failed run reports any parts already published.
 /// </summary>
-public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, ICatalogSaveHostConsumer,
-    IHostDialogConsumer, ILocalizationPluginCapability, ITranslationRegistryConsumer
+public sealed class SplitPlugin(IHostDialogService dialogService) : IMenuPluginCapability, ICatalogApiConsumer,
+    ICatalogSaveHostConsumer, ILocalizationPluginCapability, ITranslationRegistryConsumer
 {
     /// <summary>The File-menu command id. It is persisted menu state, so it must not change.</summary>
     public const string SplitCommandId = "skycd.split";
@@ -35,7 +35,7 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
 
     private ICatalogApi? catalogApi;
     private ICatalogSaveHostApi? saveHost;
-    private IHostDialogApi? dialogApi;
+    private readonly IHostDialogService dialogs = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
 
     /// <inheritdoc />
     public void InitializeCatalogApi(ICatalogApi api) =>
@@ -44,10 +44,6 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
     /// <inheritdoc />
     public void InitializeCatalogSaveHost(ICatalogSaveHostApi hostApi) =>
         saveHost = hostApi ?? throw new ArgumentNullException(nameof(hostApi));
-
-    /// <inheritdoc />
-    public void InitializeDialogApi(IHostDialogApi dialogApi) =>
-        this.dialogApi = dialogApi ?? throw new ArgumentNullException(nameof(dialogApi));
 
     /// <inheritdoc />
     public IReadOnlyCollection<MenuContribution> GetMenuContributions() =>
@@ -84,7 +80,7 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
             return;
         }
 
-        if (saveHost is null || dialogApi is null)
+        if (saveHost is null)
         {
             await NotifyAsync(context, SplitKeys.Text.Get(SplitKeys.HostUnavailable),
                 cancellationToken);
@@ -129,11 +125,11 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
             (request, progress, token) => planner.SplitAsync(
                 entries, request, preview => ConfirmDataLossAsync(preview), progress, token));
 
-        await dialogApi.ShowAsync(new HostWindowRequest(
+        await dialogs.ShowAsync(
             SplitKeys.Text.Get(SplitKeys.DialogTitle),
             560,
             400,
-            () => new SplitEditor { DataContext = viewModel }));
+            _ => new SplitEditor { DataContext = viewModel });
     }
 
     private static bool CanRequestElevation()
@@ -149,25 +145,15 @@ public sealed class SplitPlugin : IMenuPluginCapability, ICatalogApiConsumer, IC
 
     private async Task<bool> ConfirmElevationAsync()
     {
-        if (dialogApi is null)
-        {
-            return false;
-        }
-
         var localization = SplitKeys.Text;
-        var result = await dialogApi.AskAsync(new QuestionRequest(localization.Get(SplitKeys.ElevationTitle),
+        var result = await dialogs.AskAsync(new QuestionRequest(localization.Get(SplitKeys.ElevationTitle),
             localization.Get(SplitKeys.ElevationPrompt), QuestionButtons.YesNoCancel)).ConfigureAwait(false);
         return result == QuestionResult.Yes;
     }
 
     private async Task<bool> ConfirmDataLossAsync(SplitDataLossPreview preview)
     {
-        if (dialogApi is null)
-        {
-            return false;
-        }
-
-        var result = await dialogApi.AskAsync(BuildDataLossQuestion(preview)).ConfigureAwait(false);
+        var result = await dialogs.AskAsync(BuildDataLossQuestion(preview)).ConfigureAwait(false);
         return result == QuestionResult.Save;
     }
 

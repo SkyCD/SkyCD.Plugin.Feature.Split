@@ -212,7 +212,7 @@ public sealed class LegacyNetworkSplitTests
 
         void AssertSizeWarning(IReadOnlyList<FileFormatDataLossItem> items)
         {
-            var loss = Assert.Single(items, item => item.Name == "Stored folder sizes");
+            var loss = Assert.Single(items, item => item.Name is FileFormatDataLossFields.LegacyDirectorySizes or "Stored folder sizes");
             Assert.Equal(formatId == "legacy-scd-binary" ? 3 : 1, loss.AffectedCount);
             if (formatId != "legacy-scd-binary")
             {
@@ -269,8 +269,8 @@ public sealed class LegacyNetworkSplitTests
         }, preview =>
         {
             confirmationCount++;
-            Assert.DoesNotContain(preview.FormatLosses, item => item.Name == "Stored folder sizes");
-            var precision = Assert.Single(preview.FormatLosses, item => item.Name == "Size precision");
+            Assert.DoesNotContain(preview.FormatLosses, item => item.Name is FileFormatDataLossFields.LegacyDirectorySizes or "Stored folder sizes");
+            var precision = Assert.Single(preview.FormatLosses, item => item.Name is FileFormatDataLossFields.SizePrecision or "Size precision");
             Assert.Equal(1, precision.AffectedCount);
             Assert.Contains(url, precision.Sample);
             return Task.FromResult(true);
@@ -323,10 +323,10 @@ public sealed class LegacyNetworkSplitTests
 
     private static void AssertWarnings(IReadOnlyList<FileFormatDataLossItem> warnings, bool includesLibrary)
     {
-        var kinds = Assert.Single(warnings, item => item.Name == "Network entry kinds cannot be reliably retained");
+        var kinds = Assert.Single(warnings, item => item.Name is FileFormatDataLossFields.LegacyNetworkKinds or "Network entry kinds cannot be reliably retained");
         Assert.Equal(3, kinds.AffectedCount);
         Assert.Contains("Server", kinds.Sample);
-        var sizes = Assert.Single(warnings, item => item.Name == "Stored folder sizes");
+        var sizes = Assert.Single(warnings, item => item.Name is FileFormatDataLossFields.LegacyDirectorySizes or "Stored folder sizes");
         Assert.Equal(includesLibrary ? 3 : 2, sizes.AffectedCount);
         Assert.Contains(includesLibrary ? "Library" : "Ordinary", sizes.Sample);
     }

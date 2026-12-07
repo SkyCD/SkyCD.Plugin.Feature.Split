@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.FileFormats;
 using SkyCD.Plugin.Feature.Split.Exceptions;
 using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.SDK.Capabilities.Catalog;
@@ -191,7 +190,7 @@ public sealed class SplitPlanner(ICatalogSaveHostApi saveHost)
                     if (assessed.HasExactSizes)
                     {
                         formatLosses.RemoveAll(item => item.Category == FileFormatDataLossCategories.Entries &&
-                            item.Name is LegacyCatalogLossNames.DirectorySizes or LegacyCatalogLossNames.SizePrecision);
+                            IsLegacyWrittenEntrySizeLoss(item.Name));
                     }
 
                     formatLosses.AddRange(assessed.Losses);
@@ -428,8 +427,13 @@ public sealed class SplitPlanner(ICatalogSaveHostApi saveHost)
 
     private static bool IsLegacyWrittenEntryLoss(FileFormatDataLossItem item) =>
         item.Category == FileFormatDataLossCategories.Entries &&
-        item.Name is LegacyPathLossNames.ReservedPathSyntax or LegacyCatalogLossNames.DirectorySizes
-            or LegacyCatalogLossNames.SizePrecision;
+        (item.Name is FileFormatDataLossFields.LegacyReservedPathSyntax
+            or "Entry names changed by legacy path syntax" || IsLegacyWrittenEntrySizeLoss(item.Name));
+
+    // Older hosts send the original display strings as identifiers.
+    private static bool IsLegacyWrittenEntrySizeLoss(string name) =>
+        name is FileFormatDataLossFields.LegacyDirectorySizes or FileFormatDataLossFields.SizePrecision
+            or "Stored folder sizes" or "Size precision";
 
     // The desktop reserves this ID for the wrapper, and users can rename it.
     internal static bool IsLibraryRoot(CatalogEntry entry) =>

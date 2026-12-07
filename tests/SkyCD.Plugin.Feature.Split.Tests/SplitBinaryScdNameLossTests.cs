@@ -45,7 +45,7 @@ public sealed class SplitBinaryScdNameLossTests
             planner.SplitAsync(catalog.Entries(), request, preview =>
             {
                 confirmations++;
-                item = Assert.Single(preview.FormatLosses, candidate => candidate.Name == NameLoss);
+                item = Assert.Single(preview.FormatLosses, candidate => candidate.Name is FileFormatDataLossFields.Windows1252Names or NameLoss);
                 return Task.FromResult(false);
             }));
         Assert.Equal(1, confirmations);

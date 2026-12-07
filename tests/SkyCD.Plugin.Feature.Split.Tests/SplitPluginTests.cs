@@ -22,7 +22,7 @@ public sealed class SplitPluginTests
     [Fact]
     public void ContributesOneFileMenuEntryThatNeedsAWritableFormat()
     {
-        var contribution = Assert.Single(new SplitPlugin().GetMenuContributions());
+        var contribution = Assert.Single(new SplitPlugin(new RecordingDialogService()).GetMenuContributions());
 
         Assert.Equal(SplitPlugin.SplitCommandId, contribution.CommandId);
         Assert.Equal(SplitKeys.Text.Get(SplitKeys.MenuTitle), contribution.Title);
@@ -36,7 +36,7 @@ public sealed class SplitPluginTests
     [Fact]
     public void TranslationsCoverBothLanguages()
     {
-        var translations = new SplitPlugin().GetTranslations();
+        var translations = new SplitPlugin(new RecordingDialogService()).GetTranslations();
 
         Assert.Contains("en", translations.Keys);
         Assert.Contains("lt", translations.Keys);
@@ -57,7 +57,7 @@ public sealed class SplitPluginTests
     public async Task WithoutAnOpenCatalogTheCommandIsReported()
     {
         var host = new RecordingHostCommandApi();
-        var plugin = new SplitPlugin();
+        var plugin = new SplitPlugin(new RecordingDialogService());
 
         await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
 
@@ -69,7 +69,7 @@ public sealed class SplitPluginTests
     {
         var catalog = SampleCatalog();
         var host = new RecordingHostCommandApi();
-        var plugin = new SplitPlugin();
+        var plugin = new SplitPlugin(new RecordingDialogService());
         plugin.InitializeCatalogApi(catalog.Api);
 
         await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
@@ -98,10 +98,9 @@ public sealed class SplitPluginTests
     public async Task WithoutAWritableFormatTheCommandIsReported()
     {
         var host = new RecordingHostCommandApi();
-        var plugin = new SplitPlugin();
+        var plugin = new SplitPlugin(new RecordingDialogService());
         plugin.InitializeCatalogApi(SampleCatalog().Api);
         plugin.InitializeCatalogSaveHost(new NoFormatsSaveHost());
-        plugin.InitializeDialogApi(new RecordingDialogApi());
 
         await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
 
@@ -116,9 +115,8 @@ public sealed class SplitPluginTests
         var catalog = SampleCatalog();
         catalog.OpenedCatalogPath = sourcePath;
         var host = new RecordingHostCommandApi();
-        var dialogs = new RecordingDialogApi();
-        var plugin = CreatePlugin(catalog);
-        plugin.InitializeDialogApi(dialogs);
+        var dialogs = new RecordingDialogService();
+        var plugin = CreatePlugin(catalog, dialogs);
 
         await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
 
@@ -129,12 +127,11 @@ public sealed class SplitPluginTests
         Assert.Empty(host.Messages);
     }
 
-    private static SplitPlugin CreatePlugin(TestCatalog catalog)
+    private static SplitPlugin CreatePlugin(TestCatalog catalog, IHostDialogService? dialogs = null)
     {
-        var plugin = new SplitPlugin();
+        var plugin = new SplitPlugin(dialogs ?? new RecordingDialogService());
         plugin.InitializeCatalogApi(catalog.Api);
         plugin.InitializeCatalogSaveHost(catalog.SaveHost);
-        plugin.InitializeDialogApi(new RecordingDialogApi());
         return plugin;
     }
 
