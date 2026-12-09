@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using SkyCD.Documents;
 using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
+using SkyCD.Plugin.FileFormat.CompressedTextSkyCD;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
 using SkyCD.Plugin.Runtime.Exceptions;
 using SkyCD.Plugin.Runtime.Managers;
@@ -40,7 +41,7 @@ public sealed class SplitSizeAndRollbackTests
             };
         }).ToArray();
         var manager = new FileFormatManager([
-            new LegacyAscdPlugin(), new LegacyCscdPlugin(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
+            NativeAscdReaderFixture.CreateReader(), new LegacyCscdPlugin(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
         ]);
         var catalog = new TestCatalog(documents, manager);
         var result = await new SplitPlanner(catalog.SaveHost).SplitAsync(catalog.Entries(), new SplitRequest

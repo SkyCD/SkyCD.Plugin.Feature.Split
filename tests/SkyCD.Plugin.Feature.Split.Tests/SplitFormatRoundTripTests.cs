@@ -8,6 +8,8 @@ using SkyCD.Documents;
 using SkyCD.Documents.Enum;
 using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
+using SkyCD.Plugin.FileFormat.CompressedTextSkyCD;
+using SkyCD.Plugin.FileFormat.CompressedTextSkyCD.Models;
 using SkyCD.Plugin.FileFormat.Csv.Export;
 using SkyCD.Plugin.FileFormat.Json.Export;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
@@ -38,7 +40,7 @@ public sealed class SplitFormatRoundTripTests
         }).ToArray();
         var manager = new FileFormatManager([
             new CsvCatalogPlugin(), new CsvListExportPlugin(), new JsonCatalogPlugin(),
-            new LegacyAscdPlugin(), new LegacyCscdPlugin(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
+            NativeAscdReaderFixture.CreateReader(), new LegacyCscdPlugin(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
         ]);
         var catalog = new TestCatalog(documents, manager);
         Assert.Contains(catalog.SaveHost.GetRewritableFormats(),
@@ -91,7 +93,7 @@ public sealed class SplitFormatRoundTripTests
         string formatId, string extension, int maxEntries, long expectedChildren)
     {
         using var workspace = new TestWorkspace();
-        var manager = new FileFormatManager([new JsonCatalogPlugin(), new LegacyAscdPlugin()]);
+        var manager = new FileFormatManager([new JsonCatalogPlugin(), NativeAscdReaderFixture.CreateReader()]);
         var catalog = new TestCatalog([
             new CatalogDocument
             {

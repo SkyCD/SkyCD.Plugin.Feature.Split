@@ -10,6 +10,7 @@ using SkyCD.Documents;
 using SkyCD.Documents.Enum;
 using SkyCD.Plugin.Feature.Split.Localization;
 using SkyCD.Plugin.Runtime.Factories;
+using SkyCD.Presentation.Localization;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.SDK.Capabilities.Menu;
