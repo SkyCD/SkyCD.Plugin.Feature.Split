@@ -4,6 +4,7 @@
         <ImplicitUsings>disable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <IsPackable>false</IsPackable>
+        <NuGetLockFilePath Condition="'$(Configuration)' == 'Debug'">packages.Debug.lock.json</NuGetLockFilePath>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="coverlet.collector" Version="10.1.0" />
@@ -19,7 +20,6 @@
         <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.Presentation/SkyCD.Presentation.csproj" />
         <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.Plugin.Runtime/SkyCD.Plugin.Runtime.csproj" />
         <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.UI/SkyCD.UI.csproj" />
-        <ProjectReference Include="$(SkyCDHostRoot)/Plugins/SkyCD.Plugin.FileFormat.LegacySkyCD/SkyCD.Plugin.FileFormat.LegacySkyCD.csproj" />
         <ProjectReference Include="$(SkyCDHostRoot)/tests/SkyCD.TestSupport/SkyCD.TestSupport.csproj" />
         <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.App/SkyCD.App.csproj" />
     </ItemGroup>

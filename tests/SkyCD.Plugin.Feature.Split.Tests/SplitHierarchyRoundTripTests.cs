@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
-using System.Xml.Linq;
 using SkyCD.Documents;
 using SkyCD.Documents.Collections;
 using SkyCD.Documents.Enum;
@@ -26,7 +26,7 @@ public sealed class SplitHierarchyRoundTripTests
     {
         using var workspace = new TestWorkspace();
         var manager = new FileFormatManager([
-            new LegacyAscdPlugin()
+            NativeAscdReaderFixture.CreateReader()
         ]);
         var catalog = CreateCatalog(manager);
         var warnings = new List<SplitDataLossPreview>();
@@ -43,10 +43,8 @@ public sealed class SplitHierarchyRoundTripTests
         if (formatId == "legacy-ascd")
         {
             var file = Assert.Single(secondPart, row => Links(row).Id == "second");
-            var properties = Assert.IsType<string>(file["properties"]);
-            var note = Assert.Single(XElement.Parse(properties).Elements("property"));
-            Assert.Equal("Note", (string?)note.Attribute("name"));
-            Assert.Equal("Contains <markup> & accents é", (string?)note.Attribute("value"));
+            var properties = Assert.IsType<Dictionary<string, JsonElement>>(file["properties"]);
+            Assert.Equal("Contains <markup> & accents é", properties["Note"].GetString());
         }
     }
 
