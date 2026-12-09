@@ -12,6 +12,7 @@ using SkyCD.Plugin.Runtime.Managers;
 using SkyCD.Plugin.Feature.Split.Localization;
 using SkyCD.Presentation.Catalog;
 using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.SDK.Capabilities.Menu;
 using SkyCD.SDK.Capabilities.Ui;
@@ -22,7 +23,7 @@ using SkyCD.UI.Localization;
 namespace SkyCD.Plugin.Feature.Split.Tests;
 
 /// <summary>
-/// Stands in for the host: exposes the catalog through <see cref="ICatalogApi"/> and writes through
+/// Stands in for the host: exposes the catalog through <see cref="ICatalogService"/> and writes through
 /// <see cref="ICatalogSaveHostApi"/> using real format plugins, so every split writes files a loaded format reads back.
 /// </summary>
 internal sealed class TestCatalog
@@ -45,7 +46,7 @@ internal sealed class TestCatalog
 
     public FileFormatManager Manager { get; }
 
-    public ICatalogApi Api { get; }
+    public ICatalogService Api { get; }
 
     public ICatalogSaveHostApi SaveHost { get; }
 
@@ -61,9 +62,9 @@ internal sealed class TestCatalog
         set => ((TestSaveHost)SaveHost).ScopeItems = value;
     }
 
-    public IReadOnlyList<CatalogEntry> Entries() => Api.GetEntriesAsync().GetAwaiter().GetResult();
+    public IReadOnlyList<CatalogEntry> Entries() => Documents.Select(Project).ToArray();
 
-    private CatalogEntry Project(CatalogDocument document) => CatalogApiAdapter.Project(document, byId);
+    private CatalogEntry Project(CatalogDocument document) => CatalogEntryProjection.Project(document, byId);
 
     private IReadOnlyList<CatalogDocument> Resolve(IReadOnlyList<CatalogEntry> entries)
     {
@@ -101,24 +102,35 @@ internal sealed class TestCatalog
             plugin.WriteAsync(request, cancellationToken);
     }
 
-    private sealed class TestCatalogApi(TestCatalog catalog) : ICatalogApi
+    private sealed class TestCatalogApi(TestCatalog catalog) : ICatalogService
     {
         public string? OpenedCatalogPath { get; set; } = "catalog.json";
 
-        public Task<IReadOnlyList<CatalogEntry>> GetEntriesAsync(CancellationToken cancellationToken = default)
+        public IAsyncEnumerable<CatalogRecord> ReadDocumentsAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult<IReadOnlyList<CatalogEntry>>(
-                catalog.Documents.Select(catalog.Project).ToArray());
+            return catalog.Documents.Select(document =>
+            {
+                var entry = catalog.Project(document);
+                return new CatalogRecord(entry.Id, entry.Name, (CatalogRecordKind)document.Type)
+                {
+                    ParentId = entry.ParentId,
+                    Path = entry.Path,
+                    Size = entry.Size,
+                    Properties = entry.Properties.ToDictionary(property => property.Key,
+                        property => (object?)property.Value, StringComparer.Ordinal)
+                };
+            }).ToAsyncEnumerable();
         }
 
-        public Task<CatalogEntry?> GetEntryAsync(string id, CancellationToken cancellationToken = default)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult(catalog.byId.TryGetValue(id, out var document)
-                ? catalog.Project(document)
-                : null);
-        }
+        public Task ReplaceDocumentsAsync(IAsyncEnumerable<CatalogRecord> records,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task UpsertAsync(ICatalogMediaToken token, CatalogRecord record,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task DeleteAsync(ICatalogMediaToken token, string sourceRecordId,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
     private sealed class TestSaveHost(TestCatalog catalog) : ICatalogSaveHostApi

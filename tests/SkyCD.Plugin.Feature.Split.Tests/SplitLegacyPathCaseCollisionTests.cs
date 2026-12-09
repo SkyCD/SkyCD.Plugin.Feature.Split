@@ -825,7 +825,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             var state = new OpenCatalogState();
             state.Attach(catalog);
             var host = new CatalogSaveHostApi(repositories, state, () => plugins, getFormats ?? (() => formats));
-            var entryById = (await new CatalogApiAdapter(state).GetEntriesAsync()).ToDictionary(entry => entry.Id);
+            var entryById = (CatalogEntryProjection.ProjectAll(state.Repository!.GetAll())).ToDictionary(entry => entry.Id);
             return new SplitCatalog(database, repositories, formats, host, state,
                 documents.Select(document => entryById[document.Id]).ToArray());
         }

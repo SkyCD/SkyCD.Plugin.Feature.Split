@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Globalization;
 using System.Linq;
 using System.Security.Principal;
 using System.Threading;
@@ -14,6 +15,7 @@ using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.Menu;
 using SkyCD.SDK.Capabilities.Ui;
 using SkyCD.SDK.Localization;
+using SkyCD.SDK.Services;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Feature.Split;
@@ -24,8 +26,8 @@ namespace SkyCD.Plugin.Feature.Split;
 /// written through the host save surface, so the parts use the host save formats and warn about changes before
 /// writing. A cancelled or failed run reports any parts already published.
 /// </summary>
-public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationProvider translationProvider)
-    : IMenuPluginCapability, ICatalogApiConsumer,
+public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationProvider translationProvider,
+    ICatalogService? catalog = null) : IMenuPluginCapability,
     ICatalogSaveHostConsumer, ILocalizationPluginCapability, ITranslationRegistryConsumer
 {
     /// <summary>The File-menu command id. It is persisted menu state, so it must not change.</summary>
@@ -34,15 +36,10 @@ public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationPr
     private const string FileMenuLocation = "File";
     private const int FileMenuOrder = 140;
 
-    private ICatalogApi? catalogApi;
     private ICatalogSaveHostApi? saveHost;
     private readonly IHostDialogService dialogs = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
 
     private readonly ITranslationProvider text = translationProvider ?? throw new ArgumentNullException(nameof(translationProvider));
-
-    /// <inheritdoc />
-    public void InitializeCatalogApi(ICatalogApi api) =>
-        catalogApi = api ?? throw new ArgumentNullException(nameof(api));
 
     /// <inheritdoc />
     public void InitializeCatalogSaveHost(ICatalogSaveHostApi hostApi) =>
@@ -66,6 +63,19 @@ public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationPr
     /// <inheritdoc />
     public IReadOnlyDictionary<string, string> GetTranslations() => Catalogs.GetTranslations();
 
+    private static CatalogEntry ProjectEntry(CatalogRecord record) =>
+        new(record.Id, record.Name, record.Path ?? "/" + record.Name, record.ParentId,
+            record.Kind switch
+            {
+                CatalogRecordKind.Folder or CatalogRecordKind.NetworkFolder => CatalogEntryKind.Folder,
+                CatalogRecordKind.File => CatalogEntryKind.File,
+                CatalogRecordKind.Media => CatalogEntryKind.Media,
+                _ => CatalogEntryKind.Other
+            }, record.Size, record.Properties.ToDictionary(
+                property => property.Key,
+                property => Convert.ToString(property.Value, CultureInfo.InvariantCulture) ?? string.Empty,
+                StringComparer.Ordinal));
+
     /// <inheritdoc />
     public async Task ExecuteMenuCommandAsync(string commandId, MenuCommandContext context,
         CancellationToken cancellationToken = default)
@@ -76,7 +86,7 @@ public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationPr
             return;
         }
 
-        if (catalogApi is null)
+        if (catalog is null)
         {
             await NotifyAsync(context, text.Get(SplitKeys.NoOpenCatalog),
                 cancellationToken);
@@ -90,8 +100,9 @@ public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationPr
             return;
         }
 
-        var sourcePath = catalogApi.OpenedCatalogPath;
-        var entries = await catalogApi.GetEntriesAsync(cancellationToken).ConfigureAwait(false);
+        var sourcePath = catalog.OpenedCatalogPath;
+        IReadOnlyList<CatalogEntry> entries = await catalog.ReadDocumentsAsync(cancellationToken)
+            .Select(ProjectEntry).ToArrayAsync(cancellationToken).ConfigureAwait(false);
         // A catalog can contain the host's Library root without any user entries.
         if (entries.Count == 0 || (entries.Count == 1 && SplitPlanner.IsLibraryRoot(entries[0])))
         {

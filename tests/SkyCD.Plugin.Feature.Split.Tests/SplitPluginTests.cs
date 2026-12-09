@@ -56,7 +56,7 @@ public sealed class SplitPluginTests
                 Assert.Equal(SplitKeys.Namespace, namespaceName);
                 injected = new ScopedTranslationProvider(localizer.ForNamespace(namespaceName));
                 return injected;
-            });
+            }, resolveCatalogService: _ => SampleCatalog().Api);
             var discovered = factory.BuildFromAssembly(typeof(SplitPlugin).Assembly);
             var plugin = Assert.Single(discovered.Capabilities.OfType<SplitPlugin>());
             Assert.Equal(SplitKeys.MenuTitle, Assert.Single(plugin.GetMenuContributions()).Title);
@@ -83,12 +83,10 @@ public sealed class SplitPluginTests
     }
 
     [Fact]
-    public void HeadlessHostActivatesThePluginWithKeyFallback()
+    public void HeadlessHostWithoutCatalogServiceSkipsThePlugin()
     {
-        var discovered = new DiscoveredPluginFactory().BuildFromAssembly(typeof(SplitPlugin).Assembly);
-        var plugin = Assert.Single(discovered.Capabilities.OfType<SplitPlugin>());
-
-        Assert.Equal(SplitKeys.MenuTitle, Assert.Single(plugin.GetMenuContributions()).Title);
+        Assert.Throws<SkyCD.Plugin.Runtime.Exceptions.PluginAssemblyCapabilitiesMissingException>(() =>
+            new DiscoveredPluginFactory().BuildFromAssembly(typeof(SplitPlugin).Assembly));
     }
 
     [Fact]
@@ -127,8 +125,7 @@ public sealed class SplitPluginTests
     {
         var catalog = SampleCatalog();
         var host = new RecordingHostCommandApi();
-        var plugin = new SplitPlugin(new RecordingDialogService(), SplitTranslations.Provider);
-        plugin.InitializeCatalogApi(catalog.Api);
+        var plugin = new SplitPlugin(new RecordingDialogService(), SplitTranslations.Provider, catalog.Api);
 
         await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
 
@@ -156,8 +153,7 @@ public sealed class SplitPluginTests
     public async Task WithoutAWritableFormatTheCommandIsReported()
     {
         var host = new RecordingHostCommandApi();
-        var plugin = new SplitPlugin(new RecordingDialogService(), SplitTranslations.Provider);
-        plugin.InitializeCatalogApi(SampleCatalog().Api);
+        var plugin = new SplitPlugin(new RecordingDialogService(), SplitTranslations.Provider, SampleCatalog().Api);
         plugin.InitializeCatalogSaveHost(new NoFormatsSaveHost());
 
         await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
@@ -187,8 +183,7 @@ public sealed class SplitPluginTests
 
     private static SplitPlugin CreatePlugin(TestCatalog catalog, IHostDialogService? dialogs = null)
     {
-        var plugin = new SplitPlugin(dialogs ?? new RecordingDialogService(), SplitTranslations.Provider);
-        plugin.InitializeCatalogApi(catalog.Api);
+        var plugin = new SplitPlugin(dialogs ?? new RecordingDialogService(), SplitTranslations.Provider, catalog.Api);
         plugin.InitializeCatalogSaveHost(catalog.SaveHost);
         return plugin;
     }

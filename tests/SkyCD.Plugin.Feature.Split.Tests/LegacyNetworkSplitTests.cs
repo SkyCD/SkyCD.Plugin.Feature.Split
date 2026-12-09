@@ -81,7 +81,7 @@ public sealed class LegacyNetworkSplitTests
             new AssembliesListFactory(NullLogger<AssembliesListFactory>.Instance), new DiscoveredPluginFactory(),
             repositories.For<PluginDocument>());
         var host = new CatalogSaveHostApi(repositories, state, () => plugins, () => formats);
-        var entries = (await new CatalogApiAdapter(state).GetEntriesAsync()).OrderBy(entry => entry.Id, StringComparer.Ordinal).ToArray();
+        var entries = (CatalogEntryProjection.ProjectAll(state.Repository!.GetAll())).OrderBy(entry => entry.Id, StringComparer.Ordinal).ToArray();
         var planner = new SplitPlanner(host);
         var request = new SplitRequest
         {
@@ -171,7 +171,7 @@ public sealed class LegacyNetworkSplitTests
             new AssembliesListFactory(NullLogger<AssembliesListFactory>.Instance), new DiscoveredPluginFactory(),
             repositories.For<PluginDocument>());
         var hostApi = new CatalogSaveHostApi(repositories, state, () => plugins, () => formats);
-        var snapshot = (await new CatalogApiAdapter(state).GetEntriesAsync()).OrderBy(entry => entry.Id, StringComparer.Ordinal).ToArray();
+        var snapshot = (CatalogEntryProjection.ProjectAll(state.Repository!.GetAll())).OrderBy(entry => entry.Id, StringComparer.Ordinal).ToArray();
         var split = await new SplitPlanner(hostApi).SplitAsync(snapshot, new SplitRequest
         {
             FormatId = formatId,
@@ -258,7 +258,7 @@ public sealed class LegacyNetworkSplitTests
             repositories.For<PluginDocument>());
         var formats = new FileFormatManager([new LegacyScdPlugin(), new LegacyCscdPlugin()]);
         var hostApi = new CatalogSaveHostApi(repositories, state, () => plugins, () => formats);
-        var entries = await new CatalogApiAdapter(state).GetEntriesAsync();
+        var entries = CatalogEntryProjection.ProjectAll(state.Repository!.GetAll());
         var confirmationCount = 0;
         var result = await new SplitPlanner(hostApi).SplitAsync(entries, new SplitRequest
         {
