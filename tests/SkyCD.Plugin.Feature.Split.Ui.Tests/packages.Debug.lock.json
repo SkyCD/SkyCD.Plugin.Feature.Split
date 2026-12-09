@@ -41,7 +41,7 @@
         "type": "Direct",
         "requested": "[3.0.0-alpha.48, 3.0.0-alpha.48]",
         "resolved": "3.0.0-alpha.48",
-        "contentHash": "PX5VLpcM095whDegVnrpJyj4woj79zT21Q/wNPLp8DkyAk9+y+PlO+Bh0h65GxdCkLVDfJF6Q5muwXeNI1ssfQ=="
+        "contentHash": "+g6YzFBNo2jDddyHLiYfAPBMqd3XgADZqmGhGWUN4ftnu4BN4+WiMTzpqNite6mhafEvKenzg5eAioA1VAD08Q=="
       },
       "xunit.runner.visualstudio": {
         "type": "Direct",
