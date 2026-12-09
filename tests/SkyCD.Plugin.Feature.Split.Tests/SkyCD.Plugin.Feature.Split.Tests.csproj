@@ -4,6 +4,7 @@
         <ImplicitUsings>disable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <IsPackable>false</IsPackable>
+        <NuGetLockFilePath Condition="'$(Configuration)' == 'Debug'">packages.Debug.lock.json</NuGetLockFilePath>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="coverlet.collector" Version="10.1.0" />
