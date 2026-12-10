@@ -240,15 +240,11 @@ internal static class SplitTestLocalization
                 return;
             }
 
-            LocalizationService.Current.Register(Namespace, new Provider());
+            SplitTranslations.Register(LocalizationService.Current, Namespace);
             registered = true;
         }
     }
 
-    private sealed class Provider : ITranslationProvider
-    {
-        public IReadOnlyDictionary<string, string> GetTranslations() => new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance).GetTranslations();
-    }
 }
 
 internal sealed class RecordingHostCommandApi : IHostCommandApi

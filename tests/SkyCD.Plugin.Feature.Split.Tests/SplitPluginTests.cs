@@ -94,15 +94,6 @@ public sealed class SplitPluginTests
     }
 
     [Fact]
-    public void TranslationsCoverBothLanguages()
-    {
-        var translations = new SplitPlugin(new RecordingDialogService(), SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance).GetTranslations();
-
-        Assert.Contains("en", translations.Keys);
-        Assert.Contains("lt", translations.Keys);
-    }
-
-    [Fact]
     public async Task UnknownCommandsAreIgnored()
     {
         var host = new RecordingHostCommandApi();
