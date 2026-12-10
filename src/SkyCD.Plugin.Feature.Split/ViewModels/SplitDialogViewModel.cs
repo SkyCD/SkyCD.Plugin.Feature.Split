@@ -320,7 +320,12 @@ public sealed partial class SplitDialogViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            ErrorText = CatalogWriteErrorText.Describe(exception);
+            var detail = exception is SplitPartSizeException size
+                ? Translations.Format(SplitKeys.PartSizeException, size.FileName, size.Bytes, size.Maximum)
+                : null;
+            ErrorText = detail is null || detail == SplitKeys.PartSizeException
+                ? CatalogWriteErrorText.Describe(exception)
+                : detail;
             StatusText = Translations.Get(HasIncompleteCleanup() ? SplitKeys.FailedIncomplete : SplitKeys.Failed);
             return;
         }

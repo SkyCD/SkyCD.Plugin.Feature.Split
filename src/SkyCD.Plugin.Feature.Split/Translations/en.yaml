@@ -76,3 +76,11 @@ message:
       expanded_invalid: "The naming pattern generates an invalid file name. Edit the pattern or remove {source} if the catalog name contains invalid file name characters."
       extension_mismatch: "The pattern extension '{0}' does not match the '{1}' format. Use one of: {2}."
       too_long: "The generated part file name or its full path is too long. Shorten the naming pattern or choose an output folder with a shorter path."
+
+exceptions:
+  sky_cd:
+    plugin:
+      feature:
+        split:
+          exceptions:
+            split_part_size_exception: "The staged Split part '{0}' grew to {1} bytes, above the {2}-byte limit."
