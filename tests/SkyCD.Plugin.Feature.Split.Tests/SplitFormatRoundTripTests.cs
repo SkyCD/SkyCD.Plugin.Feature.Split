@@ -142,11 +142,19 @@ public sealed class SplitFormatRoundTripTests
         });
         repository.Save("first", new CatalogDocument
         {
-            Id = "first", ParentId = "archive", Name = "First.txt", Type = CatalogDocumentType.File, Size = 24
+            Id = "first",
+            ParentId = "archive",
+            Name = "First.txt",
+            Type = CatalogDocumentType.File,
+            Size = 24
         });
         repository.Save("second", new CatalogDocument
         {
-            Id = "second", ParentId = "archive", Name = "Second.txt", Type = CatalogDocumentType.File, Size = 36
+            Id = "second",
+            ParentId = "archive",
+            Name = "Second.txt",
+            Type = CatalogDocumentType.File,
+            Size = 36
         });
 
         var formats = new FileFormatManager([NativeAscdReaderFixture.CreateReader()]);
