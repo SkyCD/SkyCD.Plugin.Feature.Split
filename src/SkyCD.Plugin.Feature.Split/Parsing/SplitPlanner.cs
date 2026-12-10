@@ -73,7 +73,6 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
         var staging = Directory.CreateTempSubdirectory("skycd-split-");
         try
         {
-            var trialPath = Path.Combine(staging.FullName, "trial");
             var usesTotal = pattern.Contains("{total}", StringComparison.OrdinalIgnoreCase);
             IReadOnlyList<SplitPartPlan> priorPlans = [];
             while (true)
@@ -84,6 +83,8 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
                 {
                     var index = plans.Count;
                     var name = SplitPattern.Build(pattern, index + 1, expectedCount, request.SourceName);
+                    ValidateFileNameLength(name);
+                    var trialPath = Path.Combine(staging.FullName, name);
                     // When a change in {total} alters encoded sizes, existing boundaries may only move left.
                     var boundary = index < priorPlans.Count
                         ? priorPlans[index].FirstEntry + priorPlans[index].EntryCount
@@ -94,7 +95,16 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
                         var records = SelectPart(entries, first, count).ToAsyncEnumerable();
-                        await writer.WriteAsync(name, records, trialPath, cancellationToken).ConfigureAwait(false);
+                        try
+                        {
+                            await writer.WriteAsync(trialPath, records, cancellationToken: cancellationToken)
+                                .ConfigureAwait(false);
+                        }
+                        catch (PathTooLongException exception)
+                        {
+                            throw new SplitTargetPathTooLongException(exception);
+                        }
+
                         cancellationToken.ThrowIfCancellationRequested();
                         bytes = new FileInfo(trialPath).Length;
                         File.Delete(trialPath);
@@ -156,12 +166,7 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
         foreach (var plan in plans)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            // Windows can return a generic I/O error for a name beyond the filename component limit.
-            const int windowsMaxFileNameLength = 255;
-            if (OperatingSystem.IsWindows() && plan.FileName.Length > windowsMaxFileNameLength)
-            {
-                throw new SplitTargetPathTooLongException();
-            }
+            ValidateFileNameLength(plan.FileName);
 
             string target;
             try
@@ -191,7 +196,15 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
             Records: SelectPart(entries, plan.FirstEntry, plan.EntryCount).ToAsyncEnumerable())).ToArray();
         cancellationToken.ThrowIfCancellationRequested();
         var writer = GetWriter();
-        var formatLosses = await writer.AssessDataLossAsync(parts, cancellationToken).ConfigureAwait(false);
+        var losses = new List<FileFormatDataLossItem>();
+        foreach (var (fileName, records) in parts)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            losses.AddRange(await writer.AssessDataLossAsync(fileName, records, cancellationToken: cancellationToken)
+                .ConfigureAwait(false));
+        }
+
+        var formatLosses = CombineLosses(losses);
         var promoted = 0;
         if (!IsLegacyPathFormat(request.FormatId))
         {
@@ -290,7 +303,7 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var plan = plans[index];
-                var stagedPath = Path.Combine(stagingFolder, $"{index}.tmp");
+                var stagedPath = Path.Combine(stagingFolder, plan.FileName);
                 if (Path.Exists(stagedPath))
                 {
                     throw new IOException($"The staging path '{stagedPath}' already exists.");
@@ -301,8 +314,18 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
                 long bytes;
                 try
                 {
-                    await writer.WriteAsync(fileName, records, stagedPath, cancellationToken).ConfigureAwait(false);
+                    await writer.WriteAsync(stagedPath, records, cancellationToken: cancellationToken)
+                        .ConfigureAwait(false);
                     bytes = new FileInfo(stagedPath).Length;
+                }
+                catch (PathTooLongException exception)
+                {
+                    if (!Path.Exists(stagedPath))
+                    {
+                        stagedPaths.RemoveAt(stagedPaths.Count - 1);
+                    }
+
+                    throw new SplitTargetPathTooLongException(exception);
                 }
                 catch (UnauthorizedAccessException exception)
                 {
@@ -318,6 +341,31 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
                 entriesWritten += plan.EntryCount;
                 progress?.Report(new SplitProgress(stagedParts.Count, plans.Count, entriesWritten, entries.Count));
             }
+        }
+    }
+
+    private static IReadOnlyList<FileFormatDataLossItem> CombineLosses(IEnumerable<FileFormatDataLossItem> losses) =>
+        losses.GroupBy(item => (item.Category, item.Name)).Select(group =>
+        {
+            // Entries are disjoint between parts, while each part sees the same catalog-wide settings.
+            var isEntryLoss = group.Key.Category == FileFormatDataLossCategories.Entries;
+            var count = isEntryLoss
+                ? (int)Math.Min(int.MaxValue, group.Sum(item => (long)item.AffectedCount))
+                : group.Max(item => item.AffectedCount);
+            var samples = group.Select(item => item.Sample)
+                .Where(sample => !string.IsNullOrWhiteSpace(sample))
+                .Distinct(StringComparer.Ordinal).Take(isEntryLoss ? 3 : 1);
+            var sample = string.Join(", ", samples);
+            return new FileFormatDataLossItem(group.Key.Category, group.Key.Name, count, sample.Length == 0 ? null : sample);
+        }).ToArray();
+
+    private static void ValidateFileNameLength(string fileName)
+    {
+        // Windows can return a generic I/O error beyond the filename component limit.
+        const int windowsMaxFileNameLength = 255;
+        if (OperatingSystem.IsWindows() && fileName.Length > windowsMaxFileNameLength)
+        {
+            throw new SplitTargetPathTooLongException();
         }
     }
 

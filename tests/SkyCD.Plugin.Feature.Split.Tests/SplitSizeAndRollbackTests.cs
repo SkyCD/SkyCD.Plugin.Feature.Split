@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -8,8 +9,8 @@ using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
 using SkyCD.Plugin.FileFormat.CompressedTextSkyCD;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
-using SkyCD.Plugin.Runtime.Exceptions;
 using SkyCD.Plugin.Runtime.Managers;
+using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.TestSupport;
 using Xunit;
@@ -66,15 +67,13 @@ public sealed class SplitSizeAndRollbackTests
         }
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Split_PartialWriterFailureCleansStagingWithoutPublishing(bool throws)
+    [Fact]
+    public async Task Split_PartialWriterFailureCleansStagingWithoutPublishing()
     {
         using var workspace = new TestWorkspace();
         const string sentinelText = "unrelated file";
         var sentinel = workspace.CreateFile("keep.txt", sentinelText);
-        var writer = new FailingSecondPartWriter(workspace.Root, throws);
+        var writer = new FailingSecondPartWriter(workspace.Root);
         CatalogDocument[] documents =
         [
             new CatalogDocument { Id = "a", Name = "First", Size = 1 },
@@ -93,52 +92,36 @@ public sealed class SplitSizeAndRollbackTests
                 MaxEntriesPerPart = 1
             }, _ => Task.FromResult(true)));
 
-        if (throws)
-        {
-            Assert.Same(writer.WriteException, error);
-        }
-        else
-        {
-            var failure = Assert.IsType<FileFormatWriteFailedException>(error);
-            Assert.Contains(FailingSecondPartWriter.Error, failure.Message);
-        }
+        Assert.Same(writer.WriteException, error);
 
         Assert.Equal(before, documents.Select(document => (document.Id, document.Name, document.Size)));
         Assert.Equal(sentinelText, await File.ReadAllTextAsync(sentinel));
         Assert.Equal([sentinel], Directory.GetFileSystemEntries(workspace.Root));
     }
 
-    private sealed class FailingSecondPartWriter(string outputFolder, bool throws) : IFileFormatPluginCapability
+    private sealed class FailingSecondPartWriter(string outputFolder) : IFileWriter
     {
-        internal const string Error = "Test writer failed after writing part of the second file";
-
-        internal IOException WriteException { get; } = new(Error);
+        internal IOException WriteException { get; } =
+            new("Test writer failed after writing part of the second file");
 
         public FileFormatDescriptor SupportedFormat { get; } =
-            new("test-partial-writer", "Test writer", [".test"], ["application/test"], true, true);
+            new("test-partial-writer", "Test writer", [".test"], ["application/test"], false, true);
 
-        public Task<FileFormatReadResult> ReadAsync(FileFormatReadRequest request,
-            CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public async Task<FileFormatWriteResult> WriteAsync(FileFormatWriteRequest request,
-            CancellationToken cancellationToken = default)
+        public async Task<long> WriteAsync(string destinationPath, IAsyncEnumerable<CatalogRecord> records,
+            IReadOnlyDictionary<string, object?>? metadata = null, CancellationToken cancellationToken = default)
         {
-            await request.Target.WriteAsync("partial contents"u8.ToArray(), cancellationToken);
-            if (request.FileName == "part 2.test")
+            await using var target = new FileStream(destinationPath, FileMode.CreateNew);
+            await target.WriteAsync("partial contents"u8.ToArray(), cancellationToken);
+            if (Path.GetFileName(destinationPath) == "part 2.test")
             {
-                await request.Target.FlushAsync(cancellationToken);
+                await target.FlushAsync(cancellationToken);
                 Assert.False(File.Exists(Path.Combine(outputFolder, "part 1.test")));
                 Assert.False(File.Exists(Path.Combine(outputFolder, "part 2.test")));
-                Assert.True(request.Target.Length > 0);
-                if (throws)
-                {
-                    throw WriteException;
-                }
-
-                return new FileFormatWriteResult { Success = false, Error = Error };
+                Assert.True(target.Length > 0);
+                throw WriteException;
             }
 
-            return new FileFormatWriteResult { Success = true };
+            return target.Length;
         }
     }
 }

@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Documents;
+using SkyCD.Documents.Enum;
 using SkyCD.Plugin.FileFormat.Json.Export;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
 using SkyCD.Plugin.Runtime.Managers;
@@ -37,7 +37,7 @@ internal sealed class TestCatalog : IFileFormatService
     {
         Documents = documents;
         byId = documents.ToDictionary(static document => document.Id, StringComparer.Ordinal);
-        Manager = manager ?? new FileFormatManager([new LegacyScdPlugin(), new TestJsonFormat()]);
+        Manager = manager ?? new FileFormatManager([new LegacyScdPlugin(), new JsonCatalogPlugin()]);
         Api = new TestCatalogApi(this);
     }
 
@@ -67,26 +67,6 @@ internal sealed class TestCatalog : IFileFormatService
     }).ToArray();
 
     private CatalogEntry Project(CatalogDocument document) => CatalogEntryProjection.Project(document, byId);
-
-    private sealed class TestJsonFormat : IFileFormatPluginCapability, IDataLossAwareFileFormatCapability
-    {
-        private readonly JsonCatalogPlugin plugin = new();
-
-        public FileFormatDescriptor SupportedFormat => plugin.SupportedFormat with { CanRead = true };
-        public bool PreservesCatalogScope => plugin.PreservesCatalogScope;
-
-        public FileFormatDataLossAssessment AssessDataLoss(FileFormatDataLossRequest request) =>
-            plugin.AssessDataLoss(request);
-
-        public async Task<FileFormatReadResult> ReadAsync(FileFormatReadRequest request, CancellationToken cancellationToken = default)
-        {
-            using var json = await JsonDocument.ParseAsync(request.Source, cancellationToken: cancellationToken);
-            return new FileFormatReadResult { Success = true, Payload = json.RootElement.GetProperty("payload").Clone() };
-        }
-
-        public Task<FileFormatWriteResult> WriteAsync(FileFormatWriteRequest request, CancellationToken cancellationToken = default) =>
-            plugin.WriteAsync(request, cancellationToken);
-    }
 
     private sealed class TestCatalogApi(TestCatalog catalog) : ICatalogService
     {
@@ -131,33 +111,26 @@ internal sealed class TestCatalog : IFileFormatService
             .FirstOrDefault()?.FormatId;
     }
 
-    private async Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string formatId,
-        IReadOnlyList<(string FileName, IAsyncEnumerable<CatalogRecord> Records)> parts,
-        CancellationToken cancellationToken = default)
+    private async Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string formatId, string fileName,
+        IAsyncEnumerable<CatalogRecord> records,
+        bool includeOmittedLibrary, CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        var documents = new List<CatalogDocument>();
-        foreach (var (_, records) in parts)
+        var selection = await records.ToArrayAsync(cancellationToken);
+        ObservePartRecords?.Invoke(selection);
+        var losses = await Manager.AssessDataLossAsync(formatId, fileName, ProjectPart(formatId, selection)
+            .ToAsyncEnumerable(), ScopeItems, cancellationToken);
+        if (includeOmittedLibrary && IsLegacyPathFormat(formatId) && byId.TryGetValue("library", out var library) &&
+            !selection.Any(record => record.Id == library.Id))
         {
-            var selection = await records.ToArrayAsync(cancellationToken);
-            ObservePartRecords?.Invoke(selection);
-            documents.AddRange(selection.Select(record => byId[record.Id]));
-        }
-
-        var losses = Assess(documents);
-        if (IsLegacyPathFormat(formatId) && byId.TryGetValue("library", out var library) &&
-            !documents.Contains(library))
-        {
-            return [.. losses, .. Assess([library]).Where(loss =>
+            var rootLosses = await Manager.AssessDataLossAsync(formatId, fileName,
+                ProjectPart(formatId, Entries().Where(record => record.Id == library.Id)).ToAsyncEnumerable(),
+                [], cancellationToken);
+            return [.. losses, .. rootLosses.Where(loss =>
                 loss.Category == FileFormatDataLossCategories.Entries &&
                 loss.Name.StartsWith(FileFormatDataLossFields.PropertyKeyPrefix, StringComparison.Ordinal))];
         }
 
         return losses;
-
-        IReadOnlyList<FileFormatDataLossItem> Assess(IReadOnlyList<CatalogDocument> selection) =>
-            Manager.AssessDataLoss(formatId, parts[0].FileName,
-                CatalogSaveSnapshot.BuildEntries(selection), ScopeItems);
     }
 
     public Func<string, IReadOnlyList<CatalogRecord>, string, CancellationToken, Task<long>>? WritePart { get; set; }
@@ -175,34 +148,40 @@ internal sealed class TestCatalog : IFileFormatService
     {
         public FileFormatDescriptor SupportedFormat => format;
 
-        public Task<long> WriteAsync(string fileName, IAsyncEnumerable<CatalogRecord> records, string destinationPath,
-            CancellationToken cancellationToken = default) =>
-            catalog.WriteCatalogPartAsync(format.FormatId, fileName, records, destinationPath, cancellationToken);
+        private bool assessOmittedLibrary = true;
 
-        public Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(
-            IReadOnlyList<(string FileName, IAsyncEnumerable<CatalogRecord> Records)> parts,
-            CancellationToken cancellationToken = default) =>
-            catalog.AssessDataLossAsync(format.FormatId, parts, cancellationToken);
-    }
+        public Task<long> WriteAsync(string destinationPath, IAsyncEnumerable<CatalogRecord> records,
+            IReadOnlyDictionary<string, object?>? metadata = null, CancellationToken cancellationToken = default) =>
+            catalog.WriteCatalogPartAsync(format.FormatId, destinationPath, records, metadata, cancellationToken);
 
-    private async Task<long> WriteCatalogPartAsync(string formatId, string fileName, IAsyncEnumerable<CatalogRecord> records,
-        string destinationPath, CancellationToken cancellationToken = default)
-    {
-        if (WritePart is { } write)
+        public Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string fileName,
+            IAsyncEnumerable<CatalogRecord> records,
+            CancellationToken cancellationToken = default)
         {
-            return await write(fileName, await records.ToArrayAsync(cancellationToken), destinationPath, cancellationToken);
+            var includeOmittedLibrary = assessOmittedLibrary;
+            assessOmittedLibrary = false;
+            return catalog.AssessDataLossAsync(format.FormatId, fileName, records,
+                includeOmittedLibrary, cancellationToken);
         }
-
-        await using var target = new FileStream(destinationPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        await SerializePartAsync(formatId, fileName, records, target, cancellationToken);
-        return target.Length;
     }
 
-    private async Task SerializePartAsync(string formatId, string fileName, IAsyncEnumerable<CatalogRecord> records,
-        Stream destination, CancellationToken cancellationToken)
+    private async Task<long> WriteCatalogPartAsync(string formatId, string destinationPath,
+        IAsyncEnumerable<CatalogRecord> records, IReadOnlyDictionary<string, object?>? metadata,
+        CancellationToken cancellationToken)
     {
         var selection = await records.ToArrayAsync(cancellationToken);
+        if (WritePart is { } write)
+        {
+            return await write(Path.GetFileName(destinationPath), selection, destinationPath, cancellationToken);
+        }
+
         ObservePartRecords?.Invoke(selection);
+        return await Manager.WriteCatalogAsync(formatId, destinationPath,
+            ProjectPart(formatId, selection).ToAsyncEnumerable(), metadata, cancellationToken);
+    }
+
+    private IEnumerable<CatalogRecord> ProjectPart(string formatId, IEnumerable<CatalogRecord> selection)
+    {
         var documents = selection.Select(record => byId[record.Id]).ToArray();
         var entries = documents.Select(document =>
         {
@@ -215,14 +194,29 @@ internal sealed class TestCatalog : IFileFormatService
 
             return entry;
         }).ToArray();
-        await Manager.WriteAsync(new FileFormatWriteRequest
+        var rows = CatalogSaveSnapshot.BuildStandaloneRows(formatId, documents, entries, byId,
+            preserveExactProperties: true);
+        return documents.Select((document, index) =>
         {
-            FormatId = formatId,
-            FileName = fileName,
-            Target = destination,
-            Payload = CatalogSaveSnapshot.BuildStandaloneRows(formatId, documents, entries),
-            CatalogScopeItems = ScopeItems
-        }, cancellationToken);
+            var row = rows[index];
+            var properties = (Dictionary<string, object?>)row["properties"]!;
+            if (row.TryGetValue("legacyHttpsPath", out var detachedPath))
+            {
+                properties["skycd.legacy_https_path"] = detachedPath;
+            }
+
+            return new CatalogRecord(document.Id, document.Name, (CatalogRecordKind)document.Type)
+            {
+                ParentId = row["parentId"] as string,
+                Path = row.GetValueOrDefault("path") as string,
+                Size = document.Size,
+                ChildrenCount = (long)row["childrenCount"]!,
+                ContentsState = (CatalogRecordContentsState)document.ContentsState,
+                Status = document.Status,
+                UnresolvedStatusName = document.UnresolvedAscdStatus,
+                Properties = properties
+            };
+        });
     }
 
     private static bool IsLegacyPathFormat(string formatId) =>

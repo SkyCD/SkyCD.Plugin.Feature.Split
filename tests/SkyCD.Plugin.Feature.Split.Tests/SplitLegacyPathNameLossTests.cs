@@ -10,7 +10,6 @@ using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
 using SkyCD.Plugin.FileFormat.CompressedTextSkyCD;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
-using SkyCD.Plugin.Runtime.Exceptions;
 using SkyCD.Plugin.Runtime.Managers;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.TestSupport;
@@ -100,7 +99,7 @@ public sealed class SplitLegacyPathNameLossTests
             MaxEntriesPerPart = 1
         };
 
-        var failure = await Assert.ThrowsAsync<FileFormatWriteFailedException>(() =>
+        var failure = await Assert.ThrowsAnyAsync<IOException>(() =>
             new SplitPlanner(catalog).SplitAsync(catalog.Entries(), request, _ => Task.FromResult(true)));
 
         Assert.Contains("NUL character", failure.Message);
