@@ -1,3 +1,4 @@
+using SkyCD.TestSupport;
 using SkyCD.Plugin.FileFormat.NativeSkyCD;
 using SkyCD.SDK.Localization;
 using SkyCD.UI.Localization;
@@ -15,9 +16,8 @@ internal static class NativeAscdReaderFixture
         var localizer = new LocalizationService();
         var namespaceName = TranslationNamespace.FromAssemblyName(
             typeof(NativeAscdPlugin).Assembly.GetName().Name, "SkyCD.Plugin.FileFormat.NativeSkyCD");
-        var catalog = new EmbeddedTranslationCatalog(typeof(NativeAscdPlugin).Assembly,
-            "SkyCD.Plugin.FileFormat.NativeSkyCD.Translations.");
-        localizer.Register(namespaceName, catalog.GetCatalog);
+        var catalog = TestTranslationRegistry.Collect(registry => new NativeAscdTranslations(registry));
+        TranslationCatalogRegistration.Register(localizer, namespaceName, catalog);
         return new ScopedTranslationProvider(localizer.ForNamespace(namespaceName));
     }
 }
