@@ -302,18 +302,27 @@ public sealed class LegacyNetworkSplitTests
         using var workspace = new TestWorkspace();
         var formats = new FileFormatManager([new LegacyScdPlugin(), new LegacyCscdPlugin()]);
         var output = workspace.GetPath("direct" + extension);
-        await formats.WriteFileAsync(formatId, output, new List<Dictionary<string, object?>>
+        var explicitLiteralPath = new Dictionary<string, object?> { ["skycd.legacy_https_path"] = null };
+        await formats.WriteCatalogAsync(formatId, output, new CatalogRecord[]
         {
-            new() { ["id"] = "network", ["parentId"] = "missing", ["name"] = "branch",
-                ["kind"] = "NetworkFolder", ["path"] = url, ["size"] = 24L },
-            new() { ["id"] = "file", ["parentId"] = "missing", ["name"] = "report",
-                ["kind"] = "File", ["path"] = fileUrl, ["size"] = 12L },
-            new() { ["id"] = "literal", ["parentId"] = "missing", ["name"] = literalUrl,
-                ["kind"] = "File", ["path"] = literalUrl, ["legacyHttpsPath"] = null, ["size"] = 48L },
-            new() { ["id"] = "tagged", ["parentId"] = "missing", ["name"] = "tagged",
-                ["kind"] = "NetworkFolder", ["path"] = "https://tagged.example.test/tagged",
-                ["legacyHttpsPath"] = null, ["size"] = 96L },
-        });
+            new("network", "branch", CatalogRecordKind.NetworkFolder)
+            {
+                ParentId = "missing", Path = url, Size = 24
+            },
+            new("file", "report", CatalogRecordKind.File)
+            {
+                ParentId = "missing", Path = fileUrl, Size = 12
+            },
+            new("literal", literalUrl, CatalogRecordKind.File)
+            {
+                ParentId = "missing", Path = literalUrl, Size = 48, Properties = explicitLiteralPath
+            },
+            new("tagged", "tagged", CatalogRecordKind.NetworkFolder)
+            {
+                ParentId = "missing", Path = "https://tagged.example.test/tagged", Size = 96,
+                Properties = explicitLiteralPath
+            }
+        }.ToAsyncEnumerable());
         var reopened = await ReopenAsync(formats, output);
         var resources = reopened.Where(entry => entry.Type == CatalogDocumentType.NetworkResource).ToArray();
         Assert.Equal(2, resources.Length);
@@ -339,8 +348,7 @@ public sealed class LegacyNetworkSplitTests
         Describe(CatalogDocument document) => (document.Id, document.Name, document.ParentId, document.Type, document.Size);
 
     private static Task<IReadOnlyList<CatalogDocument>> ReopenAsync(FileFormatManager formats, string path) =>
-        new CatalogLoadService(formats).LoadAsync(path, (payload, _) => HostCatalogPayload.Extract(payload),
-            new Progress<int>());
+        HostCatalogPayload.LoadAsync(formats, path);
 
     private static async Task<CatalogRecord[]> ReadCatalogRecordsAsync(OpenCatalogState state)
     {

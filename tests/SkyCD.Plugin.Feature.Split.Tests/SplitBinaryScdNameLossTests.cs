@@ -6,7 +6,6 @@ using SkyCD.Documents;
 using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
-using SkyCD.Plugin.FileFormat.LegacySkyCD.Models;
 using SkyCD.Plugin.Runtime.Managers;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.TestSupport;
@@ -58,15 +57,8 @@ public sealed class SplitBinaryScdNameLossTests
         Assert.Equal(3, result.Parts.Count);
         foreach (var (part, entry) in result.Parts.Zip(catalog.Documents))
         {
-            await using var stream = File.OpenRead(part.Path);
-            var reopened = await formats.ReadAsync(new FileFormatReadRequest
-            {
-                FormatId = "legacy-scd",
-                FileName = Path.GetFileName(part.Path),
-                Source = stream
-            });
-            Assert.True(reopened.Success, reopened.Error);
-            var path = Assert.Single(Assert.IsType<LegacyScdCatalog>(reopened.Payload).Entries).Path;
+            var reopened = await HostCatalogPayload.ReadRecordsAsync(formats, part.Path, "legacy-scd");
+            var path = Assert.Single(reopened).Path;
             if (entry.Id == "ansi")
             {
                 Assert.Equal(entry.Name, path);

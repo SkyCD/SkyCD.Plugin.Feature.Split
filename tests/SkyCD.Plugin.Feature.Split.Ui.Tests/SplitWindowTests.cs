@@ -539,14 +539,10 @@ public sealed class SplitWindowTests
             public FileFormatDescriptor SupportedFormat { get; } =
                 new(formatId, "JSON", [".json"], ["application/json"], false, true);
 
-            public Task<long> WriteAsync(string fileName, IAsyncEnumerable<CatalogRecord> records,
-                string destinationPath, CancellationToken cancellationToken = default) =>
-                formats.WriteCatalogPartAsync(formatId, fileName, records, destinationPath, cancellationToken);
-
-            public Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(
-                IReadOnlyList<(string FileName, IAsyncEnumerable<CatalogRecord> Records)> parts,
-                CancellationToken cancellationToken = default) =>
-                Task.FromResult<IReadOnlyList<FileFormatDataLossItem>>([]);
+            public Task<long> WriteAsync(string destinationPath, IAsyncEnumerable<CatalogRecord> records,
+                IReadOnlyDictionary<string, object?>? metadata = null, CancellationToken cancellationToken = default) =>
+                formats.WriteCatalogPartAsync(formatId, Path.GetFileName(destinationPath),
+                    records, destinationPath, cancellationToken);
         }
 
         protected virtual async Task<long> WriteCatalogPartAsync(string formatId, string fileName,
@@ -887,7 +883,7 @@ public sealed class SplitWindowTests
         var planner = new SplitPlanner(
             new CleanupTestExportSnapshot(writerStarted, releaseWriter.Task, writerFailure), path =>
             {
-                if (Path.GetFileName(path) == "2.tmp")
+                if (Path.GetFileName(path) == "part #3.json")
                 {
                     throw deletionFailure;
                 }
@@ -934,7 +930,7 @@ public sealed class SplitWindowTests
             try
             {
                 await writerStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
-                stagingPath = Path.Combine(Assert.Single(Directory.GetDirectories(output)), "2.tmp");
+                stagingPath = Path.Combine(Assert.Single(Directory.GetDirectories(output)), "part #3.json");
                 Assert.True(File.Exists(stagingPath));
                 Assert.False(File.Exists(firstPart));
                 Assert.False(File.Exists(secondPart));
@@ -1271,7 +1267,8 @@ public sealed class SplitWindowTests
                 Assert.Equal(0, bar.Value);
                 var status = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
                     block => block.IsEffectivelyVisible && block.Text == writingText);
-                Assert.EndsWith(".tmp", Assert.Single(Directory.GetFiles(Assert.Single(Directory.GetDirectories(output)))));
+                Assert.Equal("part #1.json",
+                    Path.GetFileName(Assert.Single(Directory.GetFiles(Assert.Single(Directory.GetDirectories(output))))));
 
                 window.Close();
                 Dispatcher.UIThread.RunJobs();

@@ -1,8 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using SkyCD.App.PluginHost;
@@ -13,16 +11,14 @@ using SkyCD.Documents.Repository;
 using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
 using SkyCD.Plugin.FileFormat.CompressedTextSkyCD;
-using SkyCD.Plugin.FileFormat.CompressedTextSkyCD.Models;
 using SkyCD.Plugin.FileFormat.Csv.Export;
 using SkyCD.Plugin.FileFormat.Json.Export;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
-using SkyCD.Plugin.FileFormat.LegacySkyCD.Models;
 using SkyCD.Plugin.Runtime.Documents;
 using SkyCD.Plugin.Runtime.Factories;
 using SkyCD.Plugin.Runtime.Managers;
 using SkyCD.Presentation.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.TestSupport;
 using Xunit;
 
@@ -71,24 +67,17 @@ public sealed class SplitFormatRoundTripTests
         for (var index = 0; index < result.Parts.Count; index++)
         {
             var part = result.Parts[index];
-            await using var stream = File.OpenRead(part.Path);
             if (formatId == "legacy-scd-binary")
             {
+                await using var stream = File.OpenRead(part.Path);
                 var header = new byte[12];
                 await stream.ReadExactlyAsync(header);
                 Assert.Equal("# SkyCD File"u8.ToArray(), header);
-                stream.Position = 0;
             }
 
-            var reopened = await manager.ReadAsync(new FileFormatReadRequest
-            {
-                FormatId = readFormatId,
-                FileName = Path.GetFileName(part.Path),
-                Source = stream
-            });
-            Assert.True(reopened.Success, reopened.Error);
-            Assert.Equal(expectedParts[index].Select(document => (document.Name, (long?)document.Size)),
-                ReadEntries(reopened.Payload));
+            var reopened = await HostCatalogPayload.ReadRecordsAsync(manager, part.Path, readFormatId);
+            Assert.Equal(expectedParts[index].Select(document => ((string?)document.Name, document.Size)),
+                reopened.Select(record => (string.IsNullOrEmpty(record.Name) ? record.Path : record.Name, record.Size)));
         }
     }
 
@@ -125,28 +114,11 @@ public sealed class SplitFormatRoundTripTests
 
         Assert.True(split.Parts.Count > 1);
         var part = split.Parts[0];
-        await using var stream = File.OpenRead(part.Path);
-        var reopened = await manager.ReadAsync(new FileFormatReadRequest
-        {
-            FormatId = formatId,
-            FileName = Path.GetFileName(part.Path),
-            Source = stream
-        });
-        if (reopened.Payload is JsonElement json)
-        {
-            var archive = json.EnumerateArray().Single(row => row.GetProperty("id").GetString() == "archive");
-            Assert.Equal(expectedChildren, archive.GetProperty("childrenCount").GetInt64());
-            Assert.Equal(200L, archive.GetProperty("size").GetInt64());
-            Assert.Equal("Incomplete", archive.GetProperty("contentsState").GetString());
-        }
-        else
-        {
-            var rows = Assert.IsType<List<Dictionary<string, object?>>>(reopened.Payload);
-            var archive = Assert.Single(rows, row => (string?)row["id"] == "archive");
-            Assert.Equal(expectedChildren, archive["childrenCount"]);
-            Assert.Equal(200L, archive["size"]);
-            Assert.Equal("Incomplete", archive["contentsState"]);
-        }
+        var reopened = await HostCatalogPayload.ReadRecordsAsync(manager, part.Path, formatId);
+        var archive = Assert.Single(reopened, record => record.Id == "archive");
+        Assert.Equal(expectedChildren, archive.ChildrenCount);
+        Assert.Equal(200L, archive.Size);
+        Assert.Equal(CatalogRecordContentsState.Incomplete, archive.ContentsState);
 
         Assert.Equal(2L, catalog.Documents[0].ChildrenCount);
     }
@@ -170,11 +142,19 @@ public sealed class SplitFormatRoundTripTests
         });
         repository.Save("first", new CatalogDocument
         {
-            Id = "first", ParentId = "archive", Name = "First.txt", Type = CatalogDocumentType.File, Size = 24
+            Id = "first",
+            ParentId = "archive",
+            Name = "First.txt",
+            Type = CatalogDocumentType.File,
+            Size = 24
         });
         repository.Save("second", new CatalogDocument
         {
-            Id = "second", ParentId = "archive", Name = "Second.txt", Type = CatalogDocumentType.File, Size = 36
+            Id = "second",
+            ParentId = "archive",
+            Name = "Second.txt",
+            Type = CatalogDocumentType.File,
+            Size = 36
         });
 
         var formats = new FileFormatManager([NativeAscdReaderFixture.CreateReader()]);
@@ -200,10 +180,7 @@ public sealed class SplitFormatRoundTripTests
         }, _ => Task.FromResult(true));
 
         Assert.Equal([2, 1], split.Parts.Select(part => part.EntryCount));
-        var loader = new CatalogLoadService(formats);
-        var progress = new Progress<int>(_ => { });
-        var firstPart = await loader.LoadAsync(split.Parts[0].Path, (payload, _) => HostCatalogPayload.Extract(payload),
-            progress);
+        var firstPart = await HostCatalogPayload.LoadAsync(formats, split.Parts[0].Path);
         var root = Assert.Single(firstPart, document => document.Id == "archive");
         Assert.Equal("retained metadata", root.Properties["Title"]);
         Assert.Equal(CatalogContentsState.Incomplete, root.ContentsState);
@@ -212,23 +189,11 @@ public sealed class SplitFormatRoundTripTests
         Assert.Equal(root.Id, child.ParentId);
         Assert.Equal(24L, child.Size);
 
-        var secondPart = await loader.LoadAsync(split.Parts[1].Path, (payload, _) => HostCatalogPayload.Extract(payload),
-            progress);
+        var secondPart = await HostCatalogPayload.LoadAsync(formats, split.Parts[1].Path);
         var detached = Assert.Single(secondPart);
         Assert.Equal("second", detached.Id);
         Assert.Null(detached.ParentId);
         Assert.Equal(36L, detached.Size);
     }
 
-    private static IEnumerable<(string Name, long? Size)> ReadEntries(object? payload) => payload switch
-    {
-        JsonElement json => json.EnumerateArray().Select(entry =>
-            (entry.GetProperty("name").GetString()!, (long?)entry.GetProperty("size").GetInt64())),
-        IReadOnlyList<Dictionary<string, object?>> rows => rows.Select(row =>
-            ((string)row["name"]!, (long?)Convert.ToInt64(
-                row.TryGetValue("sizeBytes", out var size) ? size : row["size"]))),
-        LegacyScdCatalog scd => scd.Entries.Select(entry => (entry.Path, entry.SizeBytes)),
-        LegacyCscdCatalog cscd => cscd.Entries.Select(entry => (entry.Path, entry.SizeBytes)),
-        _ => throw new InvalidOperationException($"Unexpected split output payload type: {payload?.GetType()}.")
-    };
 }

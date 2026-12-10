@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -8,11 +7,9 @@ using SkyCD.Documents.Collections;
 using SkyCD.Documents.Enum;
 using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
-using SkyCD.Plugin.FileFormat.Csv.Export;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
-using SkyCD.Plugin.FileFormat.LegacySkyCD.Models;
 using SkyCD.Plugin.Runtime.Managers;
-using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.TestSupport;
 using Xunit;
 
@@ -32,8 +29,8 @@ public sealed class SplitHierarchyRoundTripTests
         var warnings = new List<SplitDataLossPreview>();
         var parts = await SplitAsync(workspace, catalog, formatId, warnings);
 
-        var firstPart = Assert.IsType<List<Dictionary<string, object?>>>(await ReadAsync(manager, parts[0], formatId));
-        var secondPart = Assert.IsType<List<Dictionary<string, object?>>>(await ReadAsync(manager, parts[1], formatId));
+        var firstPart = await HostCatalogPayload.ReadRecordsAsync(manager, parts[0].Path, formatId);
+        var secondPart = await HostCatalogPayload.ReadRecordsAsync(manager, parts[1].Path, formatId);
         Assert.Equal([("first", "root"), ("root", "")], firstPart.Select(Links).OrderBy(link => link.Id));
         Assert.Equal([("second", "subfolder"), ("subfolder", "")],
             secondPart.Select(Links).OrderBy(link => link.Id));
@@ -42,9 +39,9 @@ public sealed class SplitHierarchyRoundTripTests
         Assert.Equal(1, warning.PromotedEntryCount);
         if (formatId == "legacy-ascd")
         {
-            var file = Assert.Single(secondPart, row => Links(row).Id == "second");
-            var properties = Assert.IsType<Dictionary<string, JsonElement>>(file["properties"]);
-            Assert.Equal("Contains <markup> & accents é", properties["Note"].GetString());
+            var file = Assert.Single(secondPart, record => record.Id == "second");
+            var note = file.Properties["Note"];
+            Assert.Equal("Contains <markup> & accents é", note is JsonElement json ? json.GetString() : note);
         }
     }
 
@@ -57,11 +54,11 @@ public sealed class SplitHierarchyRoundTripTests
         var parts = await SplitAsync(workspace, catalog, "legacy-scd-binary", []);
 
         Assert.Equal([2, 2], parts.Select(part => part.EntryCount));
-        var reopened = Assert.IsType<LegacyScdCatalog>(await ReadAsync(manager, parts[1], "legacy-scd"));
+        var reopened = await HostCatalogPayload.ReadRecordsAsync(manager, parts[1].Path, "legacy-scd");
         Assert.Equal([@"Root", @"Root\Nested", @"Root\Nested\Second.txt"],
-            reopened.Entries.Select(entry => entry.Path));
-        Assert.Equal([true, true, false], reopened.Entries.Select(entry => entry.IsDirectory));
-        Assert.Equal(17, reopened.Entries[^1].SizeBytes);
+            reopened.Select(entry => entry.Path));
+        Assert.Equal([true, true, false], reopened.Select(entry => entry.Kind == CatalogRecordKind.Folder));
+        Assert.Equal(17, reopened[^1].Size);
     }
 
     private static TestCatalog CreateCatalog(FileFormatManager manager) => new([
@@ -101,18 +98,6 @@ public sealed class SplitHierarchyRoundTripTests
         return result.Parts;
     }
 
-    private static async Task<object?> ReadAsync(FileFormatManager manager, SplitPart part, string formatId)
-    {
-        await using var stream = File.OpenRead(part.Path);
-        var result = await manager.ReadAsync(new FileFormatReadRequest
-        {
-            FormatId = formatId,
-            FileName = Path.GetFileName(part.Path),
-            Source = stream
-        });
-        return result.Payload;
-    }
-
-    private static (string Id, string ParentId) Links(Dictionary<string, object?> row) =>
-        ((string)(row.TryGetValue("id", out var id) ? id : row["nodeId"])!, row["parentId"]?.ToString() ?? "");
+    private static (string Id, string ParentId) Links(CatalogRecord record) =>
+        (record.Id, record.ParentId ?? "");
 }

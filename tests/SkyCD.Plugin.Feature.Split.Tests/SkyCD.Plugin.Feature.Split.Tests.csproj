@@ -15,13 +15,13 @@
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" />
-        <PackageReference Include="SkyCD.Plugin.FileFormat.CompressedTextSkyCD" Version="[3.0.0]" />
-        <PackageReference Include="SkyCD.Plugin.FileFormat.Csv.Export" Version="[0.1.0]" />
-        <PackageReference Include="SkyCD.Plugin.FileFormat.Json.Export" Version="[0.1.0]" />
-        <PackageReference Include="SkyCD.Plugin.FileFormat.LegacySkyCD" Version="[3.0.0]" />
-        <PackageReference Include="SkyCD.Plugin.FileFormat.NativeSkyCD" Version="[3.0.1]" />
-        <PackageReference Include="SkyCD.Plugin.FileFormat.Toml.Export" Version="[0.1.0]" />
-        <PackageReference Include="SkyCD.Plugin.FileFormat.Yaml.Export" Version="[0.1.0]" />
+        <PackageReference Include="SkyCD.Plugin.FileFormat.CompressedTextSkyCD" Version="[3.0.1]" />
+        <PackageReference Include="SkyCD.Plugin.FileFormat.Csv.Export" Version="[0.1.1]" />
+        <PackageReference Include="SkyCD.Plugin.FileFormat.Json.Export" Version="[0.1.1]" />
+        <PackageReference Include="SkyCD.Plugin.FileFormat.LegacySkyCD" Version="[3.0.1]" />
+        <PackageReference Include="SkyCD.Plugin.FileFormat.NativeSkyCD" Version="[3.0.2]" />
+        <PackageReference Include="SkyCD.Plugin.FileFormat.Toml.Export" Version="[0.1.1]" />
+        <PackageReference Include="SkyCD.Plugin.FileFormat.Yaml.Export" Version="[0.1.1]" />
         <ProjectReference Include="../../src/SkyCD.Plugin.Feature.Split/SkyCD.Plugin.Feature.Split.csproj" />
         <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.Presentation/SkyCD.Presentation.csproj" />
         <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.Plugin.Runtime/SkyCD.Plugin.Runtime.csproj" />

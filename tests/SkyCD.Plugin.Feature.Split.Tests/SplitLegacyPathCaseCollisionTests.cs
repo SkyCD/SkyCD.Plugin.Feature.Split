@@ -108,8 +108,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             }
         }
 
-        Task<IReadOnlyList<CatalogDocument>> Reopen(string path) => new CatalogLoadService(catalog.Formats)
-            .LoadAsync(path, (payload, _) => HostCatalogPayload.Extract(payload), new Progress<int>(_ => { }));
+        Task<IReadOnlyList<CatalogDocument>> Reopen(string path) => HostCatalogPayload.LoadAsync(catalog.Formats, path);
 
         static void AssertDirectlyUnderDisc(IReadOnlyList<CatalogDocument> entries, string name)
         {
@@ -187,8 +186,8 @@ public sealed class SplitLegacyPathCaseCollisionTests
         Assert.Equal(2, byCount.Parts.Count);
 
         var trialPath = workspace.GetPath("trial" + extension);
-        await catalog.Host.FileFormats.GetWriter(formatId).WriteAsync("part #1" + extension,
-            new[] { entries[0] }.ToAsyncEnumerable(), trialPath, CancellationToken.None);
+        await catalog.Host.FileFormats.GetWriter(formatId).WriteAsync(trialPath,
+            new[] { entries[0] }.ToAsyncEnumerable());
         var measuredSize = new FileInfo(trialPath).Length;
         var bySize = await planner.SplitAsync(entries,
             Request(workspace.GetPath("by-size"), formatId, extension, 2, measuredSize), NoCaseCollision);
@@ -301,8 +300,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
 
         var result = await planner.SplitAsync(catalog.Entries, request, preview => Confirm(preview, true));
         var part = Assert.Single(result.Parts);
-        var opened = await new CatalogLoadService(catalog.Formats).LoadAsync(part.Path,
-            (payload, _) => HostCatalogPayload.Extract(payload), new Progress<int>(_ => { }));
+        var opened = await HostCatalogPayload.LoadAsync(catalog.Formats, part.Path);
         Assert.Equal(24L, Assert.Single(opened, entry => entry.Name == "report").Size);
         Assert.DoesNotContain(opened, entry => entry.Name == " ");
 
@@ -379,8 +377,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
 
         var result = await planner.SplitAsync(catalog.Entries, request, preview => Confirm(preview, true));
         Assert.Equal(2, result.Parts.Count);
-        var opened = await new CatalogLoadService(catalog.Formats).LoadAsync(result.Parts[0].Path,
-            (payload, _) => HostCatalogPayload.Extract(payload), new Progress<int>(_ => { }));
+        var opened = await HostCatalogPayload.LoadAsync(catalog.Formats, result.Parts[0].Path);
         var child = Assert.Single(opened, entry => entry.Name == "child");
         var parent = Assert.Single(opened, entry => entry.Id == child.ParentId);
         if (formatId == "legacy-scd-binary")
@@ -438,8 +435,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
                 return Task.FromResult(true);
             });
         Assert.Equal(2, result.Parts.Count);
-        var opened = await new CatalogLoadService(catalog.Formats).LoadAsync(result.Parts[0].Path,
-            (payload, _) => HostCatalogPayload.Extract(payload), new Progress<int>(_ => { }));
+        var opened = await HostCatalogPayload.LoadAsync(catalog.Formats, result.Parts[0].Path);
         var child = Assert.Single(opened, entry => entry.Name == "child");
         var parent = Assert.Single(opened, entry => entry.Id == child.ParentId);
         Assert.Equal("branch", parent.Name);
@@ -514,8 +510,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             var literalFiles = new List<CatalogDocument>();
             foreach (var part in result.Parts)
             {
-                var reopened = await new CatalogLoadService(catalog.Formats).LoadAsync(part.Path,
-                    (payload, _) => HostCatalogPayload.Extract(payload), new Progress<int>(_ => { }));
+                var reopened = await HostCatalogPayload.LoadAsync(catalog.Formats, part.Path);
                 resources.AddRange(reopened.Where(entry => entry.Type == CatalogDocumentType.NetworkResource));
                 literalFiles.AddRange(reopened.Where(entry => entry.Name is "payload" or "literal-name"));
             }
@@ -628,8 +623,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
 
         async Task AssertReopened(string path)
         {
-            var entries = await new CatalogLoadService(catalog.Formats).LoadAsync(path,
-                (payload, _) => HostCatalogPayload.Extract(payload), new Progress<int>(_ => { }));
+            var entries = await HostCatalogPayload.LoadAsync(catalog.Formats, path);
             var local = Assert.Single(entries, entry => entry.Name == "literal-name");
             Assert.Equal(CatalogDocumentType.File, local.Type);
             Assert.Equal(24L, local.Size);
@@ -668,8 +662,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
                 Assert.DoesNotContain(preview.FormatLosses, item => item.Name is FileFormatDataLossFields.SizePrecision or "Size precision");
                 return Task.FromResult(true);
             });
-        var reopened = await new CatalogLoadService(catalog.Formats).LoadAsync(Assert.Single(result.Parts).Path,
-            (payload, _) => HostCatalogPayload.Extract(payload), new Progress<int>(_ => { }));
+        var reopened = await HostCatalogPayload.LoadAsync(catalog.Formats, Assert.Single(result.Parts).Path);
         var orphan = Assert.Single(reopened, entry => entry.Name == "branch");
         Assert.Equal(CatalogDocumentType.Folder, orphan.Type);
         Assert.Equal(0L, orphan.Size);
@@ -731,10 +724,8 @@ public sealed class SplitLegacyPathCaseCollisionTests
             });
         Assert.Equal(1, confirmations);
         Assert.Equal(2, result.Parts.Count);
-        var parent = await new CatalogLoadService(catalog.Formats).LoadAsync(result.Parts[0].Path,
-            (payload, _) => HostCatalogPayload.Extract(payload), new Progress<int>(_ => { }));
-        var child = await new CatalogLoadService(catalog.Formats).LoadAsync(result.Parts[1].Path,
-            (payload, _) => HostCatalogPayload.Extract(payload), new Progress<int>(_ => { }));
+        var parent = await HostCatalogPayload.LoadAsync(catalog.Formats, result.Parts[0].Path);
+        var child = await HostCatalogPayload.LoadAsync(catalog.Formats, result.Parts[1].Path);
         Assert.Contains(parent, entry => entry.Name == original && entry.Size == 24);
         Assert.Contains(child, entry => entry.Name == original + "/report" && entry.Size == 48);
     }
@@ -756,7 +747,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
         var records = await first.Catalog.ReadDocumentsAsync().ToArrayAsync();
         if (!wasMissing)
         {
-            _ = await first.Host.FileFormats.GetWriter("legacy-scd").AssessDataLossAsync([("part.scd", records.ToAsyncEnumerable())]);
+            _ = await first.Host.FileFormats.GetWriter("legacy-scd").AssessDataLossAsync("part.scd", records.ToAsyncEnumerable());
         }
 
         first.State.Attach(Assert.IsType<SkyCD.Documents.Repository.CatalogDocumentRepository>(
@@ -768,27 +759,28 @@ public sealed class SplitLegacyPathCaseCollisionTests
         }
 
         var path = firstWorkspace.GetPath("part.scd");
-        await first.Host.FileFormats.GetWriter("legacy-scd").WriteAsync("part.scd", records.ToAsyncEnumerable(), path, CancellationToken.None);
+        await first.Host.FileFormats.GetWriter("legacy-scd").WriteAsync(path, records.ToAsyncEnumerable());
 
-        var reopened = await new CatalogLoadService(first.Formats).LoadAsync(path,
-            (payload, _) => HostCatalogPayload.Extract(payload), new Progress<int>(_ => { }));
+        var reopened = await HostCatalogPayload.LoadAsync(first.Formats, path);
         Assert.Contains(reopened, entry => entry.Name == "First");
         Assert.DoesNotContain(reopened, entry => entry.Name == "Second");
     }
 
-    private sealed class AlternateLegacyWriter(bool failOnWrite = false) : IFileFormatPluginCapability, IDataLossAwareFileFormatCapability
+    private sealed class AlternateLegacyWriter(bool failOnWrite = false) : IFileReader, IFileWriter
     {
         private readonly LegacyScdPlugin provider = new();
         public FileFormatDescriptor SupportedFormat => provider.SupportedFormat;
-        public bool PreservesCatalogScope => provider.PreservesCatalogScope;
-        public FileFormatDataLossAssessment AssessDataLoss(FileFormatDataLossRequest request) =>
-            new([new FileFormatDataLossItem(FileFormatDataLossCategories.Entries, "Stored folder sizes", 7, null)]);
-        public Task<FileFormatReadResult> ReadAsync(FileFormatReadRequest request,
-            CancellationToken cancellationToken = default) => provider.ReadAsync(request, cancellationToken);
-        public Task<FileFormatWriteResult> WriteAsync(FileFormatWriteRequest request,
-            CancellationToken cancellationToken = default) => failOnWrite
+        public Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string fileName,
+            IAsyncEnumerable<CatalogRecord> records,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<FileFormatDataLossItem>>(
+                [new(FileFormatDataLossCategories.Entries, "Stored folder sizes", 7, null)]);
+        public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default) =>
+            provider.ReadAsync(sourcePath, cancellationToken);
+        public Task<long> WriteAsync(string destinationPath, IAsyncEnumerable<CatalogRecord> records,
+            IReadOnlyDictionary<string, object?>? metadata = null, CancellationToken cancellationToken = default) => failOnWrite
                 ? throw new InvalidOperationException("The selected writer changed after confirmation.")
-                : provider.WriteAsync(request, cancellationToken);
+                : provider.WriteAsync(destinationPath, records, metadata, cancellationToken);
     }
 
     private static Task<bool> NoCaseCollision(SplitDataLossPreview preview)
@@ -815,8 +807,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
                 return Task.FromResult(true);
             });
         var part = Assert.Single(result.Parts);
-        var entries = await new CatalogLoadService(catalog.Formats).LoadAsync(part.Path,
-            (payload, _) => HostCatalogPayload.Extract(payload), new Progress<int>(_ => { }));
+        var entries = await HostCatalogPayload.LoadAsync(catalog.Formats, part.Path);
 
         var folder = Assert.Single(entries, entry => entry.Name.Equals("games", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(entries, entry => entry.Name == "A.txt" && entry.ParentId == folder.Id);
