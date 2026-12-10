@@ -24,18 +24,31 @@ namespace SkyCD.Plugin.Feature.Split;
 /// written through the host save surface, so the parts use the host save formats and warn about changes before
 /// writing. A cancelled or failed run reports any parts already published.
 /// </summary>
-public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationProvider translationProvider,
-    ICatalogService catalog, IFileFormatService fileFormats) : IMenuPluginCapability, ITranslationRegistryConsumer
+public sealed class SplitPlugin : IMenuPluginCapability
 {
+    private readonly IHostDialogService dialogs;
+    private readonly ITranslationProvider text;
+    private readonly ICatalogService catalog;
+    private readonly IFileFormatService fileFormats;
+
+    public SplitPlugin(IHostDialogService dialogService, ITranslationProvider translationProvider,
+    ICatalogService catalog, IFileFormatService fileFormats,
+        ITranslationRegistry? registry = null)
+    {
+        dialogs = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
+        text = translationProvider ?? throw new ArgumentNullException(nameof(translationProvider));
+        this.catalog = catalog;
+        this.fileFormats = fileFormats;
+        registry?.RegisterCatalog(Catalogs);
+    }
+
     /// <summary>The File-menu command id. It is persisted menu state, so it must not change.</summary>
     public const string SplitCommandId = "skycd.split";
 
     private const string FileMenuLocation = "File";
     private const int FileMenuOrder = 140;
 
-    private readonly IHostDialogService dialogs = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
 
-    private readonly ITranslationProvider text = translationProvider ?? throw new ArgumentNullException(nameof(translationProvider));
 
     /// <inheritdoc />
     public IReadOnlyCollection<MenuContribution> GetMenuContributions() =>
@@ -47,10 +60,6 @@ public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationPr
     /// <inheritdoc />
     private static readonly EmbeddedTranslationCatalog Catalogs =
         new(typeof(SplitPlugin).Assembly, "SkyCD.Plugin.Feature.Split.Translations.");
-
-    /// <inheritdoc />
-    public void InitializeTranslationRegistry(ITranslationRegistry registry) =>
-        registry.RegisterCatalog(Catalogs);
 
     /// <inheritdoc />
     public async Task ExecuteMenuCommandAsync(string commandId, MenuCommandContext context,

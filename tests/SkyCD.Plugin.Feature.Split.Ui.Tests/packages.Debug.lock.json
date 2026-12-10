@@ -1700,7 +1700,8 @@
           "SkyCD.Plugin.Runtime": "[1.0.0, )",
           "SkyCD.SDK": "[3.0.0-alpha.59, 3.0.0-alpha.59]",
           "SkyCD.Text.Encodings": "[1.0.0, )",
-          "SkyCD.UI": "[1.0.0, )"
+          "SkyCD.UI": "[1.0.0, )",
+          "YamlDotNet": "[18.1.0, )"
         }
       },
       "skycd.testsupport": {
