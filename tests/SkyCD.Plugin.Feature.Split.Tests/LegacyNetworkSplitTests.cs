@@ -1,3 +1,4 @@
+using KnownPropertyKeys = SkyCD.SDK.Capabilities.Properties.KnownPropertyKeys;
 using SkyCD.App;
 using System;
 using System.Collections.Generic;
@@ -294,7 +295,7 @@ public sealed class LegacyNetworkSplitTests
     [Theory]
     [InlineData("legacy-scd", ".scd")]
     [InlineData("legacy-cscd", ".cscd")]
-    public async Task DirectLegacyTextProviderPreservesUntaggedSavedHttpsPaths(string formatId, string extension)
+    public async Task DirectLegacyTextProviderUsesOnlyAuthoritativeHttpsSourcePaths(string formatId, string extension)
     {
         const string url = "https://example.test/branch?mode=x#part";
         const string fileUrl = "https://files.example.test/report?version=1";
@@ -302,25 +303,25 @@ public sealed class LegacyNetworkSplitTests
         using var workspace = new TestWorkspace();
         var formats = new FileFormatManager([new LegacyScdPlugin(), new LegacyCscdPlugin()]);
         var output = workspace.GetPath("direct" + extension);
-        var explicitLiteralPath = new Dictionary<string, object?> { ["skycd.legacy_https_path"] = null };
         await formats.WriteCatalogAsync(formatId, output, new CatalogRecord[]
         {
             new("network", "branch", CatalogRecordKind.NetworkFolder)
             {
-                ParentId = "missing", Path = url, Size = 24
+                ParentId = "missing", Path = "/branch", Size = 24,
+                Properties = new Dictionary<string, object?> { [KnownPropertyKeys.FullName] = url }
             },
             new("file", "report", CatalogRecordKind.File)
             {
-                ParentId = "missing", Path = fileUrl, Size = 12
+                ParentId = "missing", Path = "/report", Size = 12,
+                Properties = new Dictionary<string, object?> { [KnownPropertyKeys.FullName] = fileUrl }
             },
             new("literal", literalUrl, CatalogRecordKind.File)
             {
-                ParentId = "missing", Path = literalUrl, Size = 48, Properties = explicitLiteralPath
+                ParentId = "missing", Path = literalUrl, Size = 48
             },
             new("tagged", "tagged", CatalogRecordKind.NetworkFolder)
             {
-                ParentId = "missing", Path = "https://tagged.example.test/tagged", Size = 96,
-                Properties = explicitLiteralPath
+                ParentId = "missing", Path = "https://tagged.example.test/tagged", Size = 96
             }
         }.ToAsyncEnumerable());
         var reopened = await ReopenAsync(formats, output);
