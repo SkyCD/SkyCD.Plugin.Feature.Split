@@ -9,7 +9,10 @@ using SkyCD.App;
 using SkyCD.Documents;
 using SkyCD.Documents.Enum;
 using SkyCD.Plugin.Feature.Split.Localization;
+using SkyCD.Plugin.FileFormat.Csv.Export;
+using SkyCD.Plugin.FileFormat.LegacySkyCD;
 using SkyCD.Plugin.Runtime.Factories;
+using SkyCD.Plugin.Runtime.Managers;
 using SkyCD.Presentation.Localization;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.FileFormats;
@@ -28,7 +31,7 @@ public sealed class SplitPluginTests
     [Fact]
     public void ContributesOneFileMenuEntryThatNeedsAWritableFormat()
     {
-        var contribution = Assert.Single(new SplitPlugin(new RecordingDialogService(), SplitTranslations.Provider).GetMenuContributions());
+        var contribution = Assert.Single(new SplitPlugin(new RecordingDialogService(), SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance).GetMenuContributions());
 
         Assert.Equal(SplitPlugin.SplitCommandId, contribution.CommandId);
         Assert.Equal(SplitTranslations.Provider.Get(SplitKeys.MenuTitle), contribution.Title);
@@ -51,12 +54,13 @@ public sealed class SplitPluginTests
         {
             localizer.SetCulture(CultureInfo.GetCultureInfo("en"));
             ITranslationProvider? injected = null;
+            var catalog = SampleCatalog();
             var factory = new DiscoveredPluginFactory(resolveTranslations: namespaceName =>
             {
                 Assert.Equal(SplitKeys.Namespace, namespaceName);
                 injected = new ScopedTranslationProvider(localizer.ForNamespace(namespaceName));
                 return injected;
-            }, resolveCatalogService: _ => SampleCatalog().Api);
+            }, resolveCatalogService: _ => catalog.Api, resolveFileFormatService: () => catalog);
             var discovered = factory.BuildFromAssembly(typeof(SplitPlugin).Assembly);
             var plugin = Assert.Single(discovered.Capabilities.OfType<SplitPlugin>());
             Assert.Equal(SplitKeys.MenuTitle, Assert.Single(plugin.GetMenuContributions()).Title);
@@ -92,7 +96,7 @@ public sealed class SplitPluginTests
     [Fact]
     public void TranslationsCoverBothLanguages()
     {
-        var translations = new SplitPlugin(new RecordingDialogService(), SplitTranslations.Provider).GetTranslations();
+        var translations = new SplitPlugin(new RecordingDialogService(), SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance).GetTranslations();
 
         Assert.Contains("en", translations.Keys);
         Assert.Contains("lt", translations.Keys);
@@ -113,23 +117,11 @@ public sealed class SplitPluginTests
     public async Task WithoutAnOpenCatalogTheCommandIsReported()
     {
         var host = new RecordingHostCommandApi();
-        var plugin = new SplitPlugin(new RecordingDialogService(), SplitTranslations.Provider);
+        var plugin = new SplitPlugin(new RecordingDialogService(), SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance);
 
         await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
 
         Assert.Equal(SplitTranslations.Provider.Get(SplitKeys.NoOpenCatalog), Assert.Single(host.Messages));
-    }
-
-    [Fact]
-    public async Task WithoutTheHostSaveSurfaceTheCommandIsReported()
-    {
-        var catalog = SampleCatalog();
-        var host = new RecordingHostCommandApi();
-        var plugin = new SplitPlugin(new RecordingDialogService(), SplitTranslations.Provider, catalog.Api);
-
-        await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
-
-        Assert.Equal(SplitTranslations.Provider.Get(SplitKeys.HostUnavailable), Assert.Single(host.Messages));
     }
 
     [Theory]
@@ -149,16 +141,22 @@ public sealed class SplitPluginTests
         Assert.Equal(SplitTranslations.Provider.Get(SplitKeys.NoEntries), Assert.Single(host.Messages));
     }
 
-    [Fact]
-    public async Task WithoutAWritableFormatTheCommandIsReported()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WithoutACatalogSaveFormatTheCommandIsReported(bool includeCsvExporter)
     {
         var host = new RecordingHostCommandApi();
-        var plugin = new SplitPlugin(new RecordingDialogService(), SplitTranslations.Provider, SampleCatalog().Api);
-        plugin.InitializeCatalogSaveHost(new NoFormatsSaveHost());
+        var dialogs = new RecordingDialogService();
+        var catalog = new TestCatalog(SampleCatalog().Documents,
+            new FileFormatManager(includeCsvExporter ? [new CsvListExportPlugin()] : []));
+        var plugin = CreatePlugin(catalog, dialogs);
 
         await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
 
         Assert.Equal(SplitTranslations.Provider.Get(SplitKeys.NoWritableFormat), Assert.Single(host.Messages));
+        Assert.Empty(dialogs.Requests);
+        Assert.Equal(0, catalog.WriterSelections);
     }
 
     [Theory]
@@ -166,7 +164,8 @@ public sealed class SplitPluginTests
     [InlineData(null)]
     public async Task APopulatedCatalogShowsTheSplitFormInAHostOwnedWindow(string? sourcePath)
     {
-        var catalog = SampleCatalog();
+        var catalog = new TestCatalog(SampleCatalog().Documents,
+            new FileFormatManager([new LegacyScdPlugin(), new CsvListExportPlugin()]));
         catalog.OpenedCatalogPath = sourcePath;
         var host = new RecordingHostCommandApi();
         var dialogs = new RecordingDialogService();
@@ -183,9 +182,7 @@ public sealed class SplitPluginTests
 
     private static SplitPlugin CreatePlugin(TestCatalog catalog, IHostDialogService? dialogs = null)
     {
-        var plugin = new SplitPlugin(dialogs ?? new RecordingDialogService(), SplitTranslations.Provider, catalog.Api);
-        plugin.InitializeCatalogSaveHost(catalog.SaveHost);
-        return plugin;
+        return new SplitPlugin(dialogs ?? new RecordingDialogService(), SplitTranslations.Provider, catalog.Api, catalog);
     }
 
     private static TestCatalog SampleCatalog() =>
@@ -200,24 +197,4 @@ public sealed class SplitPluginTests
         }).ToArray());
 
     private static MenuCommandContext Context(IHostCommandApi host) => new() { HostApi = host };
-
-    private sealed class NoFormatsSaveHost : ICatalogSaveHostApi
-    {
-        public IReadOnlyList<FileFormatDescriptor> GetRewritableFormats() => [];
-
-        public string ResolveRewritableFormatId(string? path) => string.Empty;
-
-        public IReadOnlyList<FileFormatDataLossItem> CollectCatalogScopeItems() => [];
-
-        public IReadOnlyList<FileFormatDataLossItem> AssessDataLoss(string formatId, string fileName,
-            IReadOnlyList<CatalogEntry> entries, IReadOnlyList<FileFormatDataLossItem> catalogScopeItems) => [];
-
-        public Task WriteAsync(string formatId, string fileName, System.IO.Stream target,
-            IReadOnlyList<CatalogEntry> entries, IReadOnlyList<FileFormatDataLossItem> catalogScopeItems,
-            CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-        public Task WriteFileAsync(string formatId, string path, IReadOnlyList<CatalogEntry> entries,
-            IReadOnlyList<FileFormatDataLossItem> catalogScopeItems,
-            CancellationToken cancellationToken = default) => Task.CompletedTask;
-    }
 }

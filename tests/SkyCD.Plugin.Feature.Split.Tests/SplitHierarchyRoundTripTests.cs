@@ -84,8 +84,8 @@ public sealed class SplitHierarchyRoundTripTests
     private static async Task<IReadOnlyList<SplitPart>> SplitAsync(TestWorkspace workspace, TestCatalog catalog,
         string formatId, List<SplitDataLossPreview> warnings)
     {
-        var format = catalog.SaveHost.GetRewritableFormats().Single(format => format.FormatId == formatId);
-        var result = await new SplitPlanner(catalog.SaveHost).SplitAsync(catalog.Entries(), new SplitRequest
+        var format = catalog.WritableFormats.Single(format => format.FormatId == formatId);
+        var result = await new SplitPlanner(catalog).SplitAsync(catalog.Entries(), new SplitRequest
         {
             FormatId = formatId,
             SourceName = "catalog",

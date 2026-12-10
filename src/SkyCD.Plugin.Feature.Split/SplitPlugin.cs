@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Globalization;
 using System.Linq;
-using System.Security.Principal;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Feature.Split.Localization;
@@ -22,13 +20,12 @@ namespace SkyCD.Plugin.Feature.Split;
 
 /// <summary>
 /// Splits the open catalog into numbered part catalogs. The File-menu command exists only while the plugin is
-/// loaded and needs an open catalog plus a loaded format that can write and read back the parts. Each part is
+/// loaded and needs an open catalog plus a loaded format with write support. Each part is
 /// written through the host save surface, so the parts use the host save formats and warn about changes before
 /// writing. A cancelled or failed run reports any parts already published.
 /// </summary>
 public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationProvider translationProvider,
-    ICatalogService? catalog = null) : IMenuPluginCapability,
-    ICatalogSaveHostConsumer, ILocalizationPluginCapability, ITranslationRegistryConsumer
+    ICatalogService catalog, IFileFormatService fileFormats) : IMenuPluginCapability, ILocalizationPluginCapability, ITranslationRegistryConsumer
 {
     /// <summary>The File-menu command id. It is persisted menu state, so it must not change.</summary>
     public const string SplitCommandId = "skycd.split";
@@ -36,14 +33,9 @@ public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationPr
     private const string FileMenuLocation = "File";
     private const int FileMenuOrder = 140;
 
-    private ICatalogSaveHostApi? saveHost;
     private readonly IHostDialogService dialogs = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
 
     private readonly ITranslationProvider text = translationProvider ?? throw new ArgumentNullException(nameof(translationProvider));
-
-    /// <inheritdoc />
-    public void InitializeCatalogSaveHost(ICatalogSaveHostApi hostApi) =>
-        saveHost = hostApi ?? throw new ArgumentNullException(nameof(hostApi));
 
     /// <inheritdoc />
     public IReadOnlyCollection<MenuContribution> GetMenuContributions() =>
@@ -63,19 +55,6 @@ public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationPr
     /// <inheritdoc />
     public IReadOnlyDictionary<string, string> GetTranslations() => Catalogs.GetTranslations();
 
-    private static CatalogEntry ProjectEntry(CatalogRecord record) =>
-        new(record.Id, record.Name, record.Path ?? "/" + record.Name, record.ParentId,
-            record.Kind switch
-            {
-                CatalogRecordKind.Folder or CatalogRecordKind.NetworkFolder => CatalogEntryKind.Folder,
-                CatalogRecordKind.File => CatalogEntryKind.File,
-                CatalogRecordKind.Media => CatalogEntryKind.Media,
-                _ => CatalogEntryKind.Other
-            }, record.Size, record.Properties.ToDictionary(
-                property => property.Key,
-                property => Convert.ToString(property.Value, CultureInfo.InvariantCulture) ?? string.Empty,
-                StringComparer.Ordinal));
-
     /// <inheritdoc />
     public async Task ExecuteMenuCommandAsync(string commandId, MenuCommandContext context,
         CancellationToken cancellationToken = default)
@@ -86,23 +65,15 @@ public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationPr
             return;
         }
 
-        if (catalog is null)
-        {
-            await NotifyAsync(context, text.Get(SplitKeys.NoOpenCatalog),
-                cancellationToken);
-            return;
-        }
-
-        if (saveHost is null)
-        {
-            await NotifyAsync(context, text.Get(SplitKeys.HostUnavailable),
-                cancellationToken);
-            return;
-        }
-
         var sourcePath = catalog.OpenedCatalogPath;
-        IReadOnlyList<CatalogEntry> entries = await catalog.ReadDocumentsAsync(cancellationToken)
-            .Select(ProjectEntry).ToArrayAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<CatalogRecord> entries = await catalog.ReadDocumentsAsync(cancellationToken)
+            .ToArrayAsync(cancellationToken).ConfigureAwait(false);
+        if (entries.Count == 0 && sourcePath is null)
+        {
+            await NotifyAsync(context, text.Get(SplitKeys.NoOpenCatalog), cancellationToken);
+            return;
+        }
+
         // A catalog can contain the host's Library root without any user entries.
         if (entries.Count == 0 || (entries.Count == 1 && SplitPlanner.IsLibraryRoot(entries[0])))
         {
@@ -111,7 +82,11 @@ public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationPr
             return;
         }
 
-        var formats = saveHost.GetRewritableFormats()
+        cancellationToken.ThrowIfCancellationRequested();
+        var exporterIds = fileFormats.ExportOnlyFormats.Select(format => format.FormatId)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var formats = fileFormats.WritableFormats
+            .Where(format => !exporterIds.Contains(format.FormatId))
             .Select(SplitFormatOption.FromDescriptor)
             .ToArray();
         if (formats.Length == 0)
@@ -121,11 +96,7 @@ public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationPr
             return;
         }
 
-        var planner = new SplitPlanner(saveHost)
-        {
-            RetryElevated = CanRequestElevation() ? SplitPlanner.FindElevatedPublication(saveHost) : null,
-            ConfirmElevation = ConfirmElevationAsync
-        };
+        var planner = new SplitPlanner(fileFormats);
         var viewModel = new SplitDialogViewModel(
             text,
             string.IsNullOrWhiteSpace(sourcePath)
@@ -136,7 +107,7 @@ public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationPr
                 ? string.Empty
                 : Path.GetDirectoryName(Path.GetFullPath(sourcePath)) ?? string.Empty,
             formats,
-            saveHost.ResolveRewritableFormatId(sourcePath),
+            fileFormats.DefaultWritingFormatId ?? string.Empty,
             (request, progress, token) => planner.SplitAsync(
                 entries, request, preview => ConfirmDataLossAsync(preview), progress, token));
 
@@ -145,24 +116,6 @@ public sealed class SplitPlugin(IHostDialogService dialogService, ITranslationPr
             560,
             400,
             _ => new SplitEditor { DataContext = viewModel });
-    }
-
-    private static bool CanRequestElevation()
-    {
-        if (!OperatingSystem.IsWindows() || Environment.ProcessPath is null)
-        {
-            return false;
-        }
-
-        using var identity = WindowsIdentity.GetCurrent();
-        return !new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
-    }
-
-    private async Task<bool> ConfirmElevationAsync()
-    {
-        var result = await dialogs.AskAsync(new QuestionRequest(text.Get(SplitKeys.ElevationTitle),
-            text.Get(SplitKeys.ElevationPrompt), QuestionButtons.YesNoCancel)).ConfigureAwait(false);
-        return result == QuestionResult.Yes;
     }
 
     private async Task<bool> ConfirmDataLossAsync(SplitDataLossPreview preview)

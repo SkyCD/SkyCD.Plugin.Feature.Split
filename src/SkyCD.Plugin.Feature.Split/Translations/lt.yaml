@@ -43,18 +43,14 @@ dialog:
       failed_incomplete: "Skaidymas nepavyko."
       published_parts: "Iki sustabdymo skaidymas paskelbė šiuos dalių failus:\n{0}"
       cleanup_incomplete: "Nepavyko pašalinti šių skaidymo failų:\n{0}"
-  elevation:
-    title: "Kartoti skaidymą su administratoriaus teisėmis?"
-    prompt: "SkyCD negalėjo rašyti į išvesties aplanką. Ar bandyti įrašyti likusias dalis su administratoriaus teisėmis?"
   loss:
     title: "Peržiūrėkite skaidymo pakeitimus"
 message:
   split:
-    host_unavailable: "Skaidymui reikia pagrindinės programos lango ir įrašymo paslaugos, kurių ši aplinka neteikia."
     no_entries: "Atvirame kataloge nėra elementų, kuriuos būtų galima išskaidyti."
     no_open_catalog: "Skaidymui reikia atidaryto katalogo. Atidarykite jį, kad galėtumėte išskaidyti."
     unsaved_catalog: "Neįrašytas katalogas"
-    no_writable_format: "Nėra katalogo formato, kurį būtų galima įrašyti ir vėl atidaryti. Patikrinkite papildinių nuostatas."
+    no_writable_format: "Nėra formato katalogui įrašyti. Patikrinkite papildinių nuostatas."
     output_conflict: "Pasirinkite kitą aplanką arba pavadinimo šabloną. Šis išvesties kelias jau užimtas: „{0}“."
     failed: "Skaidymas nepavyko. Jokie dalies failai nebuvo palikti."
     hierarchy: "Atidarius dalį atskirai, elementai, kurių pirminis aplankas yra kitoje dalyje, bus rodomi aukščiausiame lygyje. Paveiktų elementų skaičius: {0}."

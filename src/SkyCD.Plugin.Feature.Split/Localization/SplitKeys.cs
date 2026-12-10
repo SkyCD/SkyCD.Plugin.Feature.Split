@@ -38,7 +38,6 @@ public static class SplitKeys
     public const string NoOpenCatalog = "message.split.no_open_catalog";
     public const string UnsavedCatalog = "message.split.unsaved_catalog";
     public const string NoWritableFormat = "message.split.no_writable_format";
-    public const string HostUnavailable = "message.split.host_unavailable";
     public const string EntriesRequired = "message.split.entries.required";
     public const string EntriesInvalid = "message.split.entries.invalid";
     public const string SizeInvalid = "message.split.size.invalid";
@@ -48,8 +47,6 @@ public static class SplitKeys
     public const string OutputFolderRequired = "message.split.output_folder.required";
     public const string SplitFeedback = "dialog.split.feedback";
     public const string OutputFolderInvalid = "message.split.output_folder.invalid";
-    public const string ElevationTitle = "dialog.elevation.title";
-    public const string ElevationPrompt = "dialog.elevation.prompt";
     public const string OutputFolderUnavailable = "message.split.output_folder.unavailable";
     public const string FolderPickerUnavailable = "message.split.folder_picker.unavailable";
     public const string FolderPickerNotLocal = "message.split.folder_picker.not_local";

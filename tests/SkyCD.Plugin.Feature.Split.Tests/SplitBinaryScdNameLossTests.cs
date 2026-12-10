@@ -38,7 +38,7 @@ public sealed class SplitBinaryScdNameLossTests
             FileNamePattern = "part #N.scd",
             MaxEntriesPerPart = 1
         };
-        var planner = new SplitPlanner(catalog.SaveHost);
+        var planner = new SplitPlanner(catalog);
         FileFormatDataLossItem? item = null;
         var confirmations = 0;
         await Assert.ThrowsAsync<OperationCanceledException>(() =>

@@ -20,6 +20,7 @@ using SkyCD.Plugin.Runtime.Factories;
 using SkyCD.Plugin.Runtime.Managers;
 using SkyCD.Presentation.Catalog;
 using SkyCD.Presentation.ViewModels;
+using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.TestSupport;
 using Xunit;
@@ -81,8 +82,9 @@ public sealed class LegacyNetworkSplitTests
             new AssembliesListFactory(NullLogger<AssembliesListFactory>.Instance), new DiscoveredPluginFactory(),
             repositories.For<PluginDocument>());
         var host = new CatalogSaveHostApi(repositories, state, () => plugins, () => formats);
-        var entries = (CatalogEntryProjection.ProjectAll(state.Repository!.GetAll())).OrderBy(entry => entry.Id, StringComparer.Ordinal).ToArray();
-        var planner = new SplitPlanner(host);
+        var records = await ReadCatalogRecordsAsync(state);
+        var entries = records.OrderBy(entry => entry.Id, StringComparer.Ordinal).ToArray();
+        var planner = new SplitPlanner(host.FileFormats);
         var request = new SplitRequest
         {
             FormatId = formatId,
@@ -171,8 +173,9 @@ public sealed class LegacyNetworkSplitTests
             new AssembliesListFactory(NullLogger<AssembliesListFactory>.Instance), new DiscoveredPluginFactory(),
             repositories.For<PluginDocument>());
         var hostApi = new CatalogSaveHostApi(repositories, state, () => plugins, () => formats);
-        var snapshot = (CatalogEntryProjection.ProjectAll(state.Repository!.GetAll())).OrderBy(entry => entry.Id, StringComparer.Ordinal).ToArray();
-        var split = await new SplitPlanner(hostApi).SplitAsync(snapshot, new SplitRequest
+        var sourceRecords = await ReadCatalogRecordsAsync(state);
+        var records = sourceRecords.OrderBy(entry => entry.Id, StringComparer.Ordinal).ToArray();
+        var split = await new SplitPlanner(hostApi.FileFormats).SplitAsync(records, new SplitRequest
         {
             FormatId = formatId,
             SourceName = "catalog",
@@ -258,9 +261,9 @@ public sealed class LegacyNetworkSplitTests
             repositories.For<PluginDocument>());
         var formats = new FileFormatManager([new LegacyScdPlugin(), new LegacyCscdPlugin()]);
         var hostApi = new CatalogSaveHostApi(repositories, state, () => plugins, () => formats);
-        var entries = CatalogEntryProjection.ProjectAll(state.Repository!.GetAll());
+        var entries = await ReadCatalogRecordsAsync(state);
         var confirmationCount = 0;
-        var result = await new SplitPlanner(hostApi).SplitAsync(entries, new SplitRequest
+        var result = await new SplitPlanner(hostApi.FileFormats).SplitAsync(entries, new SplitRequest
         {
             FormatId = formatId,
             SourceName = "catalog",
@@ -338,4 +341,11 @@ public sealed class LegacyNetworkSplitTests
     private static Task<IReadOnlyList<CatalogDocument>> ReopenAsync(FileFormatManager formats, string path) =>
         new CatalogLoadService(formats).LoadAsync(path, (payload, _) => HostCatalogPayload.Extract(payload),
             new Progress<int>());
+
+    private static async Task<CatalogRecord[]> ReadCatalogRecordsAsync(OpenCatalogState state)
+    {
+        var catalog = new CatalogServiceHost(state, () => throw new NotSupportedException(), (_, _) => { })
+            .ForPlugin("split.tests");
+        return await catalog.ReadDocumentsAsync().ToArrayAsync();
+    }
 }

@@ -291,97 +291,60 @@ public sealed class SplitPlannerTests
         Assert.Equal(["part #1.json"], Directory.GetFiles(output).Select(Path.GetFileName));
     }
 
-    [Theory]
-    [InlineData("unavailable")]
-    [InlineData("declined")]
-    [InlineData("failed")]
-    [InlineData("cancelled")]
-    [InlineData("published")]
-    public async Task Split_RetriesDeniedStagingWithTheSelectedFormat(string outcome)
+    [Fact]
+    public async Task Split_ReportsADeniedStagingFolderWithoutPublishingAnyParts()
     {
         using var workspace = new TestWorkspace();
-        using var cancellation = new CancellationTokenSource();
         var catalog = SampleCatalog();
         var output = workspace.CreateDirectory("parts");
         var denied = new UnauthorizedAccessException();
-        var prompted = false;
-        string? retryFolder = null;
-        var planner = new SplitPlanner(catalog.SaveHost, File.Delete, createStagingFolder: _ => throw denied)
-        {
-            ConfirmElevation = () =>
-            {
-                prompted = true;
-                return Task.FromResult(outcome != "declined");
-            },
-            RetryElevated = outcome == "unavailable" ? null : (staging, destination, names, token) =>
-            {
-                retryFolder = staging;
-                Assert.Equal(output, destination);
-                Assert.Equal(["part 1.scd", "part 2.scd"], names);
-                Assert.Equal(2, Directory.GetFiles(staging).Length);
-                Assert.Empty(Directory.GetFileSystemEntries(output));
-                if (outcome == "cancelled")
-                {
-                    cancellation.Cancel();
-                    token.ThrowIfCancellationRequested();
-                }
+        var planner = new SplitPlanner(catalog, File.Delete, createStagingFolder: _ => throw denied);
 
-                if (outcome == "published")
-                {
-                    for (var index = 0; index < names.Count; index++)
-                    {
-                        var staged = Path.Combine(staging, $"{index}.tmp");
-                        Assert.NotEmpty(File.ReadAllBytes(staged));
-                        File.Copy(staged, Path.Combine(output, names[index]));
-                    }
-                }
+        var failure = await Assert.ThrowsAsync<SplitOutputFolderException>(() => planner.SplitAsync(catalog.Entries(),
+            Request(output, "part {n}.scd", TestCatalog.LegacyFormatId, maxEntries: 7), _ => Task.FromResult(true)));
 
-                return Task.FromResult((outcome == "published" ? names.Count : 0, false));
-            }
-        };
-
-        Task<SplitResult> Run() => planner.SplitAsync(catalog.Entries(),
-            Request(output, "part {n}.scd", TestCatalog.LegacyFormatId, maxEntries: 7),
-            _ => Task.FromResult(true), cancellationToken: cancellation.Token);
-
-        if (outcome == "published")
-        {
-            var result = await Run();
-            Assert.Equal(2, result.Parts.Count);
-            Assert.Equal(catalog.Documents.Select(entry => entry.Name),
-                (await ReadLegacyBackAsync(catalog, result.Parts)).SelectMany(part => part.Entries)
-                    .Select(entry => entry.Path));
-        }
-        else
-        {
-            if (outcome == "cancelled")
-            {
-                await Assert.ThrowsAnyAsync<OperationCanceledException>(Run);
-            }
-            else
-            {
-                await Assert.ThrowsAsync<SplitOutputFolderException>(Run);
-            }
-
-            Assert.Empty(Directory.GetFileSystemEntries(output));
-        }
-
-        Assert.Equal(outcome != "unavailable", prompted);
-        Assert.Equal(outcome is "cancelled" or "failed" or "published", retryFolder is not null);
-        Assert.False(Directory.Exists(retryFolder));
+        Assert.Same(denied, failure.InnerException);
+        Assert.Empty(Directory.GetFileSystemEntries(output));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Split_RetriesOnlyUnpublishedPartsAfterPublicationIsDenied(bool publishRemaining)
+    [Fact]
+    public async Task Split_PassesOriginalPartRecordsToEveryFileFormatOperation()
+    {
+        using var workspace = new TestWorkspace();
+        var catalog = new TestCatalog([
+            new CatalogDocument { Id = "library", Name = "Library", Type = CatalogDocumentType.Folder },
+            new CatalogDocument { Id = "one", Name = "One.txt", ParentId = "library", Size = 24 },
+            new CatalogDocument { Id = "two", Name = "Two.txt", ParentId = "library", Size = 36 }
+        ]);
+        catalog.ScopeItems = LossyScopeItems();
+        var records = catalog.Entries();
+        var observed = new List<IReadOnlyList<CatalogRecord>>();
+        catalog.ObservePartRecords = observed.Add;
+        var planner = new SplitPlanner(catalog);
+
+        var result = await planner.SplitAsync(records,
+            Request(workspace.Root, "part {n}.scd", TestCatalog.LegacyFormatId, maxEntries: 3, maxBytes: long.MaxValue),
+            _ => Task.FromResult(true));
+
+        Assert.Equal(2, Assert.Single(result.Parts).EntryCount);
+        Assert.Equal(3, observed.Count);
+        Assert.All(observed, part =>
+        {
+            Assert.Equal(2, part.Count);
+            Assert.Same(records[1], part[0]);
+            Assert.Same(records[2], part[1]);
+        });
+    }
+
+    [Fact]
+    public async Task Split_ReportsThePublishedPrefixWhenPublicationIsDenied()
     {
         using var workspace = new TestWorkspace();
         var catalog = SampleCatalog();
         var output = workspace.CreateDirectory("parts");
         var firstPart = Path.Combine(output, "part 1.scd");
         var secondPart = Path.Combine(output, "part 2.scd");
-        var planner = new SplitPlanner(catalog.SaveHost, File.Delete, (source, target) =>
+        var planner = new SplitPlanner(catalog, File.Delete, (source, target) =>
         {
             if (target == secondPart)
             {
@@ -389,40 +352,15 @@ public sealed class SplitPlannerTests
             }
 
             File.Move(source, target);
-        })
-        {
-            ConfirmElevation = () => Task.FromResult(true),
-            RetryElevated = (staging, destination, names, _) =>
-            {
-                Assert.Equal(["part 2.scd"], names);
-                Assert.NotEmpty(File.ReadAllBytes(firstPart));
-                Assert.Equal(["0.tmp"], Directory.GetFiles(staging).Select(Path.GetFileName));
-                if (publishRemaining)
-                {
-                    File.Copy(Path.Combine(staging, "0.tmp"), Path.Combine(destination, names[0]));
-                }
+        });
 
-                return Task.FromResult((publishRemaining ? 1 : 0, false));
-            }
-        };
+        var failure = await Assert.ThrowsAsync<SplitCleanupException>(() => planner.SplitAsync(catalog.Entries(),
+            Request(output, "part {n}.scd", TestCatalog.LegacyFormatId, maxEntries: 7), _ => Task.FromResult(true)));
 
-        Task<SplitResult> Run() => planner.SplitAsync(catalog.Entries(),
-            Request(output, "part {n}.scd", TestCatalog.LegacyFormatId, maxEntries: 7),
-            _ => Task.FromResult(true));
-
-        if (publishRemaining)
-        {
-            Assert.Equal(2, (await Run()).Parts.Count);
-            Assert.True(File.Exists(secondPart));
-        }
-        else
-        {
-            var failure = await Assert.ThrowsAsync<SplitCleanupException>(Run);
-            Assert.Equal([firstPart], failure.PublishedPaths);
-            Assert.Empty(failure.Failures);
-            Assert.False(File.Exists(secondPart));
-        }
-
+        Assert.IsType<SplitOutputFolderException>(failure.InnerException);
+        Assert.Equal([firstPart], failure.PublishedPaths);
+        Assert.Empty(failure.Failures);
+        Assert.False(File.Exists(secondPart));
         Assert.NotEmpty(File.ReadAllBytes(firstPart));
         Assert.Empty(Directory.GetDirectories(output));
     }
@@ -442,6 +380,29 @@ public sealed class SplitPlannerTests
         Assert.Empty(Directory.GetFileSystemEntries(output));
     }
 
+    [Fact]
+    public async Task Split_ReportsPublishedPrefixWhenCancellationStopsPublication()
+    {
+        using var workspace = new TestWorkspace();
+        using var cancellation = new CancellationTokenSource();
+        var catalog = SampleCatalog();
+        var output = workspace.CreateDirectory("parts");
+        var planner = new SplitPlanner(catalog, File.Delete, (source, target) =>
+        {
+            File.Move(source, target);
+            cancellation.Cancel();
+        });
+
+        var failure = await Assert.ThrowsAsync<SplitCleanupException>(() => planner.SplitAsync(catalog.Entries(),
+            Request(output, "part {n}.scd", TestCatalog.LegacyFormatId, maxEntries: 7),
+            _ => Task.FromResult(true), cancellationToken: cancellation.Token));
+
+        Assert.IsAssignableFrom<OperationCanceledException>(failure.InnerException);
+        Assert.Equal([Path.Combine(output, "part 1.scd")], failure.PublishedPaths);
+        Assert.Equal(failure.PublishedPaths, Directory.GetFiles(output));
+        Assert.Empty(failure.Failures);
+    }
+
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, false)]
@@ -456,7 +417,7 @@ public sealed class SplitPlannerTests
         var renamedPart = Path.Combine(output, "renamed.scd");
         const string sentinel = "new external file";
         var moveFailure = new IOException("The second part could not be moved.");
-        var planner = new SplitPlanner(catalog.SaveHost, File.Delete, (source, target) =>
+        var planner = new SplitPlanner(catalog, File.Delete, (source, target) =>
         {
             if (target == firstPart)
             {
@@ -723,54 +684,124 @@ public sealed class SplitPlannerTests
     [Fact]
     public async Task Plan_RespectsBothLimitsAtEntryBoundaries()
     {
-        var catalog = new TestCatalog(UniformEntries(100));
-        var planner = new SplitPlanner(catalog.SaveHost);
-        Task<long> Measure(string name, IReadOnlyList<CatalogEntry> slice, CancellationToken token) =>
-            Task.FromResult(slice.Sum(static entry => entry.Size));
+        var trialPaths = new List<string>();
+        var attempts = new List<(string Name, int Count)>();
+        var catalog = new TestCatalog(UniformEntries(100))
+        {
+            WritePart = (name, records, path, token) =>
+            {
+                attempts.Add((name, records.Count));
+                trialPaths.Add(path);
+                return WriteTrial(name, records, path, token);
+            }
+        };
 
-        var plans = await planner.PlanAsync(catalog.Entries(),
-            BoundRequest("output", "part #N.json", maxEntries: 5, maxBytes: 450),
-            Measure, CancellationToken.None);
+        var plans = await new SplitPlanner(catalog).PlanAsync(catalog.Entries(),
+            BoundRequest("output", "part {n} of {total}.json", maxEntries: 5, maxBytes: 450));
 
-        Assert.Equal([(0, 2), (2, 3), (5, 2), (7, 3), (10, 3)],
+        Assert.Equal([(0, 4), (4, 4), (8, 4), (12, 1)],
             plans.Select(plan => (plan.FirstEntry, plan.EntryCount)));
+        Assert.Equal([("part 1 of 3.json", 5), ("part 1 of 3.json", 4)], attempts.Take(2));
         Assert.Equal(
-            ["part #1.json", "part #2.json", "part #3.json", "part #4.json", "part #5.json"],
+            ["part 1 of 4.json", "part 2 of 4.json", "part 3 of 4.json", "part 4 of 4.json"],
             plans.Select(plan => plan.FileName));
-        Assert.Equal([200L, 300L, 200L, 300L, 300L], plans.Select(plan => plan.Bytes));
+        Assert.All(plans, plan => Assert.Contains((plan.FileName, plan.EntryCount), attempts));
+        Assert.Equal([400L, 400L, 400L, 100L], plans.Select(plan => plan.Bytes));
+        Assert.All(trialPaths, path => Assert.False(Directory.Exists(Path.GetDirectoryName(path))));
     }
 
     [Fact]
     public async Task Plan_KeepsASingleOversizedEntryAlone()
     {
-        var catalog = new TestCatalog(SkewedEntries());
-        var planner = new SplitPlanner(catalog.SaveHost);
-        Task<long> Measure(string name, IReadOnlyList<CatalogEntry> slice, CancellationToken token) =>
-            Task.FromResult(slice.Sum(static entry => entry.Size));
+        var catalog = new TestCatalog(SkewedEntries()) { WritePart = WriteTrial };
+        var plans = await new SplitPlanner(catalog).PlanAsync(catalog.Entries(),
+            BoundRequest("output", "part #N.json", maxEntries: 13, maxBytes: 450));
 
-        var plans = await planner.PlanAsync(catalog.Entries(),
-            BoundRequest("output", "part #N.json", maxEntries: 13, maxBytes: 450),
-            Measure, CancellationToken.None);
-
-        Assert.Equal(13, plans.Sum(plan => plan.EntryCount));
         Assert.Equal(Enumerable.Range(0, 13),
-            plans.SelectMany(plan => Enumerable.Range(plan.FirstEntry, plan.EntryCount)).OrderBy(index => index));
+            plans.SelectMany(plan => Enumerable.Range(plan.FirstEntry, plan.EntryCount)));
         Assert.All(plans, plan => Assert.True(plan.Bytes <= 450 || plan.EntryCount == 1));
-        Assert.Contains(plans, plan => plan.EntryCount == 1 && plan.Bytes == 0);
+        Assert.Contains(plans, plan => plan.EntryCount == 1 && plan.Bytes > 450);
+    }
+
+    [Fact]
+    public async Task Plan_CleansUpATrialFileWhenCancelled()
+    {
+        using var cancellation = new CancellationTokenSource();
+        string? trialPath = null;
+        var catalog = new TestCatalog(UniformEntries(100))
+        {
+            WritePart = async (name, records, path, token) =>
+            {
+                trialPath = path;
+                await WriteTrial(name, records, path, token);
+                cancellation.Cancel();
+                return 0;
+            }
+        };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            new SplitPlanner(catalog).PlanAsync(catalog.Entries(),
+                BoundRequest("output", "part #N.json", maxEntries: 5, maxBytes: 450), cancellation.Token));
+
+        Assert.NotNull(trialPath);
+        Assert.False(File.Exists(trialPath));
+        Assert.False(Directory.Exists(Path.GetDirectoryName(trialPath)));
+    }
+
+    [Fact]
+    public async Task Split_RejectsAnOversizedFinalWriteEvenIfTheTrialFit()
+    {
+        using var workspace = new TestWorkspace();
+        var catalog = new TestCatalog(UniformEntries(100))
+        {
+            WritePart = (name, records, path, token) => Path.GetFileName(path) == "trial"
+                ? WriteTrial(name, records, path, token)
+                : WriteLargerPart(path, token)
+        };
+
+        await Assert.ThrowsAsync<SplitPartSizeException>(() => new SplitPlanner(catalog).SplitAsync(catalog.Entries(),
+            BoundRequest(workspace.Root, "part #N.json", maxEntries: 4, maxBytes: 450),
+            _ => Task.FromResult(true)));
+        Assert.Empty(Directory.GetFileSystemEntries(workspace.Root));
+        Assert.Equal(1, catalog.WriterSelections);
+
+        static async Task<long> WriteLargerPart(string path, CancellationToken token)
+        {
+            await File.WriteAllBytesAsync(path, new byte[451], token);
+            return 0;
+        }
+    }
+
+    private static async Task<long> WriteTrial(string name, IReadOnlyList<CatalogRecord> records, string path,
+        CancellationToken token)
+    {
+        await File.WriteAllBytesAsync(path, new byte[records.Sum(entry => entry.Size)], token);
+        return 0;
+    }
+
+    [Fact]
+    public async Task Plan_WithoutASizeCapDoesNotSelectAWriter()
+    {
+        var catalog = SampleCatalog();
+        var plans = await new SplitPlanner(catalog).PlanAsync(catalog.Entries(),
+            BoundRequest("output", "part #N.json", maxEntries: 5, maxBytes: 0));
+
+        Assert.Equal([5, 5, 3], plans.Select(plan => plan.EntryCount));
+        Assert.Equal(0, catalog.WriterSelections);
     }
 
     [Fact]
     public async Task Plan_RejectsAMissingEntryLimit()
     {
         var catalog = SampleCatalog();
-        var planner = new SplitPlanner(catalog.SaveHost);
+        var planner = new SplitPlanner(catalog);
 
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => planner.PlanAsync(catalog.Entries(),
             BoundRequest("output", "part #N.json", maxEntries: 0, maxBytes: 0),
-            null, CancellationToken.None));
+            CancellationToken.None));
     }
 
-    private static SplitPlanner Planner(TestCatalog catalog) => new(catalog.SaveHost);
+    private static SplitPlanner Planner(TestCatalog catalog) => new(catalog);
 
     private static SplitRequest Request(string output, string pattern, string formatId, int maxEntries,
         long maxBytes = 0) => new()
