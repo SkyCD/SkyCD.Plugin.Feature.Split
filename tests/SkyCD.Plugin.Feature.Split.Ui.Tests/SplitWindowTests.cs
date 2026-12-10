@@ -30,6 +30,7 @@ using SkyCD.Plugin.Feature.Split.Parsing;
 using SkyCD.Plugin.Feature.Split.ViewModels;
 using SkyCD.Plugin.Feature.Split.Views;
 using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.SDK.Capabilities.Ui;
 using SkyCD.TestSupport;
@@ -85,7 +86,7 @@ public sealed class SplitWindowTests
         var window = new Window { Width = 480, Height = 340, Content = editor };
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -131,7 +132,7 @@ public sealed class SplitWindowTests
         const string format = "Example format";
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -188,7 +189,7 @@ public sealed class SplitWindowTests
         const string localizationNamespace = "plugins.feature.split";
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -239,7 +240,7 @@ public sealed class SplitWindowTests
         const string localizationNamespace = "plugins.feature.split";
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         var owner = new Window();
         owner.Show();
         try
@@ -320,7 +321,7 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         owner.Show();
         try
         {
@@ -444,14 +445,14 @@ public sealed class SplitWindowTests
         using var workspace = new TestWorkspace();
         var output = workspace.CreateDirectory("parts");
         var blockedFolder = Path.Combine(workspace.CreateFile("block", "keep"), "parts");
-        var planner = new SplitPlanner(new StagingSaveHost());
-        CatalogEntry[] entries =
+        var planner = new SplitPlanner(new StagingFileFormats());
+        CatalogRecord[] entries =
         [
-            new("entry", "readme.txt", "/readme.txt", null, CatalogEntryKind.File, 1, new Dictionary<string, string>())
+            new("entry", "readme.txt", CatalogRecordKind.File) { Path = "/readme.txt", Size = 1 }
         ];
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -517,24 +518,44 @@ public sealed class SplitWindowTests
         }
     }
 
-    private sealed class StagingSaveHost : ICatalogSaveHostApi
+    private class StagingFileFormats : IFileFormatService
     {
-        public IReadOnlyList<FileFormatDescriptor> GetRewritableFormats() => [];
+        public IReadOnlyList<FileFormatDescriptor> WritableFormats => [];
 
-        public string ResolveRewritableFormatId(string? path) => "json";
+        public IReadOnlyList<FileFormatDescriptor> ReadableFormats => [];
 
-        public IReadOnlyList<FileFormatDataLossItem> CollectCatalogScopeItems() => [];
+        public IReadOnlyList<FileFormatDescriptor> ExportOnlyFormats => [];
 
-        public IReadOnlyList<FileFormatDataLossItem> AssessDataLoss(string formatId, string fileName,
-            IReadOnlyList<CatalogEntry> entries, IReadOnlyList<FileFormatDataLossItem> catalogScopeItems) => [];
+        public string? DefaultWritingFormatId => "json";
 
-        public Task WriteAsync(string formatId, string fileName, Stream target,
-            IReadOnlyList<CatalogEntry> entries, IReadOnlyList<FileFormatDataLossItem> catalogScopeItems,
-            CancellationToken cancellationToken = default) => target.WriteAsync(new byte[] { 1 }, cancellationToken).AsTask();
+        public string? DefaultExportFormatId => null;
 
-        public Task WriteFileAsync(string formatId, string path, IReadOnlyList<CatalogEntry> entries,
-            IReadOnlyList<FileFormatDataLossItem> catalogScopeItems, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+        public IFileReader GetReader(string fileName) => throw new NotSupportedException();
+
+        public IFileWriter GetWriter(string formatId) => new Writer(this, formatId);
+
+        private sealed class Writer(StagingFileFormats formats, string formatId) : IFileWriter
+        {
+            public FileFormatDescriptor SupportedFormat { get; } =
+                new(formatId, "JSON", [".json"], ["application/json"], false, true);
+
+            public Task<long> WriteAsync(string fileName, IAsyncEnumerable<CatalogRecord> records,
+                string destinationPath, CancellationToken cancellationToken = default) =>
+                formats.WriteCatalogPartAsync(formatId, fileName, records, destinationPath, cancellationToken);
+
+            public Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(
+                IReadOnlyList<(string FileName, IAsyncEnumerable<CatalogRecord> Records)> parts,
+                CancellationToken cancellationToken = default) =>
+                Task.FromResult<IReadOnlyList<FileFormatDataLossItem>>([]);
+        }
+
+        protected virtual async Task<long> WriteCatalogPartAsync(string formatId, string fileName,
+            IAsyncEnumerable<CatalogRecord> records, string destinationPath, CancellationToken cancellationToken = default)
+        {
+            await using var target = new FileStream(destinationPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            await target.WriteAsync(new byte[] { 1 }, cancellationToken);
+            return target.Length;
+        }
     }
 
     [AvaloniaTheory]
@@ -551,7 +572,7 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         owner.Show();
         try
         {
@@ -646,7 +667,7 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         owner.Show();
         try
         {
@@ -781,7 +802,7 @@ public sealed class SplitWindowTests
         var window = new Window { Width = 480, Height = 340, Content = editor };
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo("lt"));
@@ -864,7 +885,7 @@ public sealed class SplitWindowTests
         var writerFailure = new InvalidOperationException("The writer could not finish this part.");
         var deletionFailure = new IOException("The file is locked.");
         var planner = new SplitPlanner(
-            new CleanupTestSaveHost(writerStarted, releaseWriter.Task, writerFailure), path =>
+            new CleanupTestExportSnapshot(writerStarted, releaseWriter.Task, writerFailure), path =>
             {
                 if (Path.GetFileName(path) == "2.tmp")
                 {
@@ -873,9 +894,12 @@ public sealed class SplitWindowTests
 
                 File.Delete(path);
             });
-        var entries = Enumerable.Range(1, 3).Select(index => new CatalogEntry(
-            index.ToString(CultureInfo.InvariantCulture), $"file{index}", $"/file{index}", null,
-            CatalogEntryKind.File, 1, new Dictionary<string, string>())).ToArray();
+        var entries = Enumerable.Range(1, 3).Select(index => new CatalogRecord(
+            index.ToString(CultureInfo.InvariantCulture), $"file{index}", CatalogRecordKind.File)
+        {
+            Path = $"/file{index}",
+            Size = 1
+        }).ToArray();
         SplitCleanupException? observed = null;
         var viewModel = new SplitDialogViewModel(SplitTranslations.Provider, "catalog", entries.Length, output,
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
@@ -898,7 +922,7 @@ public sealed class SplitWindowTests
         var window = new Window { Width = 480, Height = 340, Content = editor };
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -974,7 +998,7 @@ public sealed class SplitWindowTests
         var firstPart = Path.Combine(output, "part #1.json");
         var secondPart = Path.Combine(output, "part #2.json");
         var targetFailure = new PathTooLongException("The destination exceeds the volume limit.");
-        var planner = new SplitPlanner(new StagingSaveHost(), File.Delete, (source, target) =>
+        var planner = new SplitPlanner(new StagingFileFormats(), File.Delete, (source, target) =>
         {
             if (target == secondPart)
             {
@@ -985,9 +1009,12 @@ public sealed class SplitWindowTests
 
             File.Move(source, target);
         });
-        var entries = Enumerable.Range(1, 2).Select(index => new CatalogEntry(
-            index.ToString(CultureInfo.InvariantCulture), $"file{index}", $"/file{index}", null,
-            CatalogEntryKind.File, 1, new Dictionary<string, string>())).ToArray();
+        var entries = Enumerable.Range(1, 2).Select(index => new CatalogRecord(
+            index.ToString(CultureInfo.InvariantCulture), $"file{index}", CatalogRecordKind.File)
+        {
+            Path = $"/file{index}",
+            Size = 1
+        }).ToArray();
         SplitCleanupException? observed = null;
         var viewModel = new SplitDialogViewModel(SplitTranslations.Provider, "catalog", entries.Length, output,
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
@@ -1011,7 +1038,7 @@ public sealed class SplitWindowTests
         var window = new Window { Width = 480, Height = 340, Content = editor, RequestedThemeVariant = theme };
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -1164,25 +1191,15 @@ public sealed class SplitWindowTests
         return 0.2126 * Linearize(color.R) + 0.7152 * Linearize(color.G) + 0.0722 * Linearize(color.B);
     }
 
-    private sealed class CleanupTestSaveHost(TaskCompletionSource started, Task release, Exception writerFailure)
-        : ICatalogSaveHostApi
+    private sealed class CleanupTestExportSnapshot(TaskCompletionSource started, Task release, Exception writerFailure)
+        : StagingFileFormats
     {
         private int parts;
 
-        public IReadOnlyList<FileFormatDescriptor> GetRewritableFormats() => [];
-
-        public string ResolveRewritableFormatId(string? path) => "json";
-
-        public IReadOnlyList<FileFormatDataLossItem> CollectCatalogScopeItems() => [];
-
-        public IReadOnlyList<FileFormatDataLossItem> AssessDataLoss(string formatId, string fileName,
-            IReadOnlyList<CatalogEntry> entries, IReadOnlyList<FileFormatDataLossItem> catalogScopeItems) => [];
-
-        public async Task WriteAsync(string formatId, string fileName, Stream target,
-            IReadOnlyList<CatalogEntry> entries, IReadOnlyList<FileFormatDataLossItem> catalogScopeItems,
-            CancellationToken cancellationToken = default)
+        protected override async Task<long> WriteCatalogPartAsync(string formatId, string fileName,
+            IAsyncEnumerable<CatalogRecord> records, string destinationPath, CancellationToken cancellationToken = default)
         {
-            await target.WriteAsync(new byte[] { 1 }, cancellationToken);
+            var length = await base.WriteCatalogPartAsync(formatId, fileName, records, destinationPath, cancellationToken);
             if (++parts == 3)
             {
                 started.SetResult();
@@ -1190,11 +1207,9 @@ public sealed class SplitWindowTests
                 cancellationToken.ThrowIfCancellationRequested();
                 throw writerFailure;
             }
-        }
 
-        public Task WriteFileAsync(string formatId, string path, IReadOnlyList<CatalogEntry> entries,
-            IReadOnlyList<FileFormatDataLossItem> catalogScopeItems, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+            return length;
+        }
     }
 
     [AvaloniaTheory]
@@ -1208,10 +1223,10 @@ public sealed class SplitWindowTests
         var output = workspace.CreateDirectory("parts");
         var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseWriter = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var planner = new SplitPlanner(new GatedSplitSaveHost(started, releaseWriter.Task));
-        CatalogEntry[] entries =
+        var planner = new SplitPlanner(new GatedFileFormats(started, releaseWriter.Task));
+        CatalogRecord[] entries =
         [
-            new("entry", "readme.txt", "/readme.txt", null, CatalogEntryKind.File, 1, new Dictionary<string, string>())
+            new("entry", "readme.txt", CatalogRecordKind.File) { Path = "/readme.txt", Size = 1 }
         ];
         IProgress<SplitProgress>? runProgress = null;
         var viewModel = new SplitDialogViewModel(SplitTranslations.Provider, "catalog", entries.Length, output,
@@ -1225,7 +1240,7 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         owner.Show();
         try
         {
@@ -1338,31 +1353,18 @@ public sealed class SplitWindowTests
         }
     }
 
-    private sealed class GatedSplitSaveHost(TaskCompletionSource<CancellationToken> started, Task release)
-        : ICatalogSaveHostApi
+    private sealed class GatedFileFormats(TaskCompletionSource<CancellationToken> started, Task release)
+        : StagingFileFormats
     {
-        public IReadOnlyList<FileFormatDescriptor> GetRewritableFormats() => [];
-
-        public string ResolveRewritableFormatId(string? path) => "json";
-
-        public IReadOnlyList<FileFormatDataLossItem> CollectCatalogScopeItems() => [];
-
-        public IReadOnlyList<FileFormatDataLossItem> AssessDataLoss(string formatId, string fileName,
-            IReadOnlyList<CatalogEntry> entries, IReadOnlyList<FileFormatDataLossItem> catalogScopeItems) => [];
-
-        public async Task WriteAsync(string formatId, string fileName, Stream target,
-            IReadOnlyList<CatalogEntry> entries, IReadOnlyList<FileFormatDataLossItem> catalogScopeItems,
-            CancellationToken cancellationToken = default)
+        protected override async Task<long> WriteCatalogPartAsync(string formatId, string fileName,
+            IAsyncEnumerable<CatalogRecord> records, string destinationPath, CancellationToken cancellationToken = default)
         {
-            await target.WriteAsync(new byte[] { 1 }, cancellationToken);
+            var length = await base.WriteCatalogPartAsync(formatId, fileName, records, destinationPath, cancellationToken);
             started.TrySetResult(cancellationToken);
             await release;
             cancellationToken.ThrowIfCancellationRequested();
+            return length;
         }
-
-        public Task WriteFileAsync(string formatId, string path, IReadOnlyList<CatalogEntry> entries,
-            IReadOnlyList<FileFormatDataLossItem> catalogScopeItems, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
     }
 
     [AvaloniaFact]
@@ -1436,7 +1438,7 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider));
+        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         owner.Show();
         try
         {

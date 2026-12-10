@@ -43,18 +43,14 @@ dialog:
       failed_incomplete: "Split failed."
       published_parts: "Split published these part files before stopping:\n{0}"
       cleanup_incomplete: "Split could not remove these files:\n{0}"
-  elevation:
-    title: "Retry Split with administrator permission?"
-    prompt: "SkyCD could not write to the output folder. Retry publishing the remaining parts with administrator permission?"
   loss:
     title: "Review Split changes"
 message:
   split:
-    host_unavailable: "Split needs a host window and the host save service, which this host does not provide."
     no_entries: "The open catalog has no entries to split."
     no_open_catalog: "Split needs an open catalog. Open one to split it."
     unsaved_catalog: "Unsaved catalog"
-    no_writable_format: "No catalog format that can be written and reopened is available. Check plugin settings."
+    no_writable_format: "No catalog save format is available. Check plugin settings."
     output_conflict: "Choose another folder or naming pattern. This output path already exists: '{0}'."
     failed: "Split failed. No part files were kept."
     hierarchy: "Entries with a parent folder in another part will appear at the top level when their part is opened independently. Affected entries: {0}."

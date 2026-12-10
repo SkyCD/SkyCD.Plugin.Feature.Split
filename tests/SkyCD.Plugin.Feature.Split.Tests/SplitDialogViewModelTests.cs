@@ -68,7 +68,7 @@ public class SplitDialogViewModelTests
         var sibling = workspace.CreateDirectory("Parts");
         var selected = workspace.CreateDirectory("Parts ");
         var catalog = new TestCatalog([new CatalogDocument { Id = "entry", Name = "readme.txt" }]);
-        var planner = new SplitPlanner(catalog.SaveHost);
+        var planner = new SplitPlanner(catalog);
         var viewModel = new SplitDialogViewModel(
             SplitTranslations.Provider, "catalog", 1, usePicker ? sibling : selected,
             [Json], Json.FormatId, (request, progress, token) =>
@@ -550,7 +550,7 @@ public class SplitDialogViewModelTests
         viewModel.NextCommand.Execute(null);
         await viewModel.SplitCommand.ExecuteAsync(null);
 
-        Assert.Contains("written and reopened", viewModel.ErrorText);
+        Assert.Contains("No catalog save format", viewModel.ErrorText);
         Assert.Equal(0, calls);
     }
 

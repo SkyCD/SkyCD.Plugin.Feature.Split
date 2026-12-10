@@ -44,7 +44,7 @@ public sealed class SplitSizeAndRollbackTests
             NativeAscdReaderFixture.CreateReader(), new LegacyCscdPlugin(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
         ]);
         var catalog = new TestCatalog(documents, manager);
-        var result = await new SplitPlanner(catalog.SaveHost).SplitAsync(catalog.Entries(), new SplitRequest
+        var result = await new SplitPlanner(catalog).SplitAsync(catalog.Entries(), new SplitRequest
         {
             FormatId = formatId,
             SourceName = "catalog",
@@ -84,7 +84,7 @@ public sealed class SplitSizeAndRollbackTests
         var before = documents.Select(document => (document.Id, document.Name, document.Size)).ToArray();
 
         var error = await Record.ExceptionAsync(() =>
-            new SplitPlanner(catalog.SaveHost).SplitAsync(catalog.Entries(), new SplitRequest
+            new SplitPlanner(catalog).SplitAsync(catalog.Entries(), new SplitRequest
             {
                 FormatId = writer.SupportedFormat.FormatId,
                 SourceName = "catalog",

@@ -1,6 +1,6 @@
 # SkyCD Split Catalog
 
-Adds **File → Split...** to SkyCD 3.0. The command cuts the entries of the open catalog into numbered part catalogs at entry boundaries, using any loaded format that can write and read back the parts.
+Adds **File → Split...** to SkyCD 3.0. The command cuts the entries of the open catalog into numbered part catalogs at entry boundaries, using a loaded catalog save format.
 
 Install **Split Catalog** from **Options → Plugins → Browse** and restart SkyCD.
 

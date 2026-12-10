@@ -1,6 +1,6 @@
 <Project>
     <PropertyGroup>
-        <SkyCdSdkVersion>3.0.0-alpha.44</SkyCdSdkVersion>
+        <SkyCdSdkVersion>3.0.0-alpha.56</SkyCdSdkVersion>
         <SkyCDHostRoot Condition="'$(SkyCDHostRoot)' == ''">$(MSBuildThisFileDirectory).host/SkyCD</SkyCDHostRoot>
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     </PropertyGroup>
@@ -10,5 +10,6 @@
     </PropertyGroup>
     <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
         <Compile Include="$(MSBuildThisFileDirectory)tests/SplitTranslations.cs" />
+        <Compile Include="$(MSBuildThisFileDirectory)tests/ClosedSplitCatalogService.cs" />
     </ItemGroup>
 </Project>

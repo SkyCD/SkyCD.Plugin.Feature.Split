@@ -8,43 +8,23 @@ using SkyCD.Plugin.Feature.Split.Exceptions;
 using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.Feature.Split.Parsing;
 
 /// <summary>
-/// Cuts the entries of the open catalog into part catalogs at entry boundaries and writes each part through
-/// the host save surface, so every part reopens as a valid catalog in the chosen format. A cancelled or failed
-/// run cleans up staged files and reports any parts already published.
+/// Cuts the entries of the open catalog into parts at entry boundaries and writes each part in
+/// the chosen format through the host. A cancelled or failed run cleans up staged files and
+/// reports any parts already published.
 /// </summary>
-public sealed class SplitPlanner(ICatalogSaveHostApi saveHost)
+public sealed class SplitPlanner(IFileFormatService fileFormats)
 {
-    private const string ElevatedPublicationContract = "SkyCD.Plugin.Host.Catalog.IElevatedSplitPublication";
-
-    internal delegate Task<(int PublishedCount, bool CleanupFailed)> PublishElevated(string stagingFolder,
-        string destinationFolder, IReadOnlyList<string> fileNames, CancellationToken cancellationToken);
-
-    internal static PublishElevated? FindElevatedPublication(ICatalogSaveHostApi host) =>
-        host.GetType().GetInterface(ElevatedPublicationContract)?.GetMethod("PublishSplitElevatedAsync")
-            ?.CreateDelegate<PublishElevated>(host);
-
-    private const string PlannedPartLossContract = "SkyCD.Plugin.Host.Catalog.IPlannedCatalogPartLossAssessment";
-
-    private delegate IReadOnlyList<FileFormatDataLossItem> AssessPlannedPartLosses(string formatId,
-        IReadOnlyList<IReadOnlyList<CatalogEntry>> parts, CancellationToken cancellationToken);
-
-    private delegate (bool HasExactSizes, IReadOnlyList<FileFormatDataLossItem> Losses)? AssessExactParts(string formatId,
-        IReadOnlyList<IReadOnlyList<CatalogEntry>> parts, IReadOnlyList<FileFormatDataLossItem> catalogScopeItems,
-        CancellationToken cancellationToken);
-
     private readonly Action<string> deleteFile = File.Delete;
     private readonly Action<string, string> moveFile = File.Move;
     private readonly Action<string> createStagingFolder = CreateStagingFolder;
 
-    internal PublishElevated? RetryElevated { get; init; }
-    internal Func<Task<bool>>? ConfirmElevation { get; init; }
-
-    internal SplitPlanner(ICatalogSaveHostApi saveHost, Action<string> deleteFile,
-        Action<string, string>? moveFile = null, Action<string>? createStagingFolder = null) : this(saveHost)
+    internal SplitPlanner(IFileFormatService fileFormats, Action<string> deleteFile,
+        Action<string, string>? moveFile = null, Action<string>? createStagingFolder = null) : this(fileFormats)
     {
         this.deleteFile = deleteFile;
         this.moveFile = moveFile ?? File.Move;
@@ -52,15 +32,20 @@ public sealed class SplitPlanner(ICatalogSaveHostApi saveHost)
     }
 
     /// <summary>
-    /// Assigns entries and part file names to parts, honouring both limits at entry boundaries. Parts wider
-    /// than the size cap are subdivided until they fit or hold a single entry, so a single large entry alone
-    /// may still exceed the cap. The measurer serializes one candidate part and reports its size.
+    /// Assigns entries and filenames in order. When there is a size cap, candidate parts are written to
+    /// temporary files and shortened until they fit or contain only one entry.
     /// </summary>
-    public async Task<IReadOnlyList<SplitPartPlan>> PlanAsync(
-        IReadOnlyList<CatalogEntry> entries,
+    public Task<IReadOnlyList<SplitPartPlan>> PlanAsync(
+        IReadOnlyList<CatalogRecord> entries,
         SplitRequest request,
-        Func<string, IReadOnlyList<CatalogEntry>, CancellationToken, Task<long>>? measureBytesAsync = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        PlanAsync(entries, request, () => fileFormats.GetWriter(request.FormatId), cancellationToken);
+
+    private static async Task<IReadOnlyList<SplitPartPlan>> PlanAsync(
+        IReadOnlyList<CatalogRecord> entries,
+        SplitRequest request,
+        Func<IFileWriter> getWriter,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(request);
@@ -70,27 +55,74 @@ public sealed class SplitPlanner(ICatalogSaveHostApi saveHost)
                 "Split planning needs a positive maximum entry count.");
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         var pattern = SplitPattern.Normalize(request.FileNamePattern);
-        var measure = measureBytesAsync ?? ((name, slice, token) =>
-            MeasureAsync(request.FormatId, name, slice, [], token));
-        var chunks = ChunkByCount(entries.Count, request.MaxEntriesPerPart)
-            .Select(chunk => (chunk.FirstEntry, chunk.EntryCount, Bytes: 0L)).ToList();
-        if (request.MaxPartSizeBytes > 0)
+        var expectedCount = entries.Count == 0 ? 0 : (entries.Count - 1) / request.MaxEntriesPerPart + 1;
+        if (request.MaxPartSizeBytes <= 0 || entries.Count == 0)
         {
-            chunks = await EnforceSizeCapAsync(entries, chunks, pattern, request, measure, cancellationToken)
-                .ConfigureAwait(false);
+            return Enumerable.Range(0, expectedCount).Select(index =>
+            {
+                var first = index * request.MaxEntriesPerPart;
+                return new SplitPartPlan(index + 1,
+                    SplitPattern.Build(pattern, index + 1, expectedCount, request.SourceName),
+                    first, Math.Min(request.MaxEntriesPerPart, entries.Count - first), 0);
+            }).ToArray();
         }
 
-        var plans = new List<SplitPartPlan>(chunks.Count);
-        for (var index = 0; index < chunks.Count; index++)
+        var writer = getWriter();
+        var staging = Directory.CreateTempSubdirectory("skycd-split-");
+        try
         {
-            var (first, count, bytes) = chunks[index];
-            plans.Add(new SplitPartPlan(index + 1,
-                SplitPattern.Build(pattern, index + 1, chunks.Count, request.SourceName),
-                first, count, bytes));
-        }
+            var trialPath = Path.Combine(staging.FullName, "trial");
+            var usesTotal = pattern.Contains("{total}", StringComparison.OrdinalIgnoreCase);
+            IReadOnlyList<SplitPartPlan> priorPlans = [];
+            while (true)
+            {
+                var plans = new List<SplitPartPlan>(expectedCount);
+                var first = 0;
+                while (first < entries.Count)
+                {
+                    var index = plans.Count;
+                    var name = SplitPattern.Build(pattern, index + 1, expectedCount, request.SourceName);
+                    // When a change in {total} alters encoded sizes, existing boundaries may only move left.
+                    var boundary = index < priorPlans.Count
+                        ? priorPlans[index].FirstEntry + priorPlans[index].EntryCount
+                        : entries.Count;
+                    var count = Math.Min(request.MaxEntriesPerPart, boundary - first);
+                    long bytes;
+                    while (true)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        var records = SelectPart(entries, first, count).ToAsyncEnumerable();
+                        await writer.WriteAsync(name, records, trialPath, cancellationToken).ConfigureAwait(false);
+                        cancellationToken.ThrowIfCancellationRequested();
+                        bytes = new FileInfo(trialPath).Length;
+                        File.Delete(trialPath);
+                        if (bytes <= request.MaxPartSizeBytes || count == 1)
+                        {
+                            break;
+                        }
 
-        return plans;
+                        count--;
+                    }
+
+                    plans.Add(new SplitPartPlan(index + 1, name, first, count, bytes));
+                    first += count;
+                }
+
+                if (!usesTotal || plans.Count == expectedCount)
+                {
+                    return plans;
+                }
+
+                priorPlans = plans;
+                expectedCount = plans.Count;
+            }
+        }
+        finally
+        {
+            staging.Delete(recursive: true);
+        }
     }
 
     /// <summary>
@@ -98,7 +130,7 @@ public sealed class SplitPlanner(ICatalogSaveHostApi saveHost)
     /// If publication stops early, already-published parts remain at their final paths.
     /// </summary>
     public async Task<SplitResult> SplitAsync(
-        IReadOnlyList<CatalogEntry> entries,
+        IReadOnlyList<CatalogRecord> entries,
         SplitRequest request,
         Func<SplitDataLossPreview, Task<bool>> confirmLoss,
         IProgress<SplitProgress>? progress = null,
@@ -108,7 +140,6 @@ public sealed class SplitPlanner(ICatalogSaveHostApi saveHost)
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(confirmLoss);
         cancellationToken.ThrowIfCancellationRequested();
-        var sourceEntries = entries;
         entries = OmitLegacyLibraryRoot(entries, request.FormatId);
         if (entries.Count == 0)
         {
@@ -116,11 +147,9 @@ public sealed class SplitPlanner(ICatalogSaveHostApi saveHost)
         }
 
         var outputFolder = Path.GetFullPath(request.OutputFolder);
-        var catalogScopeItems = saveHost.CollectCatalogScopeItems();
-        var plans = await PlanAsync(entries, request,
-                (name, slice, token) => MeasureAsync(request.FormatId, name, slice, catalogScopeItems, token),
-                cancellationToken)
-            .ConfigureAwait(false);
+        IFileWriter? selectedWriter = null;
+        IFileWriter GetWriter() => selectedWriter ??= fileFormats.GetWriter(request.FormatId);
+        var plans = await PlanAsync(entries, request, GetWriter, cancellationToken).ConfigureAwait(false);
 
         progress?.Report(new SplitProgress(0, plans.Count, 0, entries.Count) { IsPreparing = true });
         var targets = new List<string>(plans.Count);
@@ -158,67 +187,28 @@ public sealed class SplitPlanner(ICatalogSaveHostApi saveHost)
             targets.Add(target);
         }
 
+        var parts = plans.Select(plan => (plan.FileName,
+            Records: SelectPart(entries, plan.FirstEntry, plan.EntryCount).ToAsyncEnumerable())).ToArray();
         cancellationToken.ThrowIfCancellationRequested();
-        var firstPartName = plans[0].FileName;
-        var formatLosses = saveHost.AssessDataLoss(request.FormatId, firstPartName, sourceEntries, catalogScopeItems)
-            .ToList();
-        if (entries.Count != sourceEntries.Count && formatLosses.Any(IsLegacyWrittenEntryLoss))
-        {
-            // Keep other metadata warnings from the source snapshot. These warnings describe written entries.
-            var writtenEntryLosses = saveHost.AssessDataLoss(request.FormatId, firstPartName, entries, catalogScopeItems)
-                .Where(IsLegacyWrittenEntryLoss).ToArray();
-            var firstWrittenEntryLoss = formatLosses.FindIndex(IsLegacyWrittenEntryLoss);
-            formatLosses.RemoveAll(IsLegacyWrittenEntryLoss);
-            formatLosses.InsertRange(firstWrittenEntryLoss, writtenEntryLosses);
-        }
-
+        var writer = GetWriter();
+        var formatLosses = await writer.AssessDataLossAsync(parts, cancellationToken).ConfigureAwait(false);
         var promoted = 0;
-        if (request.FormatId.ToLowerInvariant() is "legacy-scd" or "legacy-cscd" or "legacy-scd-binary")
-        {
-            var assessExactParts = FindPlannedPartAssessment<AssessExactParts>(saveHost, "AssessPlannedPartLossesWithExactSizes",
-                [typeof(string), typeof(IReadOnlyList<IReadOnlyList<CatalogEntry>>),
-                    typeof(IReadOnlyList<FileFormatDataLossItem>), typeof(CancellationToken)]);
-            var assessParts = FindPlannedPartAssessment<AssessPlannedPartLosses>(saveHost, nameof(AssessPlannedPartLosses),
-                [typeof(string), typeof(IReadOnlyList<IReadOnlyList<CatalogEntry>>), typeof(CancellationToken)]);
-            if (assessExactParts is not null || assessParts is not null)
-            {
-                var parts = plans.Select(plan =>
-                    (IReadOnlyList<CatalogEntry>)entries.Skip(plan.FirstEntry).Take(plan.EntryCount).ToArray()).ToArray();
-                var exactLosses = assessExactParts?.Invoke(request.FormatId, parts, catalogScopeItems, cancellationToken);
-                if (exactLosses is { } assessed)
-                {
-                    if (assessed.HasExactSizes)
-                    {
-                        formatLosses.RemoveAll(item => item.Category == FileFormatDataLossCategories.Entries &&
-                            IsLegacyWrittenEntrySizeLoss(item.Name));
-                    }
-
-                    formatLosses.AddRange(assessed.Losses);
-                }
-                else if (assessParts?.Invoke(request.FormatId, parts, cancellationToken) is { } partLosses)
-                {
-                    formatLosses.AddRange(partLosses);
-                }
-            }
-        }
-        else
+        if (!IsLegacyPathFormat(request.FormatId))
         {
             var sourceIds = entries.Select(entry => entry.Id).ToHashSet(StringComparer.Ordinal);
-            foreach (var plan in plans)
+            for (var index = 0; index < plans.Count; index++)
             {
-                var part = entries.Skip(plan.FirstEntry).Take(plan.EntryCount).ToArray();
-                var partIds = part.Select(entry => entry.Id).ToHashSet(StringComparer.Ordinal);
-                promoted += part.Count(entry => entry.ParentId is { } parent && sourceIds.Contains(parent)
-                    && !partIds.Contains(parent));
+                var plan = plans[index];
+                var selection = SelectPart(entries, plan.FirstEntry, plan.EntryCount);
+                var partIds = selection.Select(entry => entry.Id).ToHashSet(StringComparer.Ordinal);
+                promoted += selection.Count(entry =>
+                    entry.ParentId is { } parent && sourceIds.Contains(parent) && !partIds.Contains(parent));
             }
         }
 
         if (promoted > 0 || formatLosses.Count > 0)
         {
-            var displayName = saveHost.GetRewritableFormats()
-                .FirstOrDefault(format =>
-                    format.FormatId.Equals(request.FormatId, StringComparison.OrdinalIgnoreCase))
-                ?.DisplayName ?? request.FormatId;
+            var displayName = writer.SupportedFormat.DisplayName;
             if (!await confirmLoss(new SplitDataLossPreview(displayName, formatLosses, promoted)).ConfigureAwait(false))
             {
                 throw new OperationCanceledException("The split was declined at the data-loss confirmation.");
@@ -247,7 +237,7 @@ public sealed class SplitPlanner(ICatalogSaveHostApi saveHost)
             }
 
             progress?.Report(new SplitProgress(0, plans.Count, 0, entries.Count));
-            await StageAsync(stagingFolder, 0).ConfigureAwait(false);
+            await StageAsync().ConfigureAwait(false);
 
             for (var index = 0; index < stagedParts.Count; index++)
             {
@@ -277,28 +267,6 @@ public sealed class SplitPlanner(ICatalogSaveHostApi saveHost)
                 TryRemove(stagingFolder, path => Directory.Delete(path), cleanupFailures);
             }
 
-            if (cleanupFailures.Count == 0 && IsOutputAccessDenied(original) &&
-                RetryElevated is { } retry && ConfirmElevation is { } confirm)
-            {
-                try
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (await confirm().ConfigureAwait(false))
-                    {
-                        return await RetryAsync(retry, original).ConfigureAwait(false);
-                    }
-                }
-                catch (Exception retryFailure)
-                {
-                    if (cleanupFailures.Count > 0 || publishedPaths.Count > 0)
-                    {
-                        throw new SplitCleanupException(retryFailure, cleanupFailures.AsReadOnly(), publishedPaths.AsReadOnly());
-                    }
-
-                    throw;
-                }
-            }
-
             if (cleanupFailures.Count > 0 || publishedPaths.Count > 0)
             {
                 throw new SplitCleanupException(original, cleanupFailures.AsReadOnly(), publishedPaths.AsReadOnly());
@@ -316,85 +284,42 @@ public sealed class SplitPlanner(ICatalogSaveHostApi saveHost)
 
         return new SplitResult(stagedParts, entriesWritten);
 
-        async Task<SplitResult> RetryAsync(PublishElevated retry, Exception original)
+        async Task StageAsync()
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var firstUnpublished = publishedPaths.Count;
-            stagedPaths.Clear();
-            stagedParts.RemoveRange(firstUnpublished, stagedParts.Count - firstUnpublished);
-            entriesWritten = stagedParts.Sum(part => part.EntryCount);
-
-            var stagingId = Guid.NewGuid().ToString("N");
-            var localFolder = Path.Combine(Path.GetTempPath(), stagingId);
-            CreateStagingFolder(localFolder);
-            try
-            {
-                await StageAsync(localFolder, firstUnpublished).ConfigureAwait(false);
-                var remainingNames = targets.Skip(firstUnpublished).Select(path => Path.GetFileName(path)).ToArray();
-                var result = await retry(localFolder, outputFolder, remainingNames, cancellationToken)
-                    .ConfigureAwait(false);
-                publishedPaths.AddRange(targets.Skip(firstUnpublished).Take(result.PublishedCount));
-                if (result.CleanupFailed)
-                {
-                    cleanupFailures.Add((Path.Combine(outputFolder, $".skycd-split-{stagingId}"), original));
-                }
-
-                if (publishedPaths.Count != targets.Count)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    throw new SplitOutputFolderException(outputFolder, original);
-                }
-            }
-            finally
-            {
-                TryRemove(localFolder, path => Directory.Delete(path, recursive: true), cleanupFailures);
-            }
-
-            if (cleanupFailures.Count > 0)
-            {
-                throw new SplitOutputFolderException(outputFolder, original);
-            }
-
-            return new SplitResult(stagedParts, entriesWritten);
-        }
-
-        async Task StageAsync(string folder, int firstPart)
-        {
-            for (var index = firstPart; index < plans.Count; index++)
+            for (var index = 0; index < plans.Count; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var plan = plans[index];
-                var slice = entries.Skip(plan.FirstEntry).Take(plan.EntryCount).ToArray();
-                var stagedPath = Path.Combine(folder, $"{index - firstPart}.tmp");
-                using (var stream = OpenStagingFile(stagedPath))
+                var stagedPath = Path.Combine(stagingFolder, $"{index}.tmp");
+                if (Path.Exists(stagedPath))
                 {
-                    stagedPaths.Add(stagedPath);
-                    await saveHost.WriteAsync(request.FormatId, Path.GetFileName(targets[index]), stream, slice,
-                        catalogScopeItems, cancellationToken).ConfigureAwait(false);
-                    await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-                    stagedParts.Add(new SplitPart(targets[index], plan.EntryCount, stream.Length));
+                    throw new IOException($"The staging path '{stagedPath}' already exists.");
                 }
 
+                var (fileName, records) = parts[index];
+                stagedPaths.Add(stagedPath);
+                long bytes;
+                try
+                {
+                    await writer.WriteAsync(fileName, records, stagedPath, cancellationToken).ConfigureAwait(false);
+                    bytes = new FileInfo(stagedPath).Length;
+                }
+                catch (UnauthorizedAccessException exception)
+                {
+                    throw new SplitOutputFolderException(outputFolder, exception);
+                }
+
+                if (request.MaxPartSizeBytes > 0 && bytes > request.MaxPartSizeBytes && plan.EntryCount > 1)
+                {
+                    throw new SplitPartSizeException(fileName, bytes, request.MaxPartSizeBytes);
+                }
+
+                stagedParts.Add(new SplitPart(targets[index], plan.EntryCount, bytes));
                 entriesWritten += plan.EntryCount;
                 progress?.Report(new SplitProgress(stagedParts.Count, plans.Count, entriesWritten, entries.Count));
             }
         }
-
-        FileStream OpenStagingFile(string path)
-        {
-            try
-            {
-                return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            }
-            catch (UnauthorizedAccessException exception)
-            {
-                throw new SplitOutputFolderException(outputFolder, exception);
-            }
-        }
     }
-
-    private static bool IsOutputAccessDenied(Exception exception) =>
-        exception is SplitOutputFolderException { InnerException: UnauthorizedAccessException };
 
     private static void CreateStagingFolder(string folder)
     {
@@ -408,71 +333,16 @@ public sealed class SplitPlanner(ICatalogSaveHostApi saveHost)
         }
     }
 
-    private static T? FindPlannedPartAssessment<T>(ICatalogSaveHostApi host, string methodName, Type[] parameters)
-        where T : Delegate
-    {
-        // Older desktop releases do not contain this first-party extension. Discover it without
-        // a binary reference to the host assembly so the base SDK save operations still work there.
-        var method = host.GetType().GetInterface(PlannedPartLossContract)?.GetMethod(methodName,
-            parameters);
-        if (method is null || method.IsStatic || method.IsGenericMethod ||
-            method.ReturnType != typeof(T).GetMethod(nameof(Action.Invoke))!.ReturnType ||
-            !method.GetParameters().Select(parameter => parameter.ParameterType).SequenceEqual(parameters))
-        {
-            return null;
-        }
+    private static bool IsLegacyPathFormat(string formatId) =>
+        formatId.ToLowerInvariant() is "legacy-scd" or "legacy-cscd" or "legacy-scd-binary";
 
-        return method.CreateDelegate<T>(host);
-    }
+    // Legacy path-only formats reconstruct the Library wrapper when reopened.
+    internal static bool IsLibraryRoot(CatalogRecord entry) =>
+        entry is { Id: "library", ParentId: null, Kind: CatalogRecordKind.Folder };
 
-    private static bool IsLegacyWrittenEntryLoss(FileFormatDataLossItem item) =>
-        item.Category == FileFormatDataLossCategories.Entries &&
-        (item.Name is FileFormatDataLossFields.LegacyReservedPathSyntax
-            or "Entry names changed by legacy path syntax" || IsLegacyWrittenEntrySizeLoss(item.Name));
-
-    // Older hosts send the original display strings as identifiers.
-    private static bool IsLegacyWrittenEntrySizeLoss(string name) =>
-        name is FileFormatDataLossFields.LegacyDirectorySizes or FileFormatDataLossFields.SizePrecision
-            or "Stored folder sizes" or "Size precision";
-
-    // The desktop reserves this ID for the wrapper, and users can rename it.
-    internal static bool IsLibraryRoot(CatalogEntry entry) =>
-        entry is { Id: "library", ParentId: null, Kind: CatalogEntryKind.Folder };
-
-    private static IReadOnlyList<CatalogEntry> OmitLegacyLibraryRoot(
-        IReadOnlyList<CatalogEntry> entries, string formatId)
-    {
-        if (formatId.ToLowerInvariant() is not ("legacy-scd" or "legacy-cscd" or "legacy-scd-binary") ||
-            entries.FirstOrDefault(IsLibraryRoot) is not { } root)
-        {
-            return entries;
-        }
-
-        var byId = entries.ToDictionary(entry => entry.Id, StringComparer.Ordinal);
-        var rootPrefix = root.Path + "/";
-        // The legacy importer creates the Library wrapper. Store paths relative to it even when a part
-        // lacks an ancestor, and leave an unrelated top-level folder named Library alone.
-        return entries.Where(entry => entry.Id != root.Id).Select(entry =>
-        {
-            if (!entry.Path.StartsWith(rootPrefix, StringComparison.Ordinal))
-            {
-                return entry;
-            }
-
-            var ancestor = entry;
-            var remainingSegments = entry.Path.Count(character => character == '/');
-            while (remainingSegments-- > 0 && ancestor.ParentId is { } parent &&
-                   byId.TryGetValue(parent, out ancestor))
-            {
-                if (ancestor.Id == root.Id)
-                {
-                    return entry with { Path = entry.Path[root.Path.Length..] };
-                }
-            }
-
-            return entry;
-        }).ToArray();
-    }
+    private static IReadOnlyList<CatalogRecord> OmitLegacyLibraryRoot(
+        IReadOnlyList<CatalogRecord> entries, string formatId) =>
+        IsLegacyPathFormat(formatId) ? entries.Where(entry => !IsLibraryRoot(entry)).ToArray() : entries;
 
     private void PublishPart(string stagedPath, string target)
     {
@@ -490,86 +360,12 @@ public sealed class SplitPlanner(ICatalogSaveHostApi saveHost)
         }
     }
 
-    private static List<(int FirstEntry, int EntryCount)> ChunkByCount(int totalEntries, int maxEntries)
+    private static IEnumerable<CatalogRecord> SelectPart(IReadOnlyList<CatalogRecord> entries, int first, int count)
     {
-        var chunks = new List<(int, int)>();
-        for (var first = 0; first < totalEntries; first += maxEntries)
+        for (var index = first; index < first + count; index++)
         {
-            chunks.Add((first, Math.Min(maxEntries, totalEntries - first)));
+            yield return entries[index];
         }
-
-        return chunks;
-    }
-
-    private async Task<List<(int FirstEntry, int EntryCount, long Bytes)>> EnforceSizeCapAsync(
-        IReadOnlyList<CatalogEntry> entries,
-        List<(int FirstEntry, int EntryCount, long Bytes)> chunks,
-        string pattern,
-        SplitRequest request,
-        Func<string, IReadOnlyList<CatalogEntry>, CancellationToken, Task<long>> measure,
-        CancellationToken cancellationToken)
-    {
-        var current = chunks.Select(chunk => (chunk.FirstEntry, chunk.EntryCount, 0L)).ToList();
-        while (true)
-        {
-            var names = Rename(current, pattern, request.SourceName);
-            var subdivided = false;
-            var next = new List<(int, int, long)>(current.Count);
-            for (var index = 0; index < current.Count; index++)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                var (first, count, _) = current[index];
-                if (count > 1)
-                {
-                    var slice = entries.Skip(first).Take(count).ToArray();
-                    var bytes = await measure(names[index], slice, cancellationToken).ConfigureAwait(false);
-                    if (bytes > request.MaxPartSizeBytes)
-                    {
-                        var half = count / 2;
-                        next.Add((first, half, 0L));
-                        next.Add((first + half, count - half, 0L));
-                        subdivided = true;
-                        continue;
-                    }
-
-                    next.Add((first, count, bytes));
-                    continue;
-                }
-
-                next.Add((first, count, 0L));
-            }
-
-            current = next;
-            if (!subdivided)
-            {
-                return current;
-            }
-        }
-    }
-
-    private static List<string> Rename(
-        IReadOnlyList<(int FirstEntry, int EntryCount, long Bytes)> chunks, string pattern, string sourceName)
-    {
-        var names = new List<string>(chunks.Count);
-        for (var index = 0; index < chunks.Count; index++)
-        {
-            names.Add(SplitPattern.Build(pattern, index + 1, chunks.Count, sourceName));
-        }
-
-        return names;
-    }
-
-    private async Task<long> MeasureAsync(
-        string formatId,
-        string fileName,
-        IReadOnlyList<CatalogEntry> slice,
-        IReadOnlyList<FileFormatDataLossItem> catalogScopeItems,
-        CancellationToken cancellationToken)
-    {
-        using var buffer = new MemoryStream();
-        await saveHost.WriteAsync(formatId, fileName, buffer, slice, catalogScopeItems, cancellationToken)
-            .ConfigureAwait(false);
-        return buffer.Length;
     }
 
     private static bool IsInside(string path, string folder)
