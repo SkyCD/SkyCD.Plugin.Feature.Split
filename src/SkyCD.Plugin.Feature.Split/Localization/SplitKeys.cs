@@ -12,6 +12,8 @@ public static class SplitKeys
     // Plugin id from AssemblyInfo.cs; used only when the assembly falls outside the SkyCD.Plugin.* convention.
     private const string PluginId = "SkyCD.Plugin.Feature.Split";
 
+    public const string PartSizeException = "exceptions.sky_cd.plugin.feature.split.exceptions.split_part_size_exception";
+
     public const string MenuTitle = "menu.catalog.split";
     public const string DialogTitle = "dialog.split.title";
     public const string WelcomeStep = "dialog.split.welcome.step";

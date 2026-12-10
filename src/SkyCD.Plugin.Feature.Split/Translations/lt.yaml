@@ -76,3 +76,11 @@ message:
       expanded_invalid: "Pavadinimo šablonas sugeneruoja netinkamą failo pavadinimą. Pakeiskite šabloną arba pašalinkite {source}, jei katalogo pavadinime yra failų pavadinimams netinkamų simbolių."
       extension_mismatch: "Šablono plėtinys '{0}' neatitinka '{1}' formato. Naudokite vieną iš: {2}."
       too_long: "Sugeneruotas dalies failo pavadinimas arba visas jo kelias yra per ilgas. Sutrumpinkite pavadinimo šabloną arba pasirinkite išvesties aplanką su trumpesniu keliu."
+
+exceptions:
+  sky_cd:
+    plugin:
+      feature:
+        split:
+          exceptions:
+            split_part_size_exception: "Paruošta skaidymo dalis „{0}“ pasiekė {1} baitų dydį ir viršijo {2} baitų ribą."
