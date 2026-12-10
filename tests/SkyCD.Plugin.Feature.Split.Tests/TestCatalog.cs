@@ -240,8 +240,7 @@ internal static class SplitTestLocalization
                 return;
             }
 
-            TranslationCatalogRegistration.Register(LocalizationService.Current, Namespace,
-                TestTranslationRegistry.Collect(registry => new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance, registry: registry)));
+            SplitTranslations.Register(LocalizationService.Current, Namespace);
             registered = true;
         }
     }
