@@ -157,7 +157,7 @@ public sealed class SplitPickerLifecycleTests
                 "OpenFolderPickerAsync" => open(),
                 _ => throw new NotSupportedException(method.Name)
             };
-            localization.Register(LocalizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
+            TranslationCatalogRegistration.Register(localization, LocalizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
             ViewModel = new SplitDialogViewModel(SplitTranslations.Provider, "catalog", 1, path,
                 [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
                 (_, _, _) => throw new InvalidOperationException("The test does not write parts."));

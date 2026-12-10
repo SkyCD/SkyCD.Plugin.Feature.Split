@@ -86,7 +86,7 @@ public sealed class SplitWindowTests
         var window = new Window { Width = 480, Height = 340, Content = editor };
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
+        TranslationCatalogRegistration.Register(localization, localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -132,7 +132,7 @@ public sealed class SplitWindowTests
         const string format = "Example format";
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
+        TranslationCatalogRegistration.Register(localization, localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -189,7 +189,7 @@ public sealed class SplitWindowTests
         const string localizationNamespace = "plugins.feature.split";
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
+        TranslationCatalogRegistration.Register(localization, localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -240,7 +240,7 @@ public sealed class SplitWindowTests
         const string localizationNamespace = "plugins.feature.split";
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
+        TranslationCatalogRegistration.Register(localization, localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         var owner = new Window();
         owner.Show();
         try
@@ -321,7 +321,7 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
+        TranslationCatalogRegistration.Register(localization, localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         owner.Show();
         try
         {
@@ -452,7 +452,7 @@ public sealed class SplitWindowTests
         ];
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
+        TranslationCatalogRegistration.Register(localization, localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -568,7 +568,7 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
+        TranslationCatalogRegistration.Register(localization, localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         owner.Show();
         try
         {
@@ -663,7 +663,7 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
+        TranslationCatalogRegistration.Register(localization, localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         owner.Show();
         try
         {
@@ -798,7 +798,7 @@ public sealed class SplitWindowTests
         var window = new Window { Width = 480, Height = 340, Content = editor };
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
+        TranslationCatalogRegistration.Register(localization, localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo("lt"));
@@ -918,7 +918,7 @@ public sealed class SplitWindowTests
         var window = new Window { Width = 480, Height = 340, Content = editor };
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
+        TranslationCatalogRegistration.Register(localization, localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -1034,7 +1034,7 @@ public sealed class SplitWindowTests
         var window = new Window { Width = 480, Height = 340, Content = editor, RequestedThemeVariant = theme };
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
+        TranslationCatalogRegistration.Register(localization, localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
@@ -1236,7 +1236,7 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
+        TranslationCatalogRegistration.Register(localization, localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         owner.Show();
         try
         {
@@ -1435,7 +1435,7 @@ public sealed class SplitWindowTests
         var owner = new Window();
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
-        localization.Register(localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
+        TranslationCatalogRegistration.Register(localization, localizationNamespace, new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
         owner.Show();
         try
         {
