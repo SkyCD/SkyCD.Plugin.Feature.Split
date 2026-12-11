@@ -34,6 +34,7 @@
                             NextButtonText="{i18n:Translate {x:Static i18n:UiKeys.Next}}">
             <StackPanel Spacing="{DynamicResource SkySpaceSm}">
                 <TextBlock Name="WelcomeHeading" Classes="h1" TextWrapping="Wrap" Focusable="True" IsTabStop="False"
+                           FontSize="{DynamicResource SkyFontTitle}" FontWeight="SemiBold"
                            Text="{i18n:Translate {x:Static loc:SplitKeys.WelcomeStep}, Namespace={x:Static loc:SplitKeys.Namespace}}" />
                 <TextBlock TextWrapping="Wrap" Text="{Binding WelcomeText}" />
             </StackPanel>
