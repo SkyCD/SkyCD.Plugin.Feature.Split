@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Documents;
+using SkyCD.Documents.Enum;
 using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
 using SkyCD.Plugin.FileFormat.CompressedTextSkyCD;
@@ -19,6 +20,54 @@ namespace SkyCD.Plugin.Feature.Split.Tests;
 
 public sealed class SplitSizeAndRollbackTests
 {
+    [Theory]
+    [InlineData("legacy-ascd", ".ascd")]
+    [InlineData("legacy-cscd", ".cscd")]
+    [InlineData("legacy-scd", ".scd")]
+    [InlineData("legacy-scd-binary", ".scd")]
+    public async Task Split_ImpossibleSizeLimitKeepsEachEntryAndItsOriginalPath(string formatId, string extension)
+    {
+        using var workspace = new TestWorkspace();
+        CatalogDocument[] documents =
+        [
+            new() { Id = "disc", Name = "Disc", Type = CatalogDocumentType.Folder },
+            new() { Id = "folder", ParentId = "disc", Name = "Folder", Type = CatalogDocumentType.Folder },
+            new() { Id = "file", ParentId = "folder", Name = "file.txt", Size = 24 }
+        ];
+        var manager = new FileFormatManager([
+            NativeAscdReaderFixture.CreateReader(), new LegacyCscdPlugin(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
+        ]);
+        var catalog = new TestCatalog(documents, manager);
+        var result = await new SplitPlanner(catalog).SplitAsync(catalog.Entries(), new SplitRequest
+        {
+            FormatId = formatId,
+            SourceName = "catalog",
+            OutputFolder = workspace.Root,
+            FileNamePattern = "part {n}" + extension,
+            MaxEntriesPerPart = documents.Length,
+            MaxPartSizeBytes = 1
+        }, _ => Task.FromResult(true));
+
+        Assert.Equal(documents.Length, result.Parts.Count);
+        Assert.All(result.Parts, part =>
+        {
+            Assert.Equal(1, part.EntryCount);
+            Assert.True(part.Bytes > 1);
+        });
+        string[][] expectedPaths = [["Disc"], ["Disc", "Folder"], ["Disc", "Folder", "file.txt"]];
+        for (var index = 0; index < result.Parts.Count; index++)
+        {
+            var reopened = await HostCatalogPayload.LoadAsync(manager, result.Parts[index].Path);
+            var path = expectedPaths[index];
+            var entry = Assert.Single(reopened, item => item.Name == path[^1]);
+            for (var parent = path.Length - 2; parent >= 0; parent--)
+            {
+                entry = Assert.Single(reopened, item => item.Id == entry.ParentId);
+                Assert.Equal(path[parent], entry.Name);
+            }
+        }
+    }
+
     [Theory]
     [InlineData("legacy-ascd", ".ascd", 440L)]
     [InlineData("legacy-cscd", ".cscd", 300L)]

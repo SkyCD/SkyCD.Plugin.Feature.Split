@@ -67,7 +67,7 @@ public sealed class SplitPlannerTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Split_JsonPartsKeepLocalParentsAndPromoteEntriesWithMissingParents(bool includeFormatLoss)
+    public async Task Split_JsonPartsPreserveParentsAcrossParts(bool includeFormatLoss)
     {
         using var workspace = new TestWorkspace();
         var catalog = new TestCatalog([
@@ -88,17 +88,25 @@ public sealed class SplitPlannerTests
         });
         var rows = await ReadJsonBackAsync(result.Parts);
 
-        Assert.Equal([null, "root", null, "child"], rows.Select(row => row.GetProperty("parentId").GetString()));
-        var warning = Assert.Single(confirmations);
-        Assert.Equal(1, warning.PromotedEntryCount);
-        Assert.Equal(formatLosses, warning.FormatLosses);
+        Assert.Equal([null, "root", null, "root", "child"], rows.Select(row => row.GetProperty("parentId").GetString()));
+        if (includeFormatLoss)
+        {
+            var warning = Assert.Single(confirmations);
+            Assert.Equal(0, warning.PromotedEntryCount);
+            Assert.Equal(formatLosses, warning.FormatLosses);
+        }
+        else
+        {
+            Assert.Empty(confirmations);
+        }
         Assert.Equal("root", catalog.Documents[2].ParentId);
 
         var singleEntryParts = await Planner(catalog).SplitAsync(catalog.Entries(),
             Request(workspace.Root, "single #N.json", TestCatalog.JsonFormatId, maxEntries: 1),
             _ => Task.FromResult(true));
-        Assert.All(await ReadJsonBackAsync(singleEntryParts.Parts),
-            row => Assert.Equal(JsonValueKind.Null, row.GetProperty("parentId").ValueKind));
+        var singleRows = await ReadJsonBackAsync(singleEntryParts.Parts);
+        Assert.Contains(singleRows, row => row.GetProperty("id").GetString() == "leaf" &&
+            row.GetProperty("parentId").GetString() == "child");
     }
 
     [Fact]
