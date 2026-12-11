@@ -73,8 +73,15 @@ public partial class SplitEditor : UserControl
         });
         BindInputHelp(SizeUnitPicker, nameof(SplitDialogViewModel.PartSizeUnit));
         BindInputHelp(FormatPicker, nameof(SplitDialogViewModel.SelectedSplitFormat));
-        BindInputHelp(OutputFolderInput, nameof(SplitDialogViewModel.OutputFolder));
-        BindInputHelp(PatternInput, nameof(SplitDialogViewModel.FileNamePattern), SplitKeys.PatternHint);
+        PatternInput.Bind(AutomationProperties.HelpTextProperty, new MultiBinding
+        {
+            Bindings =
+            {
+                new Binding(nameof(SplitDialogViewModel.PatternValidationMessage)),
+                TranslateExtension.CreateBinding(SplitKeys.Namespace, SplitKeys.PatternHint)
+            },
+            Converter = new LimitHelpConverter()
+        });
     }
 
     private static void BindInputHelp(Control input, string field, string? hintKey = null)

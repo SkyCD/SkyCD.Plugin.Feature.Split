@@ -48,6 +48,28 @@ public class SplitDialogViewModelTests
     }
 
     [Fact]
+    public async Task OutputValidationReportsEachFieldAndClearsAfterCorrection()
+    {
+        using var workspace = new TestWorkspace();
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "catalog", 3, workspace.Root, [Scd], Scd.FormatId, UnusedRunner);
+        viewModel.NextCommand.Execute(null);
+        viewModel.NextCommand.Execute(null);
+        viewModel.OutputFolder = string.Empty;
+        viewModel.FileNamePattern = string.Empty;
+        Assert.NotEmpty(viewModel.OutputFolderValidationMessage);
+        Assert.NotEmpty(viewModel.PatternValidationMessage);
+
+        await viewModel.SplitCommand.ExecuteAsync(null);
+        Assert.False(viewModel.ShowFeedback);
+        viewModel.OutputFolder = workspace.Root;
+        Assert.Empty(viewModel.OutputFolderValidationMessage);
+        Assert.NotEmpty(viewModel.PatternValidationMessage);
+        viewModel.FileNamePattern = "part #N.scd";
+        Assert.Empty(viewModel.PatternValidationMessage);
+    }
+
+    [Fact]
     public async Task FolderPickerPreservesThePathOnCancelAndReportsUnavailableOrNonlocalSelection()
     {
         var viewModel = new SplitDialogViewModel(

@@ -723,9 +723,8 @@ public sealed class SplitWindowTests
                     Assert.NotEmpty(viewModel.ErrorText);
                     Assert.StartsWith(viewModel.ErrorText, ControlAutomationPeer.CreatePeerForElement(pattern).GetHelpText());
                     AssertField(pattern, SplitKeys.FileNamePattern);
-                    var error = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(), label =>
-                        label.IsEffectivelyVisible && label.Text == viewModel.ErrorText);
-                    AssertFitsHorizontally(error);
+                    Assert.Contains("invalid", pattern.Classes);
+                    Assert.False(viewModel.ShowFeedback);
                     pattern.Text = "part #N.json";
                 }
 
