@@ -29,6 +29,17 @@
     </UserControl.Resources>
 
     <wizards:WizardView x:Name="Wizard">
+        <wizards:WizardView.Styles>
+            <Style Selector="Image#ArtImage">
+                <Style.Animations>
+                    <Animation Duration="0:0:8" IterationCount="INFINITE">
+                        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+                        <KeyFrame Cue="50%"><Setter Property="Opacity" Value="0.96" /></KeyFrame>
+                        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+                    </Animation>
+                </Style.Animations>
+            </Style>
+        </wizards:WizardView.Styles>
         <wizards:WizardPage x:Name="WelcomePage" Step="Welcome" Image="/Assets/Wizard/Welcome.png"
                             BackButtonText="{i18n:Translate {x:Static i18n:UiKeys.Back}}"
                             NextButtonText="{i18n:Translate {x:Static i18n:UiKeys.Next}}">

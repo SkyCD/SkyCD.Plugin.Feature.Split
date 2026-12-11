@@ -59,6 +59,9 @@ public sealed class SplitWindowTests
         Assert.Equal(wizard.Pages.Count, wizard.Pages.Select(page => page.Image).Distinct().Count());
         Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(artwork));
         Assert.False(artwork.IsHitTestVisible);
+        var imageSize = artwork.Source!.Size;
+        var expectedWidth = Math.Min(column.Bounds.Height * imageSize.Width / imageSize.Height, editor.Bounds.Width * 0.28);
+        Assert.InRange(Math.Abs(column.Bounds.Width - expectedWidth), 0, 1);
         var bottom = column.TranslatePoint(new Point(0, column.Bounds.Height), editor)!.Value.Y;
         var separator = navigation.TranslatePoint(default, editor)!.Value.Y;
         Assert.Equal(separator, bottom, 1);
@@ -335,7 +338,7 @@ public sealed class SplitWindowTests
 
             Assert.Equal(scaling, window.RenderScaling);
             var branding = GetWizard(editor).FindControl<Border>("ArtPanel")!;
-            Assert.Equal(136, branding.Bounds.Width);
+            Assert.True(branding.Bounds.Width > 0);
             AssertStepArtwork(editor, "Welcome");
             var cancel = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
                 button.IsCancel && button.IsEffectivelyVisible);

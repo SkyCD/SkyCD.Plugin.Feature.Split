@@ -49,7 +49,17 @@ public partial class SplitEditor : UserControl
         var pageScroll = Wizard.FindControl<ScrollViewer>("PageScroll")!;
         var body = (Grid)pageScroll.Parent!;
         body.RowDefinitions = new RowDefinitions("*,Auto");
-        Grid.SetRowSpan(Wizard.FindControl<Border>("ArtPanel")!, 2);
+        var artworkPanel = Wizard.FindControl<Border>("ArtPanel")!;
+        var artwork = Wizard.FindControl<Image>("ArtImage")!;
+        artworkPanel.SizeChanged += (_, _) =>
+        {
+            if (artwork.Source is { Size.Width: > 0, Size.Height: > 0 } source && artworkPanel.Bounds.Height > 0)
+            {
+                artworkPanel.Width = Math.Min(artworkPanel.Bounds.Height * source.Size.Width / source.Size.Height,
+                    Bounds.Width * 0.28);
+            }
+        };
+        Grid.SetRowSpan(artworkPanel, 2);
         Grid.SetRow(feedbackPanel, 1);
         Grid.SetColumn(feedbackPanel, 1);
         body.Children.Add(feedbackPanel);
