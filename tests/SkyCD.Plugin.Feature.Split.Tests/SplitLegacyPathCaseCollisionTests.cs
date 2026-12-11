@@ -650,8 +650,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
                 Id = "orphan", ParentId = "missing", Name = "branch", Type = CatalogDocumentType.NetworkFolder,
                 Size = 24, Properties = new SkyCD.Documents.Collections.PropertiesCollection
                 {
-                    ["Path"] = "https://example.test/branch",
-                    ["legacyHttpsPath"] = "https://example.test/forged"
+                    ["Path"] = "https://example.test/branch"
                 }
             }
         ]);

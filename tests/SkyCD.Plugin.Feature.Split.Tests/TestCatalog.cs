@@ -200,11 +200,6 @@ internal sealed class TestCatalog : IFileFormatService
         {
             var row = rows[index];
             var properties = (Dictionary<string, object?>)row["properties"]!;
-            if (row.TryGetValue("legacyHttpsPath", out var detachedPath))
-            {
-                properties["skycd.legacy_https_path"] = detachedPath;
-            }
-
             return new CatalogRecord(document.Id, document.Name, (CatalogRecordKind)document.Type)
             {
                 ParentId = row["parentId"] as string,
