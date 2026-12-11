@@ -376,9 +376,8 @@ public sealed class SplitWindowTests
             PressEnter(window);
             Assert.Same(entries, window.FocusManager?.GetFocusedElement());
             Assert.Equal(viewModel.ErrorText, entriesPeer.GetHelpText());
-            var error = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(), control =>
-                control.IsEffectivelyVisible && control.Text == viewModel.ErrorText);
-            Assert.Equal(AutomationLiveSetting.Assertive, AutomationProperties.GetLiveSetting(error));
+            Assert.Contains("invalid", entries.Classes);
+            Assert.False(viewModel.ShowFeedback);
             AssertStepArtwork(editor, "Limits");
 
             entries.Text = "5";

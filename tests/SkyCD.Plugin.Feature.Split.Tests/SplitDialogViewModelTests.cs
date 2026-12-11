@@ -24,6 +24,30 @@ public class SplitDialogViewModelTests
     static SplitDialogViewModelTests() => SplitTestLocalization.EnsureRegistered();
 
     [Fact]
+    public void LimitValidationReportsBothFieldsAndClearsEachAfterCorrection()
+    {
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "catalog", 3, "output", [Scd], Scd.FormatId, UnusedRunner);
+        viewModel.NextCommand.Execute(null);
+        viewModel.EntriesPerPart = string.Empty;
+        viewModel.PartSize = "invalid";
+
+        Assert.NotEmpty(viewModel.EntriesValidationMessage);
+        Assert.NotEmpty(viewModel.SizeValidationMessage);
+        viewModel.NextCommand.Execute(null);
+        Assert.True(viewModel.IsLimitsStep);
+        Assert.False(viewModel.ShowFeedback);
+
+        viewModel.EntriesPerPart = "2";
+        Assert.Empty(viewModel.EntriesValidationMessage);
+        Assert.NotEmpty(viewModel.SizeValidationMessage);
+        viewModel.PartSize = "1";
+        Assert.Empty(viewModel.SizeValidationMessage);
+        viewModel.NextCommand.Execute(null);
+        Assert.True(viewModel.IsOutputStep);
+    }
+
+    [Fact]
     public async Task FolderPickerPreservesThePathOnCancelAndReportsUnavailableOrNonlocalSelection()
     {
         var viewModel = new SplitDialogViewModel(

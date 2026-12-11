@@ -47,11 +47,15 @@
                 <TextBlock TextWrapping="Wrap" Text="{Binding EntrySummary}" />
                 <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
                     <input:LabeledTextBox Name="EntriesInput" Label="{i18n:Translate {x:Static loc:SplitKeys.EntriesPerPart}, Namespace={x:Static loc:SplitKeys.Namespace}}"
+                                          Tooltip="{Binding EntriesValidationMessage}"
+                                          State="{Binding EntriesValidationMessage, Converter={x:Static input:LabeledTextBox.ErrorStateFromTooltip}}"
                                           Text="{Binding EntriesPerPart, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SkySpaceXs}">
                         <input:LabeledTextBox Name="SizeInput" Label="{i18n:Translate {x:Static loc:SplitKeys.PartSize}, Namespace={x:Static loc:SplitKeys.Namespace}}"
+                                          Tooltip="{Binding SizeValidationMessage}"
+                                          State="{Binding SizeValidationMessage, Converter={x:Static input:LabeledTextBox.ErrorStateFromTooltip}}"
                                           Text="{Binding PartSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         <ComboBox Name="SizeUnitPicker" Grid.Column="1" VerticalAlignment="Bottom" MinWidth="{DynamicResource SkyWizardButtonMinWidth}"
                                   ItemsSource="{Binding SizeUnits}"

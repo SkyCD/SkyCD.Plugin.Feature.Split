@@ -75,9 +75,9 @@ public sealed partial class SplitDialogViewModel : ObservableObject
     [ObservableProperty] private string outputFolder;
     [ObservableProperty] private string fileNamePattern;
     [ObservableProperty] private SplitFormatOption? selectedSplitFormat;
-    [ObservableProperty] private string entriesPerPart = "1000";
-    [ObservableProperty] private string partSize = string.Empty;
-    [ObservableProperty] private string partSizeUnit = "MB";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(EntriesValidationMessage))] private string entriesPerPart = "1000";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SizeValidationMessage))] private string partSize = string.Empty;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SizeValidationMessage))] private string partSizeUnit = "MB";
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SplitCommand), nameof(CancelCommand))]
     private bool isBusy;
     [ObservableProperty] private bool isPlanning;
@@ -103,7 +103,10 @@ public sealed partial class SplitDialogViewModel : ObservableObject
                 : ErrorText + Environment.NewLine + Environment.NewLine + CleanupWarning;
         }
     }
-    [ObservableProperty] private (string Field, string Message)? fieldValidation;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowFeedback))] private (string Field, string Message)? fieldValidation;
+
+    public string EntriesValidationMessage => TryEntryLimit(out _, out var failure) ? string.Empty : failure;
+    public string SizeValidationMessage => TrySizeLimit(out _, out var failure, out _) ? string.Empty : failure;
 
     public enum WizardPage
     {
@@ -138,7 +141,8 @@ public sealed partial class SplitDialogViewModel : ObservableObject
 
     /// <summary>Gets whether the inline feedback panel below the page content is shown; the results
     /// step shows its feedback inside the result counts instead.</summary>
-    public bool ShowFeedback => !IsSummaryStep && FeedbackText.Length > 0;
+    public bool ShowFeedback => !IsSummaryStep && FeedbackText.Length > 0 &&
+        !(IsLimitsStep && FieldValidation is { Field: nameof(EntriesPerPart) or nameof(PartSize) or nameof(PartSizeUnit) });
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(FeedbackText), nameof(ShowFeedback))]
     private bool requiresCleanupAcknowledgment;
@@ -422,6 +426,8 @@ public sealed partial class SplitDialogViewModel : ObservableObject
     {
         ErrorText = message;
         FieldValidation = (field, message);
+        OnPropertyChanged(nameof(EntriesValidationMessage));
+        OnPropertyChanged(nameof(SizeValidationMessage));
         if (!IsBusy)
         {
             ValidationFailed?.Invoke(field);
@@ -549,9 +555,19 @@ public sealed partial class SplitDialogViewModel : ObservableObject
 
     private bool TryLimits(out int entries, out long bytes, out string failure, out string field)
     {
-        entries = 0;
         bytes = 0;
         field = nameof(EntriesPerPart);
+        if (!TryEntryLimit(out entries, out failure))
+        {
+            return false;
+        }
+
+        return TrySizeLimit(out bytes, out failure, out field);
+    }
+
+    private bool TryEntryLimit(out int entries, out string failure)
+    {
+        entries = 0;
         var entryText = EntriesPerPart.Trim();
         if (entryText.Length == 0
             || !int.TryParse(entryText, NumberStyles.Integer, CultureInfo.InvariantCulture, out entries)
@@ -563,6 +579,13 @@ public sealed partial class SplitDialogViewModel : ObservableObject
             return false;
         }
 
+        failure = string.Empty;
+        return true;
+    }
+
+    private bool TrySizeLimit(out long bytes, out string failure, out string field)
+    {
+        bytes = 0;
         field = nameof(PartSize);
         var sizeText = PartSize.Trim();
         if (sizeText.Length == 0)
