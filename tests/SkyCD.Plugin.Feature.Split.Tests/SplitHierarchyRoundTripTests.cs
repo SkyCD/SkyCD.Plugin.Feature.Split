@@ -19,7 +19,7 @@ public sealed class SplitHierarchyRoundTripTests
 {
     [Theory]
     [InlineData("legacy-ascd")]
-    public async Task Split_PreservesLocalParentLinksAndReportsTheDetachedFolder(string formatId)
+    public async Task Split_PreservesParentLinksAcrossParts(string formatId)
     {
         using var workspace = new TestWorkspace();
         var manager = new FileFormatManager([
@@ -32,11 +32,10 @@ public sealed class SplitHierarchyRoundTripTests
         var firstPart = await HostCatalogPayload.ReadRecordsAsync(manager, parts[0].Path, formatId);
         var secondPart = await HostCatalogPayload.ReadRecordsAsync(manager, parts[1].Path, formatId);
         Assert.Equal([("first", "root"), ("root", "")], firstPart.Select(Links).OrderBy(link => link.Id));
-        Assert.Equal([("second", "subfolder"), ("subfolder", "")],
+        Assert.Equal([("root", ""), ("second", "subfolder"), ("subfolder", "root")],
             secondPart.Select(Links).OrderBy(link => link.Id));
         Assert.Equal("root", catalog.Documents[2].ParentId);
-        var warning = Assert.Single(warnings);
-        Assert.Equal(1, warning.PromotedEntryCount);
+        Assert.Empty(warnings);
         if (formatId == "legacy-ascd")
         {
             var file = Assert.Single(secondPart, record => record.Id == "second");

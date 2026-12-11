@@ -70,6 +70,7 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
         }
 
         var writer = getWriter();
+        var sourceById = entries.ToDictionary(entry => entry.Id, StringComparer.Ordinal);
         var staging = Directory.CreateTempSubdirectory("skycd-split-");
         try
         {
@@ -94,7 +95,7 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
                     while (true)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
-                        var records = SelectPart(entries, first, count).ToAsyncEnumerable();
+                        var records = SelectPartForWrite(entries, sourceById, first, count, request.FormatId).ToAsyncEnumerable();
                         try
                         {
                             await writer.WriteAsync(trialPath, records, cancellationToken: cancellationToken)
@@ -192,8 +193,9 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
             targets.Add(target);
         }
 
+        var sourceById = entries.ToDictionary(entry => entry.Id, StringComparer.Ordinal);
         var parts = plans.Select(plan => (plan.FileName,
-            Records: SelectPart(entries, plan.FirstEntry, plan.EntryCount).ToAsyncEnumerable())).ToArray();
+            Records: SelectPartForWrite(entries, sourceById, plan.FirstEntry, plan.EntryCount, request.FormatId).ToAsyncEnumerable())).ToArray();
         cancellationToken.ThrowIfCancellationRequested();
         var writer = GetWriter();
         var losses = new List<FileFormatDataLossItem>();
@@ -205,24 +207,10 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
         }
 
         var formatLosses = CombineLosses(losses);
-        var promoted = 0;
-        if (!IsLegacyPathFormat(request.FormatId))
-        {
-            var sourceIds = entries.Select(entry => entry.Id).ToHashSet(StringComparer.Ordinal);
-            for (var index = 0; index < plans.Count; index++)
-            {
-                var plan = plans[index];
-                var selection = SelectPart(entries, plan.FirstEntry, plan.EntryCount);
-                var partIds = selection.Select(entry => entry.Id).ToHashSet(StringComparer.Ordinal);
-                promoted += selection.Count(entry =>
-                    entry.ParentId is { } parent && sourceIds.Contains(parent) && !partIds.Contains(parent));
-            }
-        }
-
-        if (promoted > 0 || formatLosses.Count > 0)
+        if (formatLosses.Count > 0)
         {
             var displayName = writer.SupportedFormat.DisplayName;
-            if (!await confirmLoss(new SplitDataLossPreview(displayName, formatLosses, promoted)).ConfigureAwait(false))
+            if (!await confirmLoss(new SplitDataLossPreview(displayName, formatLosses, 0)).ConfigureAwait(false))
             {
                 throw new OperationCanceledException("The split was declined at the data-loss confirmation.");
             }
@@ -414,6 +402,33 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
         {
             yield return entries[index];
         }
+    }
+
+    private static IEnumerable<CatalogRecord> SelectPartForWrite(
+        IReadOnlyList<CatalogRecord> entries, IReadOnlyDictionary<string, CatalogRecord> byId,
+        int first, int count, string formatId)
+    {
+        var selected = SelectPart(entries, first, count).ToArray();
+        if (IsLegacyPathFormat(formatId))
+        {
+            return selected;
+        }
+
+        // Ancestors are context, not additional entries assigned to this part.
+        var included = selected.Select(entry => entry.Id).ToHashSet(StringComparer.Ordinal);
+        var ancestors = new List<CatalogRecord>();
+        foreach (var entry in selected)
+        {
+            var parentId = entry.ParentId;
+            while (parentId is not null && byId.TryGetValue(parentId, out var parent) && included.Add(parentId))
+            {
+                ancestors.Add(parent);
+                parentId = parent.ParentId;
+            }
+        }
+
+        ancestors.Reverse();
+        return ancestors.Concat(selected);
     }
 
     private static bool IsInside(string path, string folder)

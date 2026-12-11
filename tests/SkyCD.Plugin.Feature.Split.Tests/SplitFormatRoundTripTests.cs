@@ -190,9 +190,10 @@ public sealed class SplitFormatRoundTripTests
         Assert.Equal(24L, child.Size);
 
         var secondPart = await HostCatalogPayload.LoadAsync(formats, split.Parts[1].Path);
-        var detached = Assert.Single(secondPart);
+        var detached = Assert.Single(secondPart, document => document.Id == "second");
         Assert.Equal("second", detached.Id);
-        Assert.Null(detached.ParentId);
+        Assert.Equal("archive", detached.ParentId);
+        Assert.Contains(secondPart, document => document.Id == "archive");
         Assert.Equal(36L, detached.Size);
     }
 
