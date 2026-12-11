@@ -16,6 +16,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Input.Raw;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -59,6 +60,7 @@ public sealed class SplitWindowTests
         Assert.Equal(wizard.Pages.Count, wizard.Pages.Select(page => page.Image).Distinct().Count());
         Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(artwork));
         Assert.False(artwork.IsHitTestVisible);
+        Assert.Equal(BitmapInterpolationMode.HighQuality, RenderOptions.GetBitmapInterpolationMode(artwork));
         var imageSize = artwork.Source!.Size;
         var expectedWidth = Math.Min(column.Bounds.Height * imageSize.Width / imageSize.Height, editor.Bounds.Width * 0.28);
         Assert.InRange(Math.Abs(column.Bounds.Width - expectedWidth), 0, 1);

@@ -8,6 +8,8 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using SkyCD.Plugin.Feature.Split.Localization;
@@ -51,6 +53,7 @@ public partial class SplitEditor : UserControl
         body.RowDefinitions = new RowDefinitions("*,Auto");
         var artworkPanel = Wizard.FindControl<Border>("ArtPanel")!;
         var artwork = Wizard.FindControl<Image>("ArtImage")!;
+        RenderOptions.SetBitmapInterpolationMode(artwork, BitmapInterpolationMode.HighQuality);
         artworkPanel.SizeChanged += (_, _) =>
         {
             if (artwork.Source is { Size.Width: > 0, Size.Height: > 0 } source && artworkPanel.Bounds.Height > 0)
