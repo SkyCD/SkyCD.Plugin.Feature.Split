@@ -50,7 +50,7 @@ public sealed class SplitEditorLayoutTests
     public void FormUsesSharedWizardPagesWithPerStepArtAndSplitAction()
     {
         var wizard = Assert.Single(ReadSplitEditor().Elements(), element => element.Name.LocalName == "WizardView");
-        var pages = wizard.Elements().ToArray();
+        var pages = wizard.Elements().Where(element => !element.Name.LocalName.Contains('.')).ToArray();
 
         Assert.Equal(new[] { "Welcome", "Limits", "Output", "Progress", "Summary" },
             pages.Select(page => (string?)page.Attribute("Step")));
