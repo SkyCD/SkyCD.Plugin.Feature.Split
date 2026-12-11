@@ -24,6 +24,52 @@ public class SplitDialogViewModelTests
     static SplitDialogViewModelTests() => SplitTestLocalization.EnsureRegistered();
 
     [Fact]
+    public void LimitValidationReportsBothFieldsAndClearsEachAfterCorrection()
+    {
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "catalog", 3, "output", [Scd], Scd.FormatId, UnusedRunner);
+        viewModel.NextCommand.Execute(null);
+        viewModel.EntriesPerPart = string.Empty;
+        viewModel.PartSize = "invalid";
+
+        Assert.NotEmpty(viewModel.EntriesValidationMessage);
+        Assert.NotEmpty(viewModel.SizeValidationMessage);
+        viewModel.NextCommand.Execute(null);
+        Assert.True(viewModel.IsLimitsStep);
+        Assert.False(viewModel.ShowFeedback);
+
+        viewModel.EntriesPerPart = "2";
+        Assert.Empty(viewModel.EntriesValidationMessage);
+        Assert.NotEmpty(viewModel.SizeValidationMessage);
+        viewModel.PartSize = "1";
+        Assert.Empty(viewModel.SizeValidationMessage);
+        viewModel.NextCommand.Execute(null);
+        Assert.True(viewModel.IsOutputStep);
+    }
+
+    [Fact]
+    public async Task OutputValidationReportsEachFieldAndClearsAfterCorrection()
+    {
+        using var workspace = new TestWorkspace();
+        var viewModel = new SplitDialogViewModel(
+            SplitTranslations.Provider, "catalog", 3, workspace.Root, [Scd], Scd.FormatId, UnusedRunner);
+        viewModel.NextCommand.Execute(null);
+        viewModel.NextCommand.Execute(null);
+        viewModel.OutputFolder = string.Empty;
+        viewModel.FileNamePattern = string.Empty;
+        Assert.NotEmpty(viewModel.OutputFolderValidationMessage);
+        Assert.NotEmpty(viewModel.PatternValidationMessage);
+
+        await viewModel.SplitCommand.ExecuteAsync(null);
+        Assert.False(viewModel.ShowFeedback);
+        viewModel.OutputFolder = workspace.Root;
+        Assert.Empty(viewModel.OutputFolderValidationMessage);
+        Assert.NotEmpty(viewModel.PatternValidationMessage);
+        viewModel.FileNamePattern = "part #N.scd";
+        Assert.Empty(viewModel.PatternValidationMessage);
+    }
+
+    [Fact]
     public async Task FolderPickerPreservesThePathOnCancelAndReportsUnavailableOrNonlocalSelection()
     {
         var viewModel = new SplitDialogViewModel(

@@ -72,12 +72,12 @@ public sealed partial class SplitDialogViewModel : ObservableObject
 
     internal event Action<string>? ValidationFailed;
 
-    [ObservableProperty] private string outputFolder;
-    [ObservableProperty] private string fileNamePattern;
-    [ObservableProperty] private SplitFormatOption? selectedSplitFormat;
-    [ObservableProperty] private string entriesPerPart = "1000";
-    [ObservableProperty] private string partSize = string.Empty;
-    [ObservableProperty] private string partSizeUnit = "MB";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(OutputFolderValidationMessage))] private string outputFolder;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PatternValidationMessage))] private string fileNamePattern;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PatternValidationMessage))] private SplitFormatOption? selectedSplitFormat;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(EntriesValidationMessage))] private string entriesPerPart = "1000";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SizeValidationMessage))] private string partSize = string.Empty;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SizeValidationMessage))] private string partSizeUnit = "MB";
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SplitCommand), nameof(CancelCommand))]
     private bool isBusy;
     [ObservableProperty] private bool isPlanning;
@@ -103,7 +103,16 @@ public sealed partial class SplitDialogViewModel : ObservableObject
                 : ErrorText + Environment.NewLine + Environment.NewLine + CleanupWarning;
         }
     }
-    [ObservableProperty] private (string Field, string Message)? fieldValidation;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowFeedback), nameof(OutputFolderValidationMessage), nameof(PatternValidationMessage))]
+    private (string Field, string Message)? fieldValidation;
+
+    public string EntriesValidationMessage => TryEntryLimit(out _, out var failure) ? string.Empty : failure;
+    public string SizeValidationMessage => TrySizeLimit(out _, out var failure, out _) ? string.Empty : failure;
+    public string OutputFolderValidationMessage => FieldValidation is { Field: nameof(OutputFolder) } error
+        ? error.Message : TryOutputFolder(out _, out var failure) ? string.Empty : failure;
+    public string PatternValidationMessage => FieldValidation is { Field: nameof(FileNamePattern) } error
+        ? error.Message : SelectedSplitFormat is not { } format || TryPattern(format, out _, out var failure)
+            ? string.Empty : failure;
 
     public enum WizardPage
     {
@@ -138,7 +147,9 @@ public sealed partial class SplitDialogViewModel : ObservableObject
 
     /// <summary>Gets whether the inline feedback panel below the page content is shown; the results
     /// step shows its feedback inside the result counts instead.</summary>
-    public bool ShowFeedback => !IsSummaryStep && FeedbackText.Length > 0;
+    public bool ShowFeedback => !IsSummaryStep && FeedbackText.Length > 0 &&
+        !(IsLimitsStep && FieldValidation is { Field: nameof(EntriesPerPart) or nameof(PartSize) or nameof(PartSizeUnit) }) &&
+        !(IsOutputStep && FieldValidation is { Field: nameof(OutputFolder) or nameof(FileNamePattern) });
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(FeedbackText), nameof(ShowFeedback))]
     private bool requiresCleanupAcknowledgment;
@@ -422,6 +433,10 @@ public sealed partial class SplitDialogViewModel : ObservableObject
     {
         ErrorText = message;
         FieldValidation = (field, message);
+        OnPropertyChanged(nameof(EntriesValidationMessage));
+        OnPropertyChanged(nameof(SizeValidationMessage));
+        OnPropertyChanged(nameof(OutputFolderValidationMessage));
+        OnPropertyChanged(nameof(PatternValidationMessage));
         if (!IsBusy)
         {
             ValidationFailed?.Invoke(field);
@@ -487,7 +502,33 @@ public sealed partial class SplitDialogViewModel : ObservableObject
         }
 
         field = nameof(OutputFolder);
-        var folder = OutputFolder;
+        if (!TryOutputFolder(out var folder, out failure))
+        {
+            return false;
+        }
+
+        field = nameof(FileNamePattern);
+        if (!TryPattern(format, out var pattern, out failure))
+        {
+            return false;
+        }
+
+        request = new SplitRequest
+        {
+            SourceName = SourceName,
+            OutputFolder = folder,
+            FileNamePattern = pattern,
+            FormatId = format.FormatId,
+            MaxEntriesPerPart = entries,
+            MaxPartSizeBytes = bytes
+        };
+        failure = string.Empty;
+        return true;
+    }
+
+    private bool TryOutputFolder(out string folder, out string failure)
+    {
+        folder = OutputFolder;
         if (string.IsNullOrWhiteSpace(folder))
         {
             failure = Translations.Get(SplitKeys.OutputFolderRequired);
@@ -515,8 +556,13 @@ public sealed partial class SplitDialogViewModel : ObservableObject
             return false;
         }
 
-        field = nameof(FileNamePattern);
-        string pattern;
+        failure = string.Empty;
+        return true;
+    }
+
+    private bool TryPattern(SplitFormatOption format, out string pattern, out string failure)
+    {
+        pattern = string.Empty;
         try
         {
             pattern = SplitPattern.Normalize(FileNamePattern);
@@ -534,24 +580,25 @@ public sealed partial class SplitDialogViewModel : ObservableObject
             return false;
         }
 
-        request = new SplitRequest
-        {
-            SourceName = SourceName,
-            OutputFolder = folder,
-            FileNamePattern = pattern,
-            FormatId = format.FormatId,
-            MaxEntriesPerPart = entries,
-            MaxPartSizeBytes = bytes
-        };
         failure = string.Empty;
         return true;
     }
 
     private bool TryLimits(out int entries, out long bytes, out string failure, out string field)
     {
-        entries = 0;
         bytes = 0;
         field = nameof(EntriesPerPart);
+        if (!TryEntryLimit(out entries, out failure))
+        {
+            return false;
+        }
+
+        return TrySizeLimit(out bytes, out failure, out field);
+    }
+
+    private bool TryEntryLimit(out int entries, out string failure)
+    {
+        entries = 0;
         var entryText = EntriesPerPart.Trim();
         if (entryText.Length == 0
             || !int.TryParse(entryText, NumberStyles.Integer, CultureInfo.InvariantCulture, out entries)
@@ -563,6 +610,13 @@ public sealed partial class SplitDialogViewModel : ObservableObject
             return false;
         }
 
+        failure = string.Empty;
+        return true;
+    }
+
+    private bool TrySizeLimit(out long bytes, out string failure, out string field)
+    {
+        bytes = 0;
         field = nameof(PartSize);
         var sizeText = PartSize.Trim();
         if (sizeText.Length == 0)

@@ -381,9 +381,8 @@ public sealed class SplitWindowTests
             PressEnter(window);
             Assert.Same(entries, window.FocusManager?.GetFocusedElement());
             Assert.Equal(viewModel.ErrorText, entriesPeer.GetHelpText());
-            var error = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(), control =>
-                control.IsEffectivelyVisible && control.Text == viewModel.ErrorText);
-            Assert.Equal(AutomationLiveSetting.Assertive, AutomationProperties.GetLiveSetting(error));
+            Assert.Contains("invalid", entries.Classes);
+            Assert.False(viewModel.ShowFeedback);
             AssertStepArtwork(editor, "Limits");
 
             entries.Text = "5";
@@ -729,9 +728,8 @@ public sealed class SplitWindowTests
                     Assert.NotEmpty(viewModel.ErrorText);
                     Assert.StartsWith(viewModel.ErrorText, ControlAutomationPeer.CreatePeerForElement(pattern).GetHelpText());
                     AssertField(pattern, SplitKeys.FileNamePattern);
-                    var error = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(), label =>
-                        label.IsEffectivelyVisible && label.Text == viewModel.ErrorText);
-                    AssertFitsHorizontally(error);
+                    Assert.Contains("invalid", pattern.Classes);
+                    Assert.False(viewModel.ShowFeedback);
                     pattern.Text = "part #N.json";
                 }
 

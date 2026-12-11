@@ -75,12 +75,26 @@ public partial class SplitEditor : UserControl
             Bindings = { new Binding("."), TranslateExtension.CreateBinding(SplitKeys.Namespace, SplitKeys.Bytes) },
             Converter = new SizeUnitLabelConverter()
         };
-        BindInputHelp(EntriesInput, nameof(SplitDialogViewModel.EntriesPerPart));
-        BindInputHelp(SizeInput, nameof(SplitDialogViewModel.PartSize), SplitKeys.PartSizeHint);
+        SizeInput.Bind(AutomationProperties.HelpTextProperty, new MultiBinding
+        {
+            Bindings =
+            {
+                new Binding(nameof(SplitDialogViewModel.SizeValidationMessage)),
+                TranslateExtension.CreateBinding(SplitKeys.Namespace, SplitKeys.PartSizeHint)
+            },
+            Converter = new LimitHelpConverter()
+        });
         BindInputHelp(SizeUnitPicker, nameof(SplitDialogViewModel.PartSizeUnit));
         BindInputHelp(FormatPicker, nameof(SplitDialogViewModel.SelectedSplitFormat));
-        BindInputHelp(OutputFolderInput, nameof(SplitDialogViewModel.OutputFolder));
-        BindInputHelp(PatternInput, nameof(SplitDialogViewModel.FileNamePattern), SplitKeys.PatternHint);
+        PatternInput.Bind(AutomationProperties.HelpTextProperty, new MultiBinding
+        {
+            Bindings =
+            {
+                new Binding(nameof(SplitDialogViewModel.PatternValidationMessage)),
+                TranslateExtension.CreateBinding(SplitKeys.Namespace, SplitKeys.PatternHint)
+            },
+            Converter = new LimitHelpConverter()
+        });
     }
 
     private static void BindInputHelp(Control input, string field, string? hintKey = null)
@@ -104,6 +118,16 @@ public partial class SplitEditor : UserControl
         {
             var unit = values[0] as string;
             return unit == "Bytes" ? values[1] as string ?? unit : unit;
+        }
+    }
+
+    private sealed class LimitHelpConverter : IMultiValueConverter
+    {
+        public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+        {
+            var error = values[0] as string;
+            var hint = values[1] as string;
+            return string.IsNullOrEmpty(error) ? hint : error + Environment.NewLine + hint;
         }
     }
 
