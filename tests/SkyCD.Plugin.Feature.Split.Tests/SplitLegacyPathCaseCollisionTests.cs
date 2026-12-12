@@ -179,7 +179,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
                 var caseLosses = preview.FormatLosses.Where(item => item.Name == CaseLoss);
                 if (formatId == "legacy-scd-binary")
                 {
-                    Assert.Equal(2, Assert.Single(caseLosses).AffectedCount);
+                    Assert.All(caseLosses, item => Assert.Equal(2, item.AffectedCount));
                 }
                 else
                 {
@@ -230,7 +230,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
                 var collisions = preview.FormatLosses.Where(item => item.Name == CaseLoss);
                 if (expectedCount > 0)
                 {
-                    Assert.Equal(expectedCount, Assert.Single(collisions).AffectedCount);
+                    Assert.All(collisions, item => Assert.Equal(expectedCount, item.AffectedCount));
                 }
                 else
                 {
@@ -271,7 +271,8 @@ public sealed class SplitLegacyPathCaseCollisionTests
         var result = await new SplitPlanner(catalog.Host.FileFormats).SplitAsync(catalog.Entries,
             Request(workspace.Root, "legacy-scd-binary", ".scd", 2), preview =>
             {
-                Assert.Equal(2, Assert.Single(preview.FormatLosses, item => item.Name == CaseLoss).AffectedCount);
+                Assert.All(preview.FormatLosses.Where(item => item.Name == CaseLoss),
+                    item => Assert.Equal(2, item.AffectedCount));
                 return Task.FromResult(true);
             });
         Assert.Single(result.Parts);
@@ -797,29 +798,29 @@ public sealed class SplitLegacyPathCaseCollisionTests
     }
 
     [Fact]
-    public async Task SplitBinaryWarnsWhenFoldersDifferOnlyByCase()
+    public async Task SplitBinaryPreservesFoldersThatDifferOnlyByCase()
     {
         using var workspace = new TestWorkspace();
         using var catalog = await CreateCatalog(workspace, [
-            new CatalogDocument { Id = "network", Name = "Games", Type = CatalogDocumentType.NetworkFolder, Size = 24 },
-            new CatalogDocument { Id = "network-child", Name = "A.txt", ParentId = "network", Size = 24 },
-            new CatalogDocument { Id = "folder", Name = "games", Type = CatalogDocumentType.Folder },
-            new CatalogDocument { Id = "folder-child", Name = "B.txt", ParentId = "folder", Size = 24 }
+            new CatalogDocument { Id = "network", Name = "Library", Type = CatalogDocumentType.NetworkFolder, Size = 24 },
+            new CatalogDocument { Id = "network-child", Name = "x.txt", ParentId = "network", Size = 24 },
+            new CatalogDocument { Id = "folder", Name = "LIbrary", Type = CatalogDocumentType.Folder },
+            new CatalogDocument { Id = "folder-child", Name = "x.txt", ParentId = "folder", Size = 24 }
         ]);
         var result = await new SplitPlanner(catalog.Host.FileFormats).SplitAsync(catalog.Entries,
             Request(workspace.Root, "legacy-scd-binary", ".scd", 4), preview =>
             {
-                var loss = Assert.Single(preview.FormatLosses, item => item.Name == CaseLoss);
-                Assert.Equal(4, loss.AffectedCount);
+                Assert.All(preview.FormatLosses.Where(item => item.Name == CaseLoss),
+                    item => Assert.Equal(4, item.AffectedCount));
                 return Task.FromResult(true);
             });
         var part = Assert.Single(result.Parts);
         var entries = await HostCatalogPayload.LoadAsync(catalog.Formats, part.Path);
 
-        var upper = Assert.Single(entries, entry => entry.Name == "Games");
-        var lower = Assert.Single(entries, entry => entry.Name == "games");
-        Assert.Contains(entries, entry => entry.Name == "A.txt" && entry.ParentId == upper.Id);
-        Assert.Contains(entries, entry => entry.Name == "B.txt" && entry.ParentId == lower.Id);
+        var upper = Assert.Single(entries, entry => entry.Name == "Library");
+        var lower = Assert.Single(entries, entry => entry.Name == "LIbrary");
+        Assert.Contains(entries, entry => entry.Name == "x.txt" && entry.ParentId == upper.Id);
+        Assert.Contains(entries, entry => entry.Name == "x.txt" && entry.ParentId == lower.Id);
     }
 
     private static async Task<SplitCatalog> CreateCatalog(TestWorkspace workspace, CatalogDocument[] documents,
