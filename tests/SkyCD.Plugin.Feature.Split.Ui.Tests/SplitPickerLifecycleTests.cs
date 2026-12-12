@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -8,6 +9,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using SkyCD.Plugin.Feature.Split;
 using SkyCD.Plugin.Feature.Split.Localization;
 using SkyCD.Plugin.Feature.Split.Models;
@@ -83,7 +85,7 @@ public sealed class SplitPickerLifecycleTests
         if (leaveOutputStep)
         {
             dialog.ViewModel.BackCommand.Execute(null);
-            dialog.ViewModel.EntriesPerPart = "invalid";
+            dialog.ViewModel.EntriesPerPart = "0";
             dialog.ViewModel.NextCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
         }
@@ -98,7 +100,8 @@ public sealed class SplitPickerLifecycleTests
         {
             Assert.NotEmpty(priorError);
             Assert.Equal(priorError, dialog.ViewModel.ErrorText);
-            Assert.Same(dialog.Editor.FindControl<TextBox>("EntriesInput"), priorFocus);
+            var entries = dialog.Editor.FindControl<SkyNumericUpDown>("EntriesInput")!;
+            Assert.Same(Assert.Single(entries.GetVisualDescendants().OfType<TextBox>()), priorFocus);
             Assert.Same(priorFocus, dialog.Window.FocusManager?.GetFocusedElement());
         }
         else
