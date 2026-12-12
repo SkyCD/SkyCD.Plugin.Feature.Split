@@ -27,7 +27,11 @@ public static class TestAppBuilder
             StatusIconCatalog.RegisterKeys(StatusIconResolver.GetAllKeys());
 
             Styles.Add(new SkyCdTheme());
-            foreach (var style in new[] { "TreeViewStyles", "MenuStyles" })
+            foreach (var style in new[]
+                     {
+                         "TreeViewStyles",
+                         "MenuStyles",
+                     })
             {
                 var uri = new Uri($"avares://SkyCD.App/Styles/{style}.axaml");
                 Styles.Add(new StyleInclude(uri) { Source = uri });

@@ -80,8 +80,7 @@ public sealed class SplitPlugin : IMenuPluginCapability
             return;
         }
 
-        // A catalog can contain the host's Library root without any user entries.
-        if (entries.Count == 0 || (entries.Count == 1 && SplitPlanner.IsLibraryRoot(entries[0])))
+        if (entries.Count == 0)
         {
             await NotifyAsync(context, text.Get(SplitKeys.NoEntries),
                 cancellationToken);

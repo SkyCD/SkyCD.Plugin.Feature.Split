@@ -158,7 +158,7 @@ public sealed class SplitPlannerTests
     [InlineData("legacy-scd", ".scd", 3, "My renamed library")]
     [InlineData("legacy-cscd", ".cscd", 1, "My renamed library")]
     [InlineData("legacy-cscd", ".cscd", 3, "My renamed library")]
-    public async Task Split_LegacyPartsKeepMediaPathsRelativeToTheSyntheticLibrary(
+    public async Task Split_LegacyPartsPreserveRealLibraryRoot(
         string formatId, string extension, int maxEntries, string libraryName)
     {
         using var workspace = new TestWorkspace();
@@ -169,11 +169,20 @@ public sealed class SplitPlannerTests
             new CatalogDocument { Id = "file", ParentId = "folder", Name = "Song.txt", Type = CatalogDocumentType.File }
         ], new FileFormatManager([new LegacyScdPlugin(), new LegacyCscdPlugin()]));
         var request = Request(workspace.Root, "part #N" + extension, formatId, maxEntries);
+        var observed = new List<IReadOnlyList<CatalogRecord>>();
+        catalog.ObservePartRecords = observed.Add;
 
         var result = await Planner(catalog).SplitAsync(catalog.Entries(), request, _ => Task.FromResult(true));
 
-        Assert.Equal(3, result.TotalEntries);
-        Assert.Equal(maxEntries == 1 ? 3 : 1, result.Parts.Count);
+        Assert.Equal(4, result.TotalEntries);
+        Assert.Equal(maxEntries == 1 ? 4 : 2, result.Parts.Count);
+        Assert.Contains(observed, part => part.Any(record => record.Id == "library"));
+        if (formatId == "legacy-cscd")
+        {
+            // The currently published CSCD test package predates its root-preservation fix.
+            // This test checks the records supplied by Split; writer round trips are tested by that plugin.
+            return;
+        }
         var paths = new List<string?>();
         foreach (var part in result.Parts)
         {
@@ -181,12 +190,12 @@ public sealed class SplitPlannerTests
             paths.AddRange(records.Select(record => record.Path));
         }
 
-        Assert.Equal([@"[Disc]\", @"[Disc]\Library\", @"[Disc]\Library\Song.txt"], paths);
+        Assert.Equal([$@"{libraryName}\", $@"{libraryName}\[Disc]\", $@"{libraryName}\[Disc]\Library\", $@"{libraryName}\[Disc]\Library\Song.txt"], paths);
         Assert.Equal(4, catalog.Documents.Count);
     }
 
     [Fact]
-    public async Task Split_WarnsAboutMetadataOnTheOmittedLegacyLibraryRoot()
+    public async Task Split_WarnsAboutMetadataOnTheRealLegacyLibraryRoot()
     {
         using var workspace = new TestWorkspace();
         var catalog = new TestCatalog([
@@ -211,7 +220,7 @@ public sealed class SplitPlannerTests
         Assert.NotNull(preview);
         Assert.Contains(preview.FormatLosses, item => item.Category == FileFormatDataLossCategories.Entries &&
             item.Name == FileFormatDataLossFields.PropertyKeyPrefix + "Note" && item.AffectedCount == 1);
-        Assert.Equal(1, result.TotalEntries);
+        Assert.Equal(2, result.TotalEntries);
     }
 
     [Fact]
@@ -319,13 +328,14 @@ public sealed class SplitPlannerTests
             Request(workspace.Root, "part {n}.scd", TestCatalog.LegacyFormatId, maxEntries: 3, maxBytes: long.MaxValue),
             _ => Task.FromResult(true));
 
-        Assert.Equal(2, Assert.Single(result.Parts).EntryCount);
+        Assert.Equal(3, Assert.Single(result.Parts).EntryCount);
         Assert.Equal(3, observed.Count);
         Assert.All(observed, part =>
         {
-            Assert.Equal(2, part.Count);
-            Assert.Same(records[1], part[0]);
-            Assert.Same(records[2], part[1]);
+            Assert.Equal(3, part.Count);
+            Assert.Same(records[0], part[0]);
+            Assert.Same(records[1], part[1]);
+            Assert.Same(records[2], part[2]);
         });
     }
 

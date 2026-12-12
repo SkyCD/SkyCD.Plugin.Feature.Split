@@ -151,7 +151,6 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(confirmLoss);
         cancellationToken.ThrowIfCancellationRequested();
-        entries = OmitLegacyLibraryRoot(entries, request.FormatId);
         if (entries.Count == 0)
         {
             throw new ArgumentException("Splitting needs at least one catalog entry.", nameof(entries));
@@ -371,14 +370,6 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
 
     private static bool IsLegacyPathFormat(string formatId) =>
         formatId.ToLowerInvariant() is "legacy-scd" or "legacy-cscd" or "legacy-scd-binary";
-
-    // Legacy path-only formats reconstruct the Library wrapper when reopened.
-    internal static bool IsLibraryRoot(CatalogRecord entry) =>
-        entry is { Id: "library", ParentId: null, Kind: CatalogRecordKind.Folder };
-
-    private static IReadOnlyList<CatalogRecord> OmitLegacyLibraryRoot(
-        IReadOnlyList<CatalogRecord> entries, string formatId) =>
-        IsLegacyPathFormat(formatId) ? entries.Where(entry => !IsLibraryRoot(entry)).ToArray() : entries;
 
     private void PublishPart(string stagedPath, string target)
     {
