@@ -37,6 +37,7 @@ using SkyCD.SDK.Capabilities.Ui;
 using SkyCD.TestSupport;
 using SkyCD.UI.Controls.Wizards;
 using SkyCD.UI.Dialogs;
+using SkyCD.UI.Controls.Inputs;
 using SkyCD.UI.Localization;
 using Xunit;
 
@@ -500,7 +501,9 @@ public sealed class SplitWindowTests
                     Assert.Contains(expectedMessage, viewModel.ErrorText, StringComparison.Ordinal);
                     Assert.True(viewModel.IsSummaryStep);
                     Assert.Equal(pattern, viewModel.FileNamePattern);
-                    var field = editor.FindControl<TextBox>(fieldName)!;
+                    var field = fieldName == "OutputFolderInput"
+                        ? editor.FindControl<FolderPicker>("OutputFolderPicker")!.FindControl<TextBox>("PathEditor")!
+                        : editor.FindControl<TextBox>(fieldName)!;
                     Assert.StartsWith(viewModel.ErrorText,
                         ControlAutomationPeer.CreatePeerForElement(field).GetHelpText());
                     var counts = editor.FindControl<Border>("ResultCounts")!;
@@ -681,7 +684,7 @@ public sealed class SplitWindowTests
             var size = editor.FindControl<TextBox>("SizeInput")!;
             var units = editor.FindControl<ComboBox>("SizeUnitPicker")!;
             var format = editor.FindControl<ComboBox>("FormatPicker")!;
-            var folder = editor.FindControl<TextBox>("OutputFolderInput")!;
+            var folder = editor.FindControl<FolderPicker>("OutputFolderPicker")!.FindControl<TextBox>("PathEditor")!;
             var pattern = editor.FindControl<TextBox>("PatternInput")!;
 
             viewModel.NextCommand.Execute(null);
@@ -699,8 +702,8 @@ public sealed class SplitWindowTests
 
                 viewModel.NextCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
-                var browse = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
-                    button.IsEffectivelyVisible && Equals(button.Content, localization.Get(UiKeys.Browse)));
+                var browse = editor.FindControl<FolderPicker>("OutputFolderPicker")!.FindControl<Button>("BrowseButton")!;
+                Assert.True(browse.IsEffectivelyVisible);
                 AssertField(format, SplitKeys.SavingFormat);
                 AssertField(folder, SplitKeys.OutputFolder);
                 AssertField(pattern, SplitKeys.FileNamePattern);
@@ -809,7 +812,7 @@ public sealed class SplitWindowTests
             viewModel.NextCommand.Execute(null);
             viewModel.NextCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
-            var folder = editor.FindControl<TextBox>("OutputFolderInput")!;
+            var folder = editor.FindControl<FolderPicker>("OutputFolderPicker")!.FindControl<TextBox>("PathEditor")!;
             var pattern = editor.FindControl<TextBox>("PatternInput")!;
             var split = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
                 button.IsEffectivelyVisible && button.Name == "NextButton");
