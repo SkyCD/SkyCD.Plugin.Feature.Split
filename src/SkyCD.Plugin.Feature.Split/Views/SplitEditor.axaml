@@ -104,7 +104,6 @@
                                         Label="{i18n:Translate {x:Static loc:SplitKeys.OutputFolder}, Namespace={x:Static loc:SplitKeys.Namespace}}"
                                         FolderPath="{Binding OutputFolder, UpdateSourceTrigger=PropertyChanged}"
                                         ValidationMessage="{Binding OutputFolderValidationMessage}"
-                                        BrowseText="{i18n:Translate {x:Static i18n:UiKeys.Browse}}"
                                         BrowseRequested="OnBrowseClicked" />
                 </StackPanel>
 

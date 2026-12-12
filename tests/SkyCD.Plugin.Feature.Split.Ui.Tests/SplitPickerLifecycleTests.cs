@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -9,7 +8,6 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 using SkyCD.Plugin.Feature.Split;
 using SkyCD.Plugin.Feature.Split.Localization;
 using SkyCD.Plugin.Feature.Split.Models;
@@ -177,8 +175,9 @@ public sealed class SplitPickerLifecycleTests
 
         internal void Browse()
         {
-            var browse = Editor.GetVisualDescendants().OfType<Button>().Single(button =>
-                button.IsEffectivelyVisible && Equals(button.Content, localization.Get(UiKeys.Browse)));
+            var picker = Editor.FindControl<FolderPicker>("OutputFolderPicker")!;
+            var browse = picker.FindControl<Button>("BrowseButton")!;
+            Assert.True(browse.IsEffectivelyVisible);
             browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         }
 

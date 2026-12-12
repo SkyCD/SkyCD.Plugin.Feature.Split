@@ -702,8 +702,8 @@ public sealed class SplitWindowTests
 
                 viewModel.NextCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
-                var browse = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
-                    button.IsEffectivelyVisible && Equals(button.Content, localization.Get(UiKeys.Browse)));
+                var browse = editor.FindControl<FolderPicker>("OutputFolderPicker")!.FindControl<Button>("BrowseButton")!;
+                Assert.True(browse.IsEffectivelyVisible);
                 AssertField(format, SplitKeys.SavingFormat);
                 AssertField(folder, SplitKeys.OutputFolder);
                 AssertField(pattern, SplitKeys.FileNamePattern);
