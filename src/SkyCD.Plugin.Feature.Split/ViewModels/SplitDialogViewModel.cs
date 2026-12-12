@@ -75,7 +75,8 @@ public sealed partial class SplitDialogViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(OutputFolderValidationMessage))] private string outputFolder;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(PatternValidationMessage))] private string fileNamePattern;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(PatternValidationMessage))] private SplitFormatOption? selectedSplitFormat;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(EntriesValidationMessage))] private string entriesPerPart = "1000";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(EntriesValidationMessage), nameof(EntriesPerPartValue))]
+    private string entriesPerPart = "1000";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(SizeValidationMessage))] private string partSize = string.Empty;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(SizeValidationMessage))] private string partSizeUnit = "MB";
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SplitCommand), nameof(CancelCommand))]
@@ -107,6 +108,13 @@ public sealed partial class SplitDialogViewModel : ObservableObject
     private (string Field, string Message)? fieldValidation;
 
     public string EntriesValidationMessage => TryEntryLimit(out _, out var failure) ? string.Empty : failure;
+
+    public decimal? EntriesPerPartValue
+    {
+        get => int.TryParse(EntriesPerPart, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : null;
+        set => EntriesPerPart = value?.ToString("0", CultureInfo.InvariantCulture) ?? string.Empty;
+    }
+
     public string SizeValidationMessage => TrySizeLimit(out _, out var failure, out _) ? string.Empty : failure;
     public string OutputFolderValidationMessage => FieldValidation is { Field: nameof(OutputFolder) } error
         ? error.Message : TryOutputFolder(out _, out var failure) ? string.Empty : failure;

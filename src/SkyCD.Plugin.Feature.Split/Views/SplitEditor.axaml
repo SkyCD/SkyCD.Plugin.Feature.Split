@@ -58,10 +58,12 @@
                            Text="{i18n:Translate {x:Static loc:SplitKeys.LimitsStep}, Namespace={x:Static loc:SplitKeys.Namespace}}" />
                 <TextBlock TextWrapping="Wrap" Text="{Binding EntrySummary}" />
                 <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
-                    <input:LabeledTextBox Name="EntriesInput" Label="{i18n:Translate {x:Static loc:SplitKeys.EntriesPerPart}, Namespace={x:Static loc:SplitKeys.Namespace}}"
-                                          Tooltip="{Binding EntriesValidationMessage}"
-                                          State="{Binding EntriesValidationMessage, Converter={x:Static input:LabeledTextBox.ErrorStateFromTooltip}}"
-                                          Text="{Binding EntriesPerPart, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <input:LabeledInput Label="{i18n:Translate {x:Static loc:SplitKeys.EntriesPerPart}, Namespace={x:Static loc:SplitKeys.Namespace}}"
+                                        Tooltip="{Binding EntriesValidationMessage}"
+                                        State="{Binding EntriesValidationMessage, Converter={x:Static input:LabeledInput.ErrorStateFromTooltip}}">
+                        <input:SkyNumericUpDown Name="EntriesInput" Minimum="0" Maximum="2147483647"
+                                                Value="{Binding EntriesPerPartValue, Mode=TwoWay}" />
+                    </input:LabeledInput>
                 </StackPanel>
                 <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SkySpaceXs}">

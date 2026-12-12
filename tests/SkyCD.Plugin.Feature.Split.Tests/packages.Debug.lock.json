@@ -1711,6 +1711,7 @@
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.1.6, )",
+          "Avalonia.Themes.Simple": "[12.1.6, )",
           "I18Next.Net": "[2.0.0, )",
           "I18Next.Net.Yaml": "[2.0.0, )",
           "IconPacks.Avalonia": "[2.0.0, )",

@@ -321,7 +321,7 @@ public sealed class SplitWindowTests
             [new SplitFormatOption("json", "JSON", "json", [".json"])], "json",
             (_, _, _) => Task.FromResult(new SplitResult([], 0)))
         {
-            EntriesPerPart = "invalid"
+            EntriesPerPart = "0"
         };
         var editor = new SplitEditor { DataContext = viewModel };
         var owner = new Window();
@@ -360,10 +360,11 @@ public sealed class SplitWindowTests
             PressEnter(window);
             Assert.True(viewModel.IsLimitsStep);
             AssertStepArtwork(editor, "Limits");
-            var entries = editor.FindControl<TextBox>("EntriesInput")!;
+            var entries = editor.FindControl<SkyNumericUpDown>("EntriesInput")!;
+            var entriesEditor = Assert.Single(entries.GetVisualDescendants().OfType<TextBox>());
             var format = editor.FindControl<ComboBox>("FormatPicker")!;
             var size = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>(), control =>
-                control.IsEffectivelyVisible && control != entries);
+                control.IsEffectivelyVisible && control != entriesEditor);
             var unit = Assert.Single(editor.GetVisualDescendants().OfType<ComboBox>(), control =>
                 control.IsEffectivelyVisible);
             Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(size)));
@@ -373,20 +374,20 @@ public sealed class SplitWindowTests
             Assert.True(firstAction.Focus());
             PressEnter(window);
             Assert.False(viewModel.IsOutputStep);
-            Assert.Same(entries, window.FocusManager?.GetFocusedElement());
-            Assert.Equal("invalid", entries.Text);
+            Assert.Same(entriesEditor, window.FocusManager?.GetFocusedElement());
+            Assert.Equal("0", entries.Text);
             Assert.NotEmpty(viewModel.ErrorText);
             var entriesPeer = ControlAutomationPeer.CreatePeerForElement(entries);
             Assert.Equal(viewModel.ErrorText, entriesPeer.GetHelpText());
             Assert.True(firstAction.Focus());
             PressEnter(window);
-            Assert.Same(entries, window.FocusManager?.GetFocusedElement());
+            Assert.Same(entriesEditor, window.FocusManager?.GetFocusedElement());
             Assert.Equal(viewModel.ErrorText, entriesPeer.GetHelpText());
             Assert.Contains("invalid", entries.Classes);
             Assert.False(viewModel.ShowFeedback);
             AssertStepArtwork(editor, "Limits");
 
-            entries.Text = "5";
+            entries.Value = 5;
             Assert.Empty(viewModel.ErrorText);
             Assert.True(string.IsNullOrEmpty(entriesPeer.GetHelpText()));
             size.Text = "invalid";
@@ -427,7 +428,7 @@ public sealed class SplitWindowTests
             PressEnter(window);
             Dispatcher.UIThread.RunJobs();
             Assert.False(viewModel.IsOutputStep);
-            Assert.Same(entries, window.FocusManager?.GetFocusedElement());
+            Assert.Same(entriesEditor, window.FocusManager?.GetFocusedElement());
 
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             await showing.WaitAsync(TimeSpan.FromSeconds(5));
@@ -680,7 +681,7 @@ public sealed class SplitWindowTests
             Dispatcher.UIThread.RunJobs();
             var window = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
             var brand = GetWizard(editor).FindControl<Border>("ArtPanel")!;
-            var entries = editor.FindControl<TextBox>("EntriesInput")!;
+            var entries = editor.FindControl<SkyNumericUpDown>("EntriesInput")!;
             var size = editor.FindControl<TextBox>("SizeInput")!;
             var units = editor.FindControl<ComboBox>("SizeUnitPicker")!;
             var format = editor.FindControl<ComboBox>("FormatPicker")!;

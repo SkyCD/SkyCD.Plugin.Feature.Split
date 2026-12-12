@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
+using System.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -12,6 +13,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using SkyCD.Plugin.Feature.Split.Localization;
 using SkyCD.Plugin.Feature.Split.ViewModels;
 using SkyCD.UI.Controls.Wizards;
@@ -306,7 +308,7 @@ public partial class SplitEditor : UserControl
             Control? target = boundViewModel switch
             {
                 { IsWelcomeStep: true } => WelcomeHeading,
-                { IsLimitsStep: true } => EntriesInput,
+                { IsLimitsStep: true } => GetEntriesFocusTarget(),
                 { IsOutputStep: true } => FormatPicker,
                 { IsProgressStep: true } => ProgressPage.FindControl<TextBlock>("TitleHost"),
                 { RequiresCleanupAcknowledgment: true } => ResultMessage,
@@ -328,7 +330,7 @@ public partial class SplitEditor : UserControl
 
         Control? input = field switch
         {
-            nameof(SplitDialogViewModel.EntriesPerPart) => EntriesInput,
+            nameof(SplitDialogViewModel.EntriesPerPart) => GetEntriesFocusTarget(),
             nameof(SplitDialogViewModel.PartSize) => SizeInput,
             nameof(SplitDialogViewModel.PartSizeUnit) => SizeUnitPicker,
             nameof(SplitDialogViewModel.SelectedSplitFormat) => FormatPicker,
@@ -338,6 +340,13 @@ public partial class SplitEditor : UserControl
         input?.Focus();
         input?.BringIntoView();
     }, DispatcherPriority.Loaded);
+
+    private Control GetEntriesFocusTarget()
+    {
+        EntriesInput.ApplyTemplate();
+        return EntriesInput.GetVisualDescendants().FirstOrDefault(child => child is TextBox { Name: "PART_TextBox" })
+            as Control ?? EntriesInput;
+    }
 
     private async void OnBrowseClicked(object? sender, RoutedEventArgs e)
     {
