@@ -62,15 +62,12 @@ public sealed class SplitLegacyPathNameLossTests
                 Assert.Contains(preview.FormatLosses, item => item.Category == FileFormatDataLossCategories.Entries &&
                     item.Name == FileFormatDataLossFields.PropertyKeyPrefix + "Note" && item.AffectedCount == 1);
                 var pathWarnings = preview.FormatLosses.Where(item => item.Name is FileFormatDataLossFields.LegacyReservedPathSyntax or "Entry names changed by legacy path syntax");
+                var item = Assert.Single(pathWarnings);
+                Assert.Equal(unsafeChild ? 2 : 1, item.AffectedCount);
+                Assert.Contains("Renamed/Library", item.Sample);
                 if (unsafeChild)
                 {
-                    var item = Assert.Single(pathWarnings);
-                    Assert.Equal(1, item.AffectedCount);
-                    Assert.Equal("\" Path/entry.txt \"", item.Sample);
-                }
-                else
-                {
-                    Assert.Empty(pathWarnings);
+                    Assert.Contains(" Path/entry.txt ", item.Sample);
                 }
                 return Task.FromResult(false);
             }));

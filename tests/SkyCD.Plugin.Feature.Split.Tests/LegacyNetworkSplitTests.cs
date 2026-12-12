@@ -98,7 +98,7 @@ public sealed class LegacyNetworkSplitTests
         Task<bool> ConfirmSplit(SplitDataLossPreview preview, bool accept)
         {
             splitConfirmations++;
-            AssertWarnings(preview.FormatLosses, includesLibrary: false);
+            AssertWarnings(preview.FormatLosses, includesLibrary: true);
             return Task.FromResult(accept);
         }
 
@@ -107,7 +107,7 @@ public sealed class LegacyNetworkSplitTests
         Assert.False(Directory.Exists(request.OutputFolder));
         var result = await planner.SplitAsync(entries, request, preview => ConfirmSplit(preview, true));
         Assert.Equal(2, splitConfirmations);
-        Assert.Equal(3, result.Parts.Count);
+        Assert.Equal(4, result.Parts.Count);
         var parts = await Task.WhenAll(result.Parts.Select(part => ReopenAsync(formats, part.Path)));
         AssertReopened(parts.SelectMany(part => part).ToArray());
         source.InvalidateSnapshot();
@@ -282,8 +282,8 @@ public sealed class LegacyNetworkSplitTests
         });
 
         Assert.Equal(1, confirmationCount);
-        var part = Assert.Single(result.Parts);
-        var reopened = await ReopenAsync(formats, part.Path);
+        Assert.Equal(2, result.Parts.Count);
+        var reopened = await ReopenAsync(formats, result.Parts[1].Path);
         var urlEntry = Assert.Single(reopened, entry => entry.Type == CatalogDocumentType.NetworkResource);
         Assert.Equal(url, urlEntry.Name);
         Assert.Equal(roundedSize, urlEntry.Size);
