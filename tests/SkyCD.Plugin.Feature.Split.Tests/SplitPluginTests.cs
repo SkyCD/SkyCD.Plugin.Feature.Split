@@ -115,21 +115,32 @@ public sealed class SplitPluginTests
         Assert.Equal(SplitTranslations.Provider.Get(SplitKeys.NoOpenCatalog), Assert.Single(host.Messages));
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("Library")]
-    [InlineData("My renamed library")]
-    public async Task AnEmptyCatalogIsReported(string? libraryName)
+    [Fact]
+    public async Task AnEmptyCatalogIsReported()
     {
-        var catalog = new TestCatalog(libraryName is not null
-            ? [new CatalogDocument { Id = "library", Name = libraryName, Type = CatalogDocumentType.Folder }]
-            : []);
+        var catalog = new TestCatalog([]);
         var host = new RecordingHostCommandApi();
         var plugin = CreatePlugin(catalog);
 
         await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
 
         Assert.Equal(SplitTranslations.Provider.Get(SplitKeys.NoEntries), Assert.Single(host.Messages));
+    }
+
+    [Fact]
+    public async Task ARealLibraryRootIsNotAnEmptyCatalog()
+    {
+        var catalog = new TestCatalog([new CatalogDocument
+        {
+            Id = "library", Name = "Library", Type = CatalogDocumentType.Folder
+        }]);
+        var host = new RecordingHostCommandApi();
+        var dialogs = new RecordingDialogService();
+
+        await CreatePlugin(catalog, dialogs).ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
+
+        Assert.Empty(host.Messages);
+        Assert.Single(dialogs.Requests);
     }
 
     [Theory]

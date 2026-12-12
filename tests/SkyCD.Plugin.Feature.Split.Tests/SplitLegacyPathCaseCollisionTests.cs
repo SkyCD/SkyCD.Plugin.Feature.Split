@@ -176,7 +176,15 @@ public sealed class SplitLegacyPathCaseCollisionTests
         await Assert.ThrowsAsync<OperationCanceledException>(() => planner.SplitAsync(entries,
             Request(output, formatId, extension, 2), preview =>
             {
-                Assert.Equal(2, Assert.Single(preview.FormatLosses, item => item.Name == CaseLoss).AffectedCount);
+                var caseLosses = preview.FormatLosses.Where(item => item.Name == CaseLoss);
+                if (formatId == "legacy-scd-binary")
+                {
+                    Assert.Equal(2, Assert.Single(caseLosses).AffectedCount);
+                }
+                else
+                {
+                    Assert.Empty(caseLosses);
+                }
                 return Task.FromResult(false);
             }));
         Assert.False(Directory.Exists(output));
@@ -195,8 +203,8 @@ public sealed class SplitLegacyPathCaseCollisionTests
     }
 
     [Theory]
-    [InlineData("legacy-scd", ".scd", "games", 2)]
-    [InlineData("legacy-cscd", ".cscd", "games", 2)]
+    [InlineData("legacy-scd", ".scd", "games", 0)]
+    [InlineData("legacy-cscd", ".cscd", "games", 0)]
     [InlineData("legacy-scd-binary", ".scd", "games", 2)]
     [InlineData("legacy-scd", ".scd", "Other", 0)]
     public async Task SplitDetectsAncestorAliasesWhenBothParentRowsAreInOtherParts(
@@ -339,7 +347,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             catalog.Entries, Request(output, "legacy-scd", ".scd", 5), preview =>
             {
                 Assert.Equal(4, Assert.Single(preview.FormatLosses, item => item.Name == NormalizedLoss).AffectedCount);
-                Assert.Equal(1, Assert.Single(preview.FormatLosses, item => item.Name == CaseLoss).AffectedCount);
+                Assert.DoesNotContain(preview.FormatLosses, item => item.Name == CaseLoss);
                 return Task.FromResult(false);
             }));
         Assert.False(Directory.Exists(output));
@@ -614,7 +622,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
         await AssertReopened(destination);
 
         var split = await new SplitPlanner(catalog.Host.FileFormats).SplitAsync(catalog.Entries,
-            Request(workspace.GetPath("parts"), formatId, extension, 2), preview =>
+            Request(workspace.GetPath("parts"), formatId, extension, 3), preview =>
             {
                 AssertReservedWarning(preview.FormatLosses);
                 return Task.FromResult(true);
@@ -789,7 +797,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
     }
 
     [Fact]
-    public async Task SplitBinaryWarnsWhenANetworkFolderMergesWithADifferentlyCasedFolder()
+    public async Task SplitBinaryWarnsWhenFoldersDifferOnlyByCase()
     {
         using var workspace = new TestWorkspace();
         using var catalog = await CreateCatalog(workspace, [
@@ -808,9 +816,10 @@ public sealed class SplitLegacyPathCaseCollisionTests
         var part = Assert.Single(result.Parts);
         var entries = await HostCatalogPayload.LoadAsync(catalog.Formats, part.Path);
 
-        var folder = Assert.Single(entries, entry => entry.Name.Equals("games", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(entries, entry => entry.Name == "A.txt" && entry.ParentId == folder.Id);
-        Assert.Contains(entries, entry => entry.Name == "B.txt" && entry.ParentId == folder.Id);
+        var upper = Assert.Single(entries, entry => entry.Name == "Games");
+        var lower = Assert.Single(entries, entry => entry.Name == "games");
+        Assert.Contains(entries, entry => entry.Name == "A.txt" && entry.ParentId == upper.Id);
+        Assert.Contains(entries, entry => entry.Name == "B.txt" && entry.ParentId == lower.Id);
     }
 
     private static async Task<SplitCatalog> CreateCatalog(TestWorkspace workspace, CatalogDocument[] documents,

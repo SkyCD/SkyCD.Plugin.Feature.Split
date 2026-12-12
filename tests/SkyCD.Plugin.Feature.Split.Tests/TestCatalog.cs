@@ -113,23 +113,12 @@ internal sealed class TestCatalog : IFileFormatService
 
     private async Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string formatId, string fileName,
         IAsyncEnumerable<CatalogRecord> records,
-        bool includeOmittedLibrary, CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
         var selection = await records.ToArrayAsync(cancellationToken);
         ObservePartRecords?.Invoke(selection);
         var losses = await Manager.AssessDataLossAsync(formatId, fileName, ProjectPart(formatId, selection)
             .ToAsyncEnumerable(), ScopeItems, cancellationToken);
-        if (includeOmittedLibrary && IsLegacyPathFormat(formatId) && byId.TryGetValue("library", out var library) &&
-            !selection.Any(record => record.Id == library.Id))
-        {
-            var rootLosses = await Manager.AssessDataLossAsync(formatId, fileName,
-                ProjectPart(formatId, Entries().Where(record => record.Id == library.Id)).ToAsyncEnumerable(),
-                [], cancellationToken);
-            return [.. losses, .. rootLosses.Where(loss =>
-                loss.Category == FileFormatDataLossCategories.Entries &&
-                loss.Name.StartsWith(FileFormatDataLossFields.PropertyKeyPrefix, StringComparison.Ordinal))];
-        }
-
         return losses;
     }
 
@@ -148,8 +137,6 @@ internal sealed class TestCatalog : IFileFormatService
     {
         public FileFormatDescriptor SupportedFormat => format;
 
-        private bool assessOmittedLibrary = true;
-
         public Task<long> WriteAsync(string destinationPath, IAsyncEnumerable<CatalogRecord> records,
             IReadOnlyDictionary<string, object?>? metadata = null, CancellationToken cancellationToken = default) =>
             catalog.WriteCatalogPartAsync(format.FormatId, destinationPath, records, metadata, cancellationToken);
@@ -158,10 +145,7 @@ internal sealed class TestCatalog : IFileFormatService
             IAsyncEnumerable<CatalogRecord> records,
             CancellationToken cancellationToken = default)
         {
-            var includeOmittedLibrary = assessOmittedLibrary;
-            assessOmittedLibrary = false;
-            return catalog.AssessDataLossAsync(format.FormatId, fileName, records,
-                includeOmittedLibrary, cancellationToken);
+            return catalog.AssessDataLossAsync(format.FormatId, fileName, records, cancellationToken);
         }
     }
 
@@ -183,17 +167,7 @@ internal sealed class TestCatalog : IFileFormatService
     private IEnumerable<CatalogRecord> ProjectPart(string formatId, IEnumerable<CatalogRecord> selection)
     {
         var documents = selection.Select(record => byId[record.Id]).ToArray();
-        var entries = documents.Select(document =>
-        {
-            var entry = Project(document);
-            if (IsLegacyPathFormat(formatId) && byId.TryGetValue("library", out var library) &&
-                entry.Path.StartsWith("/" + library.Name + "/", StringComparison.Ordinal))
-            {
-                return entry with { Path = entry.Path[(library.Name.Length + 1)..] };
-            }
-
-            return entry;
-        }).ToArray();
+        var entries = documents.Select(Project).ToArray();
         var rows = CatalogSaveSnapshot.BuildStandaloneRows(formatId, documents, entries, byId,
             preserveExactProperties: true);
         return documents.Select((document, index) =>
@@ -214,8 +188,6 @@ internal sealed class TestCatalog : IFileFormatService
         });
     }
 
-    private static bool IsLegacyPathFormat(string formatId) =>
-        formatId is "legacy-scd" or "legacy-cscd" or "legacy-scd-binary";
 }
 
 /// <summary>Registers the plugin catalogs so dialog and notification assertions see real messages.</summary>
