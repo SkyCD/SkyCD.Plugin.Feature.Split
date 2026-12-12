@@ -16,6 +16,7 @@ using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.ViewModels;
 using SkyCD.Plugin.Feature.Split.Views;
 using SkyCD.TestSupport;
+using SkyCD.UI.Controls.Inputs;
 using SkyCD.UI.Localization;
 using Xunit;
 
@@ -105,7 +106,7 @@ public sealed class SplitPickerLifecycleTests
         else
         {
             Assert.Equal(SplitTranslations.Provider.Get(SplitKeys.FolderPickerUnavailable), dialog.ViewModel.ErrorText);
-            Assert.Same(dialog.Editor.FindControl<TextBox>("OutputFolderInput"),
+            Assert.Same(dialog.Editor.FindControl<FolderPicker>("OutputFolderPicker")!.FindControl<TextBox>("PathEditor"),
                 dialog.Window.FocusManager?.GetFocusedElement());
         }
     }

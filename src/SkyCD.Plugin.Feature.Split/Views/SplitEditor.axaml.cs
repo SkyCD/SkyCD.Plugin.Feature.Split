@@ -152,11 +152,7 @@ public partial class SplitEditor : UserControl
         {
             var compact = e.NewSize.Width < compactWidth;
             UpdateArtVisibility(e.NewSize.Width);
-            OutputFolderFields.Classes.Set("stacked", compact);
-            Grid.SetColumnSpan(OutputFolderInput, compact ? 2 : 1);
-            Grid.SetColumnSpan(OutputFolderBrowse, compact ? 2 : 1);
-            Grid.SetColumn(OutputFolderBrowse, compact ? 0 : 1);
-            Grid.SetRow(OutputFolderBrowse, compact ? 1 : 0);
+            OutputFolderPicker.BrowseBelow = compact;
         }
     }
 
@@ -323,13 +319,19 @@ public partial class SplitEditor : UserControl
 
     private void FocusInvalidInput(string field) => Dispatcher.UIThread.Post(() =>
     {
+        if (field == nameof(SplitDialogViewModel.OutputFolder))
+        {
+            OutputFolderPicker.FocusPath();
+            OutputFolderPicker.BringIntoView();
+            return;
+        }
+
         Control? input = field switch
         {
             nameof(SplitDialogViewModel.EntriesPerPart) => EntriesInput,
             nameof(SplitDialogViewModel.PartSize) => SizeInput,
             nameof(SplitDialogViewModel.PartSizeUnit) => SizeUnitPicker,
             nameof(SplitDialogViewModel.SelectedSplitFormat) => FormatPicker,
-            nameof(SplitDialogViewModel.OutputFolder) => OutputFolderInput,
             nameof(SplitDialogViewModel.FileNamePattern) => PatternInput,
             _ => null
         };

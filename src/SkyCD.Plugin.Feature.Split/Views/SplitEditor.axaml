@@ -100,20 +100,12 @@
                     </ComboBox>
                 </StackPanel>
                 <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
-                    <Grid Name="OutputFolderFields" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
-                          ColumnSpacing="{DynamicResource SkySpaceXs}">
-                        <Grid.Styles>
-                            <Style Selector="Grid.stacked">
-                                <Setter Property="RowSpacing" Value="{DynamicResource SkySpaceXs}" />
-                            </Style>
-                        </Grid.Styles>
-                        <input:LabeledTextBox Name="OutputFolderInput" Label="{i18n:Translate {x:Static loc:SplitKeys.OutputFolder}, Namespace={x:Static loc:SplitKeys.Namespace}}"
-                                          Tooltip="{Binding OutputFolderValidationMessage}"
-                                          State="{Binding OutputFolderValidationMessage, Converter={x:Static input:LabeledTextBox.ErrorStateFromTooltip}}"
-                                          Text="{Binding OutputFolder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                        <Button Classes="text-action" Name="OutputFolderBrowse" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                Content="{i18n:Translate {x:Static i18n:UiKeys.Browse}}" Click="OnBrowseClicked" />
-                    </Grid>
+                    <input:FolderPicker Name="OutputFolderPicker"
+                                        Label="{i18n:Translate {x:Static loc:SplitKeys.OutputFolder}, Namespace={x:Static loc:SplitKeys.Namespace}}"
+                                        FolderPath="{Binding OutputFolder, UpdateSourceTrigger=PropertyChanged}"
+                                        ValidationMessage="{Binding OutputFolderValidationMessage}"
+                                        BrowseText="{i18n:Translate {x:Static i18n:UiKeys.Browse}}"
+                                        BrowseRequested="OnBrowseClicked" />
                 </StackPanel>
 
                 <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
