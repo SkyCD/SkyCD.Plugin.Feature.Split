@@ -14,6 +14,7 @@
         <Description>Splits the open catalog into numbered part catalogs written in a loaded file format.</Description>
     </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="Humanizer.Core" Version="3.0.10" />
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" PrivateAssets="all" />
         <PackageReference Include="SkyCD.UI.Components" Version="[0.1.0-alpha.7]" PrivateAssets="all" />
         <PackageReference Include="SkyCD.UI.Localization" Version="[0.1.0-alpha.3]" PrivateAssets="all" />

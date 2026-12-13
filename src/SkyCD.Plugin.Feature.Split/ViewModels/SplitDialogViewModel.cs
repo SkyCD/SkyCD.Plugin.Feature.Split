@@ -14,6 +14,7 @@ using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
 using SkyCD.SDK.Localization;
 using SkyCD.UI.Localization;
+using Humanizer;
 
 namespace SkyCD.Plugin.Feature.Split.ViewModels;
 
@@ -643,9 +644,9 @@ public sealed partial class SplitDialogViewModel : ObservableObject
         var multiplier = PartSizeUnit switch
         {
             "Bytes" => 1L,
-            "KB" => 1024L,
-            "MB" => 1024L * 1024,
-            "GB" => 1024L * 1024 * 1024,
+            "KB" => (long)1.Kilobytes().Bytes,
+            "MB" => (long)1.Megabytes().Bytes,
+            "GB" => (long)1.Gigabytes().Bytes,
             _ => 0L
         };
         if (multiplier == 0)
