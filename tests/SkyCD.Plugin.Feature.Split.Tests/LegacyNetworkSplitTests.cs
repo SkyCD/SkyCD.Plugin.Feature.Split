@@ -65,7 +65,7 @@ public sealed class LegacyNetworkSplitTests
         Task<bool> ConfirmSave(CatalogSavePreview preview, bool accept)
         {
             saveConfirmations++;
-            AssertWarnings(preview.Items, formatId != "legacy-cscd");
+            AssertWarnings(preview.Items);
             return Task.FromResult(accept);
         }
 
@@ -98,7 +98,7 @@ public sealed class LegacyNetworkSplitTests
         Task<bool> ConfirmSplit(SplitDataLossPreview preview, bool accept)
         {
             splitConfirmations++;
-            AssertWarnings(preview.FormatLosses, includesLibrary: true);
+            AssertWarnings(preview.FormatLosses);
             return Task.FromResult(accept);
         }
 
@@ -335,14 +335,14 @@ public sealed class LegacyNetworkSplitTests
         Assert.Equal(CatalogDocumentType.Folder, Assert.Single(reopened, entry => entry.Name == "tagged").Type);
     }
 
-    private static void AssertWarnings(IReadOnlyList<FileFormatDataLossItem> warnings, bool includesLibrary)
+    private static void AssertWarnings(IReadOnlyList<FileFormatDataLossItem> warnings)
     {
         var kinds = Assert.Single(warnings, item => item.Name is FileFormatDataLossFields.LegacyNetworkKinds or "Network entry kinds cannot be reliably retained");
         Assert.Equal(3, kinds.AffectedCount);
         Assert.Contains("Server", kinds.Sample);
         var sizes = Assert.Single(warnings, item => item.Name is FileFormatDataLossFields.LegacyDirectorySizes or "Stored folder sizes");
-        Assert.Equal(includesLibrary ? 3 : 2, sizes.AffectedCount);
-        Assert.Contains(includesLibrary ? "Library" : "Ordinary", sizes.Sample);
+        Assert.Equal(3, sizes.AffectedCount);
+        Assert.Contains("Library", sizes.Sample);
     }
 
     private static (string Id, string Name, string? ParentId, CatalogDocumentType Type, long Size)

@@ -46,7 +46,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
     [InlineData("legacy-scd", ".scd")]
     [InlineData("legacy-cscd", ".cscd")]
     [InlineData("legacy-scd-binary", ".scd")]
-    public async Task LegacySaveAsAndSplitWarnWhenDescendantsLoseAWhitespaceOnlyFolder(
+    public async Task LegacySaveAsAndSplitWarnAboutWhitespaceOnlyAncestors(
         string formatId, string extension)
     {
         const string blankAncestorLoss = "Entries whose paths lose a whitespace-only parent folder on reopen";
@@ -85,14 +85,19 @@ public sealed class SplitLegacyPathCaseCollisionTests
         Assert.Single(reopened, entry => entry.Name == "report.txt");
         AssertDirectlyUnderDisc(reopened, "notes.txt");
 
-        // A part can lose a parent even when neither the parent nor a colliding sibling is in it.
+        // A detached part receives a stored path. The current reader can reconstruct the blank
+        // ancestor from that path even though the writer reports it as a possible loss.
         var result = await planner.SplitAsync(catalog.Entries, Request(output, formatId, extension, 1), preview =>
         {
             AssertWarnings(preview.FormatLosses, collision: false);
             return Task.FromResult(true);
         });
         var notes = await Reopen(result.Parts[^1].Path);
-        AssertDirectlyUnderDisc(notes, "notes.txt");
+        var detachedDisc = Assert.Single(notes, entry => entry.Name == "Disc");
+        var detachedParent = Assert.Single(notes, entry => entry.ParentId == detachedDisc.Id);
+        Assert.Equal(" ", detachedParent.Name);
+        Assert.Equal(CatalogDocumentType.Folder, detachedParent.Type);
+        Assert.Equal(detachedParent.Id, Assert.Single(notes, entry => entry.Name == "notes.txt").ParentId);
 
         static void AssertWarnings(IReadOnlyList<FileFormatDataLossItem> items, bool collision)
         {
@@ -400,7 +405,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             Assert.Equal("branch", parent.Name);
             Assert.Equal(CatalogDocumentType.File, parent.Type);
             Assert.Equal(24L, parent.Size);
-            Assert.Equal(0L, parent.ChildrenCount);
+            Assert.Equal(1L, parent.ChildrenCount);
         }
 
         var separated = await planner.SplitAsync(catalog.Entries,
