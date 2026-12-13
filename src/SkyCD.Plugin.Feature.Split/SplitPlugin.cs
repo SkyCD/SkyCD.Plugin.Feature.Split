@@ -15,6 +15,10 @@ using SkyCD.SDK.Capabilities.Ui;
 using SkyCD.SDK.Localization;
 using SkyCD.SDK.Services;
 using SkyCD.UI.Localization;
+using SkyCD.UI.Dialogs;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
 
 namespace SkyCD.Plugin.Feature.Split;
 
@@ -125,11 +129,18 @@ public sealed class SplitPlugin : IMenuPluginCapability
 
     private async Task<bool> ConfirmDataLossAsync(SplitDataLossPreview preview)
     {
-        var result = await dialogs.AskAsync(BuildDataLossQuestion(preview, text)).ConfigureAwait(false);
+        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime)
+        {
+            return false;
+        }
+
+        var request = BuildDataLossQuestion(preview, text);
+        var result = await Dispatcher.UIThread.InvokeAsync(() => QuestionDialog.AskAsync(
+            request.Title, request.Question, request.Buttons, request.Details, QuestionIcon.Warning)).ConfigureAwait(false);
         return result == QuestionResult.Save;
     }
 
-    internal static QuestionRequest BuildDataLossQuestion(SplitDataLossPreview preview,
+    internal static (string Title, string Question, QuestionButtons Buttons, IReadOnlyList<string> Details) BuildDataLossQuestion(SplitDataLossPreview preview,
         ITranslationProvider localization)
     {
         var paragraphs = new List<string>(2);
@@ -145,7 +156,7 @@ public sealed class SplitPlugin : IMenuPluginCapability
                 : localization.Format(SplitKeys.FormatLossWarning, preview.FormatDisplayName));
         }
 
-        return new QuestionRequest(localization.Get(SplitKeys.LossWarningTitle),
+        return (localization.Get(SplitKeys.LossWarningTitle),
             string.Join("\n\n", paragraphs), QuestionButtons.SaveAnywayCancel,
             CatalogDataLossText.BuildLines(preview.FormatLosses));
     }
