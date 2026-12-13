@@ -1708,15 +1708,18 @@
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.1.6, )",
+          "Avalonia.Skia": "[12.1.6, )",
           "Avalonia.Themes.Simple": "[12.1.6, )",
           "I18Next.Net": "[2.0.0, )",
           "I18Next.Net.Yaml": "[2.0.0, )",
           "IconPacks.Avalonia": "[2.0.0, )",
           "IconPacks.Avalonia.Lucide": "[2.0.0, )",
           "SkyCD.Formatting": "[1.0.0, )",
+          "SkyCD.Lookup.Twemoji": "[0.1.0, )",
           "SkyCD.Resource.Icons.Lobe": "[6.21.0, )",
           "SkyCD.SDK": "[3.0.0-alpha.69, 3.0.0-alpha.69]",
           "SmartFormat": "[3.6.2, )",
+          "Svg.Controls.Skia.Avalonia": "[12.0.0.13, )",
           "YamlDotNet": "[18.1.0, )"
         }
       }

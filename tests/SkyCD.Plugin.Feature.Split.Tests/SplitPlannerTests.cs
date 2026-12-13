@@ -146,7 +146,12 @@ public sealed class SplitPlannerTests
 
         var parts = await ReadLegacyBackAsync(catalog, result.Parts);
         Assert.Equal(3, parts.Length);
-        Assert.Equal(@"Root\Folder\child.txt", Assert.Single(parts[2]).Path);
+        var root = Assert.Single(parts[2], record => record.Name == "Root");
+        var folder = Assert.Single(parts[2], record => record.Name == "Folder");
+        var file = Assert.Single(parts[2], record => record.Kind == CatalogRecordKind.File);
+        Assert.Equal(root.Id, folder.ParentId);
+        Assert.Equal(folder.Id, file.ParentId);
+        Assert.Equal(@"Root\Folder\child.txt", file.Path);
     }
 
     [Theory]
@@ -177,20 +182,18 @@ public sealed class SplitPlannerTests
         Assert.Equal(4, result.TotalEntries);
         Assert.Equal(maxEntries == 1 ? 4 : 2, result.Parts.Count);
         Assert.Contains(observed, part => part.Any(record => record.Id == "library"));
-        if (formatId == "legacy-cscd")
-        {
-            // The currently published CSCD test package predates its root-preservation fix.
-            // This test checks the records supplied by Split; writer round trips are tested by that plugin.
-            return;
-        }
         var paths = new List<string?>();
         foreach (var part in result.Parts)
         {
             var records = await HostCatalogPayload.ReadRecordsAsync(catalog.Manager, part.Path, formatId);
-            paths.AddRange(records.Select(record => record.Path));
+            var partRoot = Assert.Single(records, record => record.ParentId is null);
+            Assert.Equal(libraryName, partRoot.Name);
+            paths.AddRange(records.Select(record => record.Path?.TrimEnd('\\')));
         }
 
-        Assert.Equal([$@"{libraryName}\", $@"{libraryName}\[Disc]\", $@"{libraryName}\[Disc]\Library\", $@"{libraryName}\[Disc]\Library\Song.txt"], paths);
+        // Readers reconstruct ancestors for each part, so the same path can occur in multiple parts.
+        Assert.Equal([libraryName, $@"{libraryName}\[Disc]", $@"{libraryName}\[Disc]\Library", $@"{libraryName}\[Disc]\Library\Song.txt"],
+            paths.Distinct(StringComparer.Ordinal));
         Assert.Equal(4, catalog.Documents.Count);
     }
 
