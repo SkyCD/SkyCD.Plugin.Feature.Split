@@ -17,7 +17,6 @@ using SkyCD.Presentation.Localization;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.SDK.Capabilities.Menu;
-using SkyCD.SDK.Capabilities.Ui;
 using SkyCD.SDK.Localization;
 using SkyCD.UI.Localization;
 using Xunit;
@@ -31,7 +30,7 @@ public sealed class SplitPluginTests
     [Fact]
     public void ContributesOneFileMenuEntryThatNeedsAWritableFormat()
     {
-        var contribution = Assert.Single(new SplitPlugin(new RecordingDialogService(), SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance).GetMenuContributions());
+        var contribution = Assert.Single(new SplitPlugin(SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance).GetMenuContributions());
 
         Assert.Equal(SplitPlugin.SplitCommandId, contribution.CommandId);
         Assert.Equal(SplitTranslations.Provider.Get(SplitKeys.MenuTitle), contribution.Title);
@@ -108,7 +107,7 @@ public sealed class SplitPluginTests
     public async Task WithoutAnOpenCatalogTheCommandIsReported()
     {
         var host = new RecordingHostCommandApi();
-        var plugin = new SplitPlugin(new RecordingDialogService(), SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance);
+        var plugin = new SplitPlugin(SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance);
 
         await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
 
@@ -182,9 +181,12 @@ public sealed class SplitPluginTests
         Assert.Empty(host.Messages);
     }
 
-    private static SplitPlugin CreatePlugin(TestCatalog catalog, IHostDialogService? dialogs = null)
+    private static SplitPlugin CreatePlugin(TestCatalog catalog, RecordingDialogService? dialogs = null)
     {
-        return new SplitPlugin(dialogs ?? new RecordingDialogService(), SplitTranslations.Provider, catalog.Api, catalog);
+        return new SplitPlugin(SplitTranslations.Provider, catalog.Api, catalog)
+        {
+            ShowWizardAsync = (dialogs ?? new RecordingDialogService()).ShowAsync
+        };
     }
 
     private static TestCatalog SampleCatalog() =>

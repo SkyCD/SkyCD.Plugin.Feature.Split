@@ -14,7 +14,7 @@ internal static class SplitTranslations
     internal static void Register(ILocalizationService service, string namespaceName)
     {
         var registry = new CatalogRegistry();
-        _ = new SplitPlugin(TestHostDialogService.Instance, Provider, ClosedSplitCatalogService.Instance,
+        _ = new SplitPlugin(Provider, ClosedSplitCatalogService.Instance,
             ClosedSplitCatalogService.Instance, registry);
         service.Register(namespaceName, registry.Catalog!.GetCatalog);
     }
