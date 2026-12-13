@@ -38,6 +38,7 @@ using SkyCD.TestSupport;
 using SkyCD.UI.Controls.Wizards;
 using SkyCD.UI.Dialogs;
 using SkyCD.UI.Controls.Inputs;
+using SkyCD.UI.Components.Localization;
 using SkyCD.UI.Localization;
 using Xunit;
 

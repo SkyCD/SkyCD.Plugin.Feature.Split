@@ -141,7 +141,7 @@ public sealed class SplitPlugin : IMenuPluginCapability
         if (preview.FormatLosses.Count > 0)
         {
             paragraphs.Add(CatalogDataLossText.HasCompatibilityAdvisory(preview.FormatLosses)
-                ? LocalizationService.Current.Format(UiKeys.FormatWarningIntro, preview.FormatDisplayName)
+                ? LocalizationService.Current.Format(HostTextKeys.FormatWarningIntro, preview.FormatDisplayName)
                 : localization.Format(SplitKeys.FormatLossWarning, preview.FormatDisplayName));
         }
 

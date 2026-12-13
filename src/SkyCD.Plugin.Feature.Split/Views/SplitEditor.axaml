@@ -1,11 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:componentText="using:SkyCD.UI.Components.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:input="clr-namespace:SkyCD.UI.Controls.Inputs;assembly=SkyCD.UI"
+        xmlns:input="clr-namespace:SkyCD.UI.Controls.Inputs;assembly=SkyCD.UI.Components"
         xmlns:converters="using:Avalonia.Data.Converters"
-        xmlns:i18n="clr-namespace:SkyCD.UI.Localization;assembly=SkyCD.UI"
+        xmlns:i18n="clr-namespace:SkyCD.UI.Localization;assembly=SkyCD.UI.Localization"
         xmlns:loc="clr-namespace:SkyCD.Plugin.Feature.Split.Localization"
         xmlns:vm="clr-namespace:SkyCD.Plugin.Feature.Split.ViewModels"
-        xmlns:wizards="clr-namespace:SkyCD.UI.Controls.Wizards;assembly=SkyCD.UI"
+        xmlns:wizards="clr-namespace:SkyCD.UI.Controls.Wizards;assembly=SkyCD.UI.Components"
         x:Class="SkyCD.Plugin.Feature.Split.Views.SplitEditor"
         x:DataType="vm:SplitDialogViewModel">
 
@@ -41,8 +42,8 @@
             </Style>
         </wizards:WizardView.Styles>
         <wizards:WizardPage x:Name="WelcomePage" Step="Welcome" Image="/Assets/Wizard/Welcome.png"
-                            BackButtonText="{i18n:Translate {x:Static i18n:UiKeys.Back}}"
-                            NextButtonText="{i18n:Translate {x:Static i18n:UiKeys.Next}}">
+                            BackButtonText="{i18n:Translate {x:Static componentText:UiKeys.Back}}"
+                            NextButtonText="{i18n:Translate {x:Static componentText:UiKeys.Next}}">
             <StackPanel Spacing="{DynamicResource SkySpaceSm}">
                 <TextBlock Name="WelcomeHeading" Classes="h1" TextWrapping="Wrap" Focusable="True" IsTabStop="False"
                            FontSize="{DynamicResource SkyFontTitle}" FontWeight="SemiBold"
@@ -51,8 +52,8 @@
             </StackPanel>
         </wizards:WizardPage>
         <wizards:WizardPage x:Name="LimitsPage" Step="Limits" Image="/Assets/Wizard/Limits.png"
-                            BackButtonText="{i18n:Translate {x:Static i18n:UiKeys.Back}}"
-                            NextButtonText="{i18n:Translate {x:Static i18n:UiKeys.Next}}">
+                            BackButtonText="{i18n:Translate {x:Static componentText:UiKeys.Back}}"
+                            NextButtonText="{i18n:Translate {x:Static componentText:UiKeys.Next}}">
             <StackPanel Spacing="{DynamicResource SkySpaceMd}">
                 <TextBlock Classes="h1" TextWrapping="Wrap"
                            Text="{i18n:Translate {x:Static loc:SplitKeys.LimitsStep}, Namespace={x:Static loc:SplitKeys.Namespace}}" />
@@ -82,7 +83,7 @@
             </StackPanel>
         </wizards:WizardPage>
         <wizards:WizardPage x:Name="OutputPage" Step="Output" Image="/Assets/Wizard/Output.png"
-                            BackButtonText="{i18n:Translate {x:Static i18n:UiKeys.Back}}"
+                            BackButtonText="{i18n:Translate {x:Static componentText:UiKeys.Back}}"
                             NextButtonText="{i18n:Translate {x:Static loc:SplitKeys.Action}, Namespace={x:Static loc:SplitKeys.Namespace}}">
             <StackPanel Spacing="{DynamicResource SkySpaceSm}">
                 <TextBlock Classes="h1" TextWrapping="Wrap"
@@ -124,8 +125,8 @@
                                     StatusText="{Binding StatusText}" Value="{Binding ProgressPercent}"
                                     IsIndeterminate="{Binding IsPlanning}" />
         <wizards:WizardPage x:Name="SummaryPage" Step="Summary" Image="/Assets/Wizard/Summary.png"
-                            BackButtonText="{i18n:Translate {x:Static i18n:UiKeys.Back}}"
-                            NextButtonText="{i18n:Translate {x:Static i18n:UiKeys.Next}}">
+                            BackButtonText="{i18n:Translate {x:Static componentText:UiKeys.Back}}"
+                            NextButtonText="{i18n:Translate {x:Static componentText:UiKeys.Next}}">
             <StackPanel Spacing="{DynamicResource SkySpaceSm}">
                 <TextBlock Name="SummaryHeading" Classes="h1" TextWrapping="Wrap" Focusable="True" IsTabStop="False"
                            Text="{i18n:Translate {x:Static loc:SplitKeys.SummaryStep}, Namespace={x:Static loc:SplitKeys.Namespace}}" />
