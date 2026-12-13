@@ -641,15 +641,15 @@ public sealed partial class SplitDialogViewModel : ObservableObject
             return false;
         }
 
-        var multiplier = PartSizeUnit switch
+        double? sizeInBytes = PartSizeUnit switch
         {
-            "Bytes" => 1L,
-            "KB" => (long)1.Kilobytes().Bytes,
-            "MB" => (long)1.Megabytes().Bytes,
-            "GB" => (long)1.Gigabytes().Bytes,
-            _ => 0L
+            "Bytes" => size,
+            "KB" => size.Kilobytes().Bytes,
+            "MB" => size.Megabytes().Bytes,
+            "GB" => size.Gigabytes().Bytes,
+            _ => null
         };
-        if (multiplier == 0)
+        if (sizeInBytes is null)
         {
             field = nameof(PartSizeUnit);
             failure = Translations.Get(SplitKeys.SizeUnitRequired);
@@ -658,7 +658,7 @@ public sealed partial class SplitDialogViewModel : ObservableObject
 
         try
         {
-            bytes = checked((long)(size * multiplier));
+            bytes = checked((long)sizeInBytes.Value);
         }
         catch (OverflowException)
         {
