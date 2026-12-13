@@ -1212,6 +1212,18 @@
         "resolved": "1.1.0",
         "contentHash": "sfRde9QYiv+UaEXDsSsZmPPrC5GQWrPCqVrrvAp0JuFY9Mmdw0VhP2YEP7NwCzFlKaa8dAb1XJoQ17L/asLEqg=="
       },
+      "SkyCD.Logging": {
+        "type": "Transitive",
+        "resolved": "0.1.0-alpha.1",
+        "contentHash": "E9QbRsYkAFwhLiHFdhrjsT/N2C7ItkEL26KJ36JTpHZrQ79q5/79780bHbdSJk7j7Doya5Ut7kbZBSDVCNT7GA==",
+        "dependencies": {
+          "Microsoft.Extensions.Logging": "11.0.0",
+          "Microsoft.Extensions.Logging.Console": "11.0.0",
+          "Microsoft.Extensions.Logging.Debug": "11.0.0",
+          "Microsoft.Extensions.Logging.EventLog": "11.0.0",
+          "System.Text.Json": "11.0.1"
+        }
+      },
       "SkyCD.Lookup.Twemoji": {
         "type": "Transitive",
         "resolved": "0.1.0",
@@ -1672,16 +1684,6 @@
           "Vanara.PInvoke.Shell32": "[5.0.8, )"
         }
       },
-      "skycd.logging": {
-        "type": "Project",
-        "dependencies": {
-          "Microsoft.Extensions.Logging": "[11.0.0, )",
-          "Microsoft.Extensions.Logging.Console": "[11.0.0, )",
-          "Microsoft.Extensions.Logging.Debug": "[11.0.0, )",
-          "Microsoft.Extensions.Logging.EventLog": "[11.0.0, )",
-          "System.Text.Json": "[11.0.1, )"
-        }
-      },
       "skycd.plugin.feature.loans": {
         "type": "Project",
         "dependencies": {
@@ -1727,7 +1729,7 @@
           "NuGet.Versioning": "[8.0.0, )",
           "SkyCD.Couchbase": "[1.0.0, )",
           "SkyCD.Documents": "[1.0.0, )",
-          "SkyCD.Logging": "[1.0.0, )",
+          "SkyCD.Logging": "[0.1.0-alpha.1, )",
           "SkyCD.Plugin.Feature.Translation.Contracts": "[0.2.0, 0.2.0]",
           "SkyCD.Plugin.Host": "[1.0.0, )",
           "SkyCD.SDK": "[3.0.0-alpha.69, 3.0.0-alpha.69]",
