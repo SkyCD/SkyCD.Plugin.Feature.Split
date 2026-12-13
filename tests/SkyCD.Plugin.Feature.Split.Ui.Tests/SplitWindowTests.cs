@@ -162,7 +162,7 @@ public sealed class SplitWindowTests
 
             var request = split;
             {
-                var dialog = new QuestionDialog(request);
+                var dialog = new QuestionDialog(request.Title, request.Question, request.Buttons, request.Details, QuestionIcon.Warning);
                 Assert.Equal(request.Question, dialog.FindControl<TextBlock>("QuestionText")!.Text);
                 Assert.Equal(QuestionButtons.SaveAnywayCancel, request.Buttons);
                 var details = dialog.FindControl<ItemsControl>("DetailsList")!.Items.Cast<string>().ToArray();
@@ -205,7 +205,7 @@ public sealed class SplitWindowTests
                 : [];
             var request = SplitPlugin.BuildDataLossQuestion(
                 new SplitDataLossPreview(formatName, losses, promotedCount), SplitTranslations.Provider);
-            var dialog = new QuestionDialog(request);
+            var dialog = new QuestionDialog(request.Title, request.Question, request.Buttons, request.Details, QuestionIcon.Warning);
 
             Assert.Equal(QuestionButtons.SaveAnywayCancel, request.Buttons);
             Assert.Equal(cultureName == "lt" ? "Peržiūrėkite skaidymo pakeitimus" : "Review Split changes", dialog.Title);
@@ -263,10 +263,13 @@ public sealed class SplitWindowTests
 
             async Task InspectWarning(PhysicalKey dismissal)
             {
-                var dialog = new QuestionDialog(request);
-                var decision = dialog.ShowDialog<QuestionResult>(owner);
+                var dialog = new QuestionDialog(request.Title, request.Question, request.Buttons, request.Details, QuestionIcon.Warning);
+                var decision = dialog.ShowModalAsync();
                 Dispatcher.UIThread.RunJobs();
 
+                var icon = dialog.FindControl<Image>("MessageIcon")!;
+                Assert.True(icon.IsVisible);
+                Assert.NotNull(icon.Source);
                 var details = dialog.FindControl<ScrollViewer>("QuestionDetails")!;
                 var buttons = dialog.FindControl<UniformGrid>("Actions")!.Children.OfType<Button>().ToArray();
                 var cancel = Assert.Single(buttons, button => button.IsCancel && button.IsDefault);
