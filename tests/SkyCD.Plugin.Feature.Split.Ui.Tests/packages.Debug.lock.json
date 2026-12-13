@@ -1702,7 +1702,8 @@
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.1.6, )",
-          "CommunityToolkit.Mvvm": "[8.4.2, )"
+          "CommunityToolkit.Mvvm": "[8.4.2, )",
+          "Humanizer.Core": "[3.0.10, )"
         }
       },
       "skycd.plugin.host": {

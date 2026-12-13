@@ -14,6 +14,7 @@ using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
 using SkyCD.SDK.Localization;
 using SkyCD.UI.Localization;
+using Humanizer;
 
 namespace SkyCD.Plugin.Feature.Split.ViewModels;
 
@@ -640,15 +641,15 @@ public sealed partial class SplitDialogViewModel : ObservableObject
             return false;
         }
 
-        var multiplier = PartSizeUnit switch
+        double? sizeInBytes = PartSizeUnit switch
         {
-            "Bytes" => 1L,
-            "KB" => 1024L,
-            "MB" => 1024L * 1024,
-            "GB" => 1024L * 1024 * 1024,
-            _ => 0L
+            "Bytes" => size,
+            "KB" => size.Kilobytes().Bytes,
+            "MB" => size.Megabytes().Bytes,
+            "GB" => size.Gigabytes().Bytes,
+            _ => null
         };
-        if (multiplier == 0)
+        if (sizeInBytes is null)
         {
             field = nameof(PartSizeUnit);
             failure = Translations.Get(SplitKeys.SizeUnitRequired);
@@ -657,7 +658,7 @@ public sealed partial class SplitDialogViewModel : ObservableObject
 
         try
         {
-            bytes = checked((long)(size * multiplier));
+            bytes = checked((long)sizeInBytes.Value);
         }
         catch (OverflowException)
         {
