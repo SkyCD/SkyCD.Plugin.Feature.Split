@@ -232,20 +232,10 @@ internal sealed class RecordingDialogService : IHostDialogService
 {
     public List<(string Title, int Width, int Height)> Requests { get; } = [];
 
-    public Queue<QuestionResult> Answers { get; } = new();
-
-    public List<QuestionRequest> Questions { get; } = [];
-
     public Task<QuestionResult> ShowAsync(string title, int width, int height,
         Func<Action<QuestionResult>, object> createContent)
     {
         Requests.Add((title, width, height));
         return Task.FromResult(QuestionResult.Cancel);
-    }
-
-    public Task<QuestionResult> AskAsync(QuestionRequest request)
-    {
-        Questions.Add(request);
-        return Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : QuestionResult.Cancel);
     }
 }
