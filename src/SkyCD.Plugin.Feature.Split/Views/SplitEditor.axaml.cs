@@ -17,6 +17,7 @@ using Avalonia.VisualTree;
 using SkyCD.Plugin.Feature.Split.Localization;
 using SkyCD.Plugin.Feature.Split.ViewModels;
 using SkyCD.UI.Controls.Wizards;
+using SkyCD.UI.Components.Localization;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Feature.Split.Views;
