@@ -15,7 +15,7 @@ using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Services;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.SDK.Capabilities.Menu;
-using SkyCD.SDK.Capabilities.Ui;
+using Avalonia.Controls;
 using SkyCD.SDK.Localization;
 using SkyCD.TestSupport;
 using SkyCD.UI.Localization;
@@ -228,14 +228,13 @@ internal sealed class RecordingHostCommandApi : IHostCommandApi
     }
 }
 
-internal sealed class RecordingDialogService : IHostDialogService
+internal sealed class RecordingDialogService
 {
-    public List<(string Title, int Width, int Height)> Requests { get; } = [];
+    public List<(string Title, double Width, double Height)> Requests { get; } = [];
 
-    public Task<QuestionResult> ShowAsync(string title, int width, int height,
-        Func<Action<QuestionResult>, object> createContent)
+    public Task ShowAsync(string title, double width, double height, Func<Action, Control> createContent)
     {
         Requests.Add((title, width, height));
-        return Task.FromResult(QuestionResult.Cancel);
+        return Task.CompletedTask;
     }
 }

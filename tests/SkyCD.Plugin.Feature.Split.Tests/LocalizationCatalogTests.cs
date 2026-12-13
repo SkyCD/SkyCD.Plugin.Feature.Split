@@ -79,7 +79,7 @@ public sealed class LocalizationCatalogTests
     private static EmbeddedTranslationCatalog RegisteredCatalog()
     {
         var registry = new RecordingRegistry();
-        _ = new SplitPlugin(TestHostDialogService.Instance, SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance, registry: registry);
+        _ = new SplitPlugin(SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance, registry: registry);
         return Assert.IsType<EmbeddedTranslationCatalog>(registry.Registered);
     }
 

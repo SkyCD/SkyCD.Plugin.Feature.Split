@@ -17,6 +17,7 @@ using SkyCD.SDK.Services;
 using SkyCD.UI.Localization;
 using SkyCD.UI.Dialogs;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 
@@ -30,16 +31,15 @@ namespace SkyCD.Plugin.Feature.Split;
 /// </summary>
 public sealed class SplitPlugin : IMenuPluginCapability
 {
-    private readonly IHostDialogService dialogs;
+    internal Func<string, double, double, Func<Action, Control>, Task> ShowWizardAsync { get; init; } = ContentDialog.ShowAsync;
     private readonly ITranslationProvider text;
     private readonly ICatalogService catalog;
     private readonly IFileFormatService fileFormats;
 
-    public SplitPlugin(IHostDialogService dialogService, ITranslationProvider translationProvider,
-    ICatalogService catalog, IFileFormatService fileFormats,
+    public SplitPlugin(ITranslationProvider translationProvider,
+        ICatalogService catalog, IFileFormatService fileFormats,
         ITranslationRegistry? registry = null)
     {
-        dialogs = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
         text = translationProvider ?? throw new ArgumentNullException(nameof(translationProvider));
         this.catalog = catalog;
         this.fileFormats = fileFormats;
@@ -120,7 +120,7 @@ public sealed class SplitPlugin : IMenuPluginCapability
             (request, progress, token) => planner.SplitAsync(
                 entries, request, preview => ConfirmDataLossAsync(preview), progress, token));
 
-        await dialogs.ShowAsync(
+        await ShowWizardAsync(
             text.Get(SplitKeys.DialogTitle),
             560,
             400,

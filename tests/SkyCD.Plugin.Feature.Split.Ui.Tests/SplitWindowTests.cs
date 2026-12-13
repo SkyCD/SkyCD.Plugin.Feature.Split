@@ -21,7 +21,6 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SkyCD.App;
-using SkyCD.App.PluginHost;
 using SkyCD.App.Views;
 using SkyCD.Plugin.Feature.Split;
 using SkyCD.Plugin.Feature.Split.Exceptions;
@@ -336,8 +335,7 @@ public sealed class SplitWindowTests
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
-            var host = new AvaloniaHostDialogService(() => owner);
-            var showing = host.ShowAsync("Split", 480, 340, _ => editor);
+            var showing = ContentDialog.ShowAsync("Split", 480, 340, _ => editor);
             Dispatcher.UIThread.RunJobs();
             var window = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
             window.SetRenderScaling(scaling);
@@ -585,8 +583,7 @@ public sealed class SplitWindowTests
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
-            var host = new AvaloniaHostDialogService(() => owner);
-            var showing = host.ShowAsync("Split", 480, 340, _ => editor);
+            var showing = ContentDialog.ShowAsync("Split", 480, 340, _ => editor);
             Dispatcher.UIThread.RunJobs();
             var window = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
             viewModel.NextCommand.Execute(null);
@@ -680,8 +677,7 @@ public sealed class SplitWindowTests
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
-            var host = new AvaloniaHostDialogService(() => owner);
-            var showing = host.ShowAsync("Split", 480, 340, _ => editor);
+            var showing = ContentDialog.ShowAsync("Split", 480, 340, _ => editor);
             Dispatcher.UIThread.RunJobs();
             var window = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
             var brand = GetWizard(editor).FindControl<Border>("ArtPanel")!;
@@ -1252,8 +1248,7 @@ public sealed class SplitWindowTests
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
-            var host = new AvaloniaHostDialogService(() => owner);
-            var showing = host.ShowAsync("Split", 480, 340, _ => editor);
+            var showing = ContentDialog.ShowAsync("Split", 480, 340, _ => editor);
             Dispatcher.UIThread.RunJobs();
             var window = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
             window.RequestedThemeVariant = cultureName == "lt" ? ThemeVariant.Dark : ThemeVariant.Light;
@@ -1398,8 +1393,7 @@ public sealed class SplitWindowTests
         owner.Show();
         try
         {
-            var host = new AvaloniaHostDialogService(() => owner);
-            var dialog = host.ShowAsync("Split", 600, 400, _ => editor);
+            var dialog = ContentDialog.ShowAsync("Split", 600, 400, _ => editor);
             await attached.Task.WaitAsync(TimeSpan.FromSeconds(5));
             var window = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
             viewModel.NextCommand.Execute(null);
@@ -1451,8 +1445,7 @@ public sealed class SplitWindowTests
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo("en"));
-            var host = new AvaloniaHostDialogService(() => owner);
-            var showing = host.ShowAsync("Split", 480, 340, _ => editor);
+            var showing = ContentDialog.ShowAsync("Split", 480, 340, _ => editor);
             await attached.Task.WaitAsync(TimeSpan.FromSeconds(5));
             var window = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
             Dispatcher.UIThread.RunJobs();
