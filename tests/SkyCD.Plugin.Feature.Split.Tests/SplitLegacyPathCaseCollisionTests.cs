@@ -23,7 +23,6 @@ using SkyCD.Plugin.Feature.Split;
 using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
 using SkyCD.Plugin.Feature.Split.ViewModels;
-using SkyCD.Plugin.FileFormat.CompressedTextSkyCD;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
 using SkyCD.Plugin.Runtime.Managers;
 using SkyCD.SDK.Capabilities.FileFormats;
@@ -681,17 +680,15 @@ public sealed class SplitLegacyPathCaseCollisionTests
         Assert.Equal(0L, orphan.Size);
     }
 
-    [Theory]
-    [InlineData(false, 7)]
-    [InlineData(true, 1)]
-    public async Task SplitRetainsBaselineSizeWarningWhenExactAssessmentIsUnavailable(bool brokenProjection, int count)
+    [Fact]
+    public async Task SplitRetainsWriterWarningWhenExactProjectionIsUnavailable()
     {
         using var workspace = new TestWorkspace();
-        var formats = brokenProjection ? null : new FileFormatManager([new AlternateLegacyWriter()]);
+        var formats = new FileFormatManager([new AlternateLegacyWriter()]);
         using var catalog = await CreateCatalog(workspace, [
             new CatalogDocument
             {
-                Id = "folder", ParentId = brokenProjection ? "folder" : null,
+                Id = "folder",
                 Name = "branch", Type = CatalogDocumentType.Folder, Size = 24
             }
         ], formats);
@@ -700,9 +697,30 @@ public sealed class SplitLegacyPathCaseCollisionTests
         await Assert.ThrowsAsync<OperationCanceledException>(() => planner.SplitAsync(
             catalog.Entries, Request(output, "legacy-scd", ".scd", 1), preview =>
             {
-                Assert.Equal(count, Assert.Single(preview.FormatLosses, item => item.Name is FileFormatDataLossFields.LegacyDirectorySizes or "Stored folder sizes").AffectedCount);
+                Assert.Equal(7, Assert.Single(preview.FormatLosses, item => item.Name is FileFormatDataLossFields.LegacyDirectorySizes or "Stored folder sizes").AffectedCount);
                 return Task.FromResult(false);
             }));
+        Assert.False(Directory.Exists(output));
+    }
+
+    [Fact]
+    public async Task SplitSurfacesWriterValidationBeforeAskingForLossConfirmation()
+    {
+        using var workspace = new TestWorkspace();
+        using var catalog = await CreateCatalog(workspace, [
+            new CatalogDocument
+            {
+                Id = "folder", ParentId = "folder",
+                Name = "branch", Type = CatalogDocumentType.Folder, Size = 24
+            }
+        ]);
+        var output = workspace.GetPath("invalid");
+        var planner = new SplitPlanner(catalog.Host.FileFormats);
+        var exception = await Assert.ThrowsAsync<InvalidDataException>(() => planner.SplitAsync(
+            catalog.Entries, Request(output, "legacy-scd", ".scd", 1), _ =>
+                throw new InvalidOperationException("The writer must validate before confirmation.")));
+
+        Assert.Contains("cycle", exception.Message);
         Assert.False(Directory.Exists(output));
     }
 
@@ -846,7 +864,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             var plugins = new PluginManager(NullLogger<PluginManager>.Instance,
                 new AssembliesListFactory(NullLogger<AssembliesListFactory>.Instance), new DiscoveredPluginFactory(),
                 repositories.For<PluginDocument>());
-            var formats = formatsOverride ?? new FileFormatManager([new LegacyScdPlugin(), new LegacyCscdPlugin(), new LegacyScdBinaryPlugin()]);
+            var formats = formatsOverride ?? new FileFormatManager([new LegacyScdPlugin(), CscdWriterFixture.Create(), new LegacyScdBinaryPlugin()]);
             var state = new OpenCatalogState();
             state.Attach(catalog);
             var host = new CatalogSaveHostApi(repositories, state, () => plugins, getFormats ?? (() => formats));

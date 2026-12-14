@@ -10,7 +10,6 @@ using SkyCD.Documents.Enum;
 using SkyCD.Documents.Repository;
 using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
-using SkyCD.Plugin.FileFormat.CompressedTextSkyCD;
 using SkyCD.Plugin.FileFormat.Csv.Export;
 using SkyCD.Plugin.FileFormat.Json.Export;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
@@ -43,7 +42,7 @@ public sealed class SplitFormatRoundTripTests
         }).ToArray();
         var manager = new FileFormatManager([
             new CsvCatalogPlugin(), new CsvListExportPlugin(), new JsonCatalogPlugin(),
-            NativeAscdReaderFixture.CreateReader(), new LegacyCscdPlugin(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
+            NativeAscdReaderFixture.CreateReader(), CscdWriterFixture.Create(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
         ]);
         var catalog = new TestCatalog(documents, manager);
         Assert.Contains(catalog.WritableFormats,

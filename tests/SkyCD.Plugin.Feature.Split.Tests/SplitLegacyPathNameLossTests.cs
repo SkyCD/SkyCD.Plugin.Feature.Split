@@ -8,7 +8,6 @@ using SkyCD.Documents.Collections;
 using SkyCD.Documents.Enum;
 using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
-using SkyCD.Plugin.FileFormat.CompressedTextSkyCD;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
 using SkyCD.Plugin.Runtime.Managers;
 using SkyCD.SDK.Capabilities.FileFormats;
@@ -30,7 +29,7 @@ public sealed class SplitLegacyPathNameLossTests
     {
         using var workspace = new TestWorkspace();
         var folder = workspace.GetPath("parts");
-        var formats = new FileFormatManager([new LegacyScdPlugin(), new LegacyCscdPlugin(), new LegacyScdBinaryPlugin()]);
+        var formats = new FileFormatManager([new LegacyScdPlugin(), CscdWriterFixture.Create(), new LegacyScdBinaryPlugin()]);
         var catalog = new TestCatalog([
             new CatalogDocument
             {

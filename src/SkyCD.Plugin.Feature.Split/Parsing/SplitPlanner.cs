@@ -32,8 +32,8 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
     }
 
     /// <summary>
-    /// Assigns entries and filenames in order. When there is a size cap, candidate parts are written to
-    /// temporary files and shortened until they fit or contain only one entry.
+    /// Assigns entries and filenames in order. When there is a size cap, candidate parts are measured
+    /// with an exact writer projection or trial write, then shortened until they fit or contain one entry.
     /// </summary>
     public Task<IReadOnlyList<SplitPartPlan>> PlanAsync(
         IReadOnlyList<CatalogRecord> entries,
@@ -71,7 +71,7 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
 
         var writer = getWriter();
         var sourceById = entries.ToDictionary(entry => entry.Id, StringComparer.Ordinal);
-        var staging = Directory.CreateTempSubdirectory("skycd-split-");
+        DirectoryInfo? staging = null;
         try
         {
             var usesTotal = pattern.Contains("{total}", StringComparison.OrdinalIgnoreCase);
@@ -85,7 +85,6 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
                     var index = plans.Count;
                     var name = SplitPattern.Build(pattern, index + 1, expectedCount, request.SourceName);
                     ValidateFileNameLength(name);
-                    var trialPath = Path.Combine(staging.FullName, name);
                     // When a change in {total} alters encoded sizes, existing boundaries may only move left.
                     var boundary = index < priorPlans.Count
                         ? priorPlans[index].FirstEntry + priorPlans[index].EntryCount
@@ -95,11 +94,24 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
                     while (true)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
-                        var records = SelectPartForWrite(entries, sourceById, first, count, request.FormatId).ToAsyncEnumerable();
+                        var records = SelectPartForWrite(entries, sourceById, first, count, request.FormatId);
                         try
                         {
-                            await writer.WriteAsync(trialPath, records, cancellationToken: cancellationToken)
-                                .ConfigureAwait(false);
+                            var projection = await writer.ProjectSizeAsync(name, records.ToAsyncEnumerable(),
+                                cancellationToken: cancellationToken).ConfigureAwait(false);
+                            if (projection is { IsExact: true, SizeBytes: >= 0 })
+                            {
+                                bytes = projection.SizeBytes;
+                            }
+                            else
+                            {
+                                staging ??= Directory.CreateTempSubdirectory("skycd-split-");
+                                var trialPath = Path.Combine(staging.FullName, name);
+                                await writer.WriteAsync(trialPath, records.ToAsyncEnumerable(),
+                                    cancellationToken: cancellationToken).ConfigureAwait(false);
+                                bytes = new FileInfo(trialPath).Length;
+                                File.Delete(trialPath);
+                            }
                         }
                         catch (PathTooLongException exception)
                         {
@@ -107,8 +119,6 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
                         }
 
                         cancellationToken.ThrowIfCancellationRequested();
-                        bytes = new FileInfo(trialPath).Length;
-                        File.Delete(trialPath);
                         if (bytes <= request.MaxPartSizeBytes || count == 1)
                         {
                             break;
@@ -132,7 +142,7 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
         }
         finally
         {
-            staging.Delete(recursive: true);
+            staging?.Delete(recursive: true);
         }
     }
 
@@ -201,6 +211,13 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
         foreach (var (fileName, records) in parts)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (request.MaxPartSizeBytes <= 0)
+            {
+                // A writer can validate its output even when no byte limit was requested.
+                await writer.ProjectSizeAsync(fileName, records, cancellationToken: cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             losses.AddRange(await writer.AssessDataLossAsync(fileName, records, cancellationToken: cancellationToken)
                 .ConfigureAwait(false));
         }

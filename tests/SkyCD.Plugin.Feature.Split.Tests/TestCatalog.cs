@@ -124,6 +124,8 @@ internal sealed class TestCatalog : IFileFormatService
 
     public Func<string, IReadOnlyList<CatalogRecord>, string, CancellationToken, Task<long>>? WritePart { get; set; }
 
+    public Func<int, FileFormatSizeProjection?>? ProjectPartSize { get; set; }
+
     public int WriterSelections { get; private set; }
 
     public IFileWriter GetWriter(string formatId)
@@ -136,6 +138,13 @@ internal sealed class TestCatalog : IFileFormatService
     private sealed class Writer(TestCatalog catalog, FileFormatDescriptor format) : IFileWriter
     {
         public FileFormatDescriptor SupportedFormat => format;
+
+        public async Task<FileFormatSizeProjection?> ProjectSizeAsync(string fileName,
+            IAsyncEnumerable<CatalogRecord> records, IReadOnlyDictionary<string, object?>? metadata,
+            CancellationToken cancellationToken) =>
+            catalog.ProjectPartSize is { } project
+                ? project(await records.CountAsync(cancellationToken))
+                : null;
 
         public Task<long> WriteAsync(string destinationPath, IAsyncEnumerable<CatalogRecord> records,
             IReadOnlyDictionary<string, object?>? metadata = null, CancellationToken cancellationToken = default) =>
@@ -168,8 +177,7 @@ internal sealed class TestCatalog : IFileFormatService
     {
         var documents = selection.Select(record => byId[record.Id]).ToArray();
         var entries = documents.Select(Project).ToArray();
-        var rows = CatalogSaveSnapshot.BuildStandaloneRows(formatId, documents, entries, byId,
-            preserveExactProperties: true);
+        var rows = CatalogSaveSnapshot.BuildStandaloneRows(formatId, documents, entries, byId);
         return documents.Select((document, index) =>
         {
             var row = rows[index];

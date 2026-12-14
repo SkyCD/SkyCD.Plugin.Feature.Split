@@ -8,7 +8,6 @@ using SkyCD.Documents;
 using SkyCD.Documents.Enum;
 using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
-using SkyCD.Plugin.FileFormat.CompressedTextSkyCD;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
 using SkyCD.Plugin.Runtime.Managers;
 using SkyCD.SDK.Capabilities.Catalog;
@@ -20,6 +19,42 @@ namespace SkyCD.Plugin.Feature.Split.Tests;
 
 public sealed class SplitSizeAndRollbackTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PlansWithExactProjectionOrMeasuresTheTrialOutput(bool exact)
+    {
+        CatalogDocument[] documents =
+        [
+            new() { Id = "first", Name = "First" },
+            new() { Id = "second", Name = "Second" }
+        ];
+        var trialWrites = 0;
+        var catalog = new TestCatalog(documents)
+        {
+            ProjectPartSize = count => new FileFormatSizeProjection(exact ? 10 * count : 1, exact),
+            WritePart = async (_, records, path, cancellationToken) =>
+            {
+                trialWrites++;
+                await File.WriteAllBytesAsync(path, new byte[10 * records.Count], cancellationToken);
+                return 1;
+            }
+        };
+        var parts = await new SplitPlanner(catalog).PlanAsync(catalog.Entries(), new SplitRequest
+        {
+            FormatId = TestCatalog.LegacyFormatId,
+            SourceName = "catalog",
+            OutputFolder = ".",
+            FileNamePattern = "part {n}.scd",
+            MaxEntriesPerPart = documents.Length,
+            MaxPartSizeBytes = 10
+        });
+
+        Assert.Equal(2, parts.Count);
+        Assert.All(parts, part => Assert.Equal(10, part.Bytes));
+        Assert.Equal(exact ? 0 : 3, trialWrites);
+    }
+
     [Theory]
     [InlineData("legacy-ascd", ".ascd")]
     [InlineData("legacy-cscd", ".cscd")]
@@ -35,7 +70,7 @@ public sealed class SplitSizeAndRollbackTests
             new() { Id = "file", ParentId = "folder", Name = "file.txt", Size = 24 }
         ];
         var manager = new FileFormatManager([
-            NativeAscdReaderFixture.CreateReader(), new LegacyCscdPlugin(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
+            NativeAscdReaderFixture.CreateReader(), CscdWriterFixture.Create(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
         ]);
         var catalog = new TestCatalog(documents, manager);
         var result = await new SplitPlanner(catalog).SplitAsync(catalog.Entries(), new SplitRequest
@@ -91,7 +126,7 @@ public sealed class SplitSizeAndRollbackTests
             };
         }).ToArray();
         var manager = new FileFormatManager([
-            NativeAscdReaderFixture.CreateReader(), new LegacyCscdPlugin(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
+            NativeAscdReaderFixture.CreateReader(), CscdWriterFixture.Create(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
         ]);
         var catalog = new TestCatalog(documents, manager);
         var result = await new SplitPlanner(catalog).SplitAsync(catalog.Entries(), new SplitRequest
