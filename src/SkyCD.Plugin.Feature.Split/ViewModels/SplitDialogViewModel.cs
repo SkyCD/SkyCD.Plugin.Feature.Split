@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -31,7 +32,7 @@ public sealed partial class SplitDialogViewModel : ObservableObject
     private readonly List<string> publishedPaths = [];
 
     public SplitDialogViewModel(
-        ITranslationProvider translations,
+        ITranslationService translations,
         string sourceName,
         int entryCount,
         string initialOutputFolder,
@@ -55,7 +56,7 @@ public sealed partial class SplitDialogViewModel : ObservableObject
     /// <summary>Gets the source catalog entry count.</summary>
     public int EntryCount { get; }
 
-    internal ITranslationProvider Translations { get; }
+    internal ITranslationService Translations { get; }
 
     public string WelcomeText => Translations.Format(SplitKeys.WelcomeText, SourceName, EntryCount);
 

@@ -172,7 +172,7 @@ public sealed class SplitPlannerTests
             new CatalogDocument { Id = "disc", ParentId = "library", Name = "[Disc]", Type = CatalogDocumentType.Media },
             new CatalogDocument { Id = "folder", ParentId = "disc", Name = "Library", Type = CatalogDocumentType.Folder },
             new CatalogDocument { Id = "file", ParentId = "folder", Name = "Song.txt", Type = CatalogDocumentType.File }
-        ], new FileFormatManager([new LegacyScdPlugin(), new LegacyCscdPlugin()]));
+        ], new FileFormatManager([new LegacyScdPlugin(), LegacyCscdFixture.Create()]));
         var request = Request(workspace.Root, "part #N" + extension, formatId, maxEntries);
         var observed = new List<IReadOnlyList<CatalogRecord>>();
         catalog.ObservePartRecords = observed.Add;

@@ -35,7 +35,7 @@ public sealed class SplitSizeAndRollbackTests
             new() { Id = "file", ParentId = "folder", Name = "file.txt", Size = 24 }
         ];
         var manager = new FileFormatManager([
-            NativeAscdReaderFixture.CreateReader(), new LegacyCscdPlugin(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
+            NativeAscdReaderFixture.CreateReader(), LegacyCscdFixture.Create(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
         ]);
         var catalog = new TestCatalog(documents, manager);
         var result = await new SplitPlanner(catalog).SplitAsync(catalog.Entries(), new SplitRequest
@@ -91,7 +91,7 @@ public sealed class SplitSizeAndRollbackTests
             };
         }).ToArray();
         var manager = new FileFormatManager([
-            NativeAscdReaderFixture.CreateReader(), new LegacyCscdPlugin(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
+            NativeAscdReaderFixture.CreateReader(), LegacyCscdFixture.Create(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
         ]);
         var catalog = new TestCatalog(documents, manager);
         var result = await new SplitPlanner(catalog).SplitAsync(catalog.Entries(), new SplitRequest

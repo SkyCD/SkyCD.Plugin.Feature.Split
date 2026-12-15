@@ -58,7 +58,7 @@ public sealed class LegacyNetworkSplitTests
             source.Save(document.Id, document);
         }
         var expectedSource = documents.OrderBy(entry => entry.Id, StringComparer.Ordinal).Select(Describe).ToArray();
-        var formats = new FileFormatManager([new LegacyScdPlugin(), new LegacyCscdPlugin(), new LegacyScdBinaryPlugin()]);
+        var formats = new FileFormatManager([new LegacyScdPlugin(), LegacyCscdFixture.Create(), new LegacyScdBinaryPlugin()]);
         var save = new CatalogSaveService(formats);
         var savePath = workspace.CreateFile("saved" + extension, "existing output");
         var saveConfirmations = 0;
@@ -141,7 +141,7 @@ public sealed class LegacyNetworkSplitTests
     {
         const string url = "https://example.test/branch";
         using var workspace = new TestWorkspace();
-        var formats = new FileFormatManager([new LegacyScdPlugin(), new LegacyCscdPlugin(), new LegacyScdBinaryPlugin()]);
+        var formats = new FileFormatManager([new LegacyScdPlugin(), LegacyCscdFixture.Create(), new LegacyScdBinaryPlugin()]);
         var path = workspace.GetPath("catalog" + extension);
         CatalogDocument[] entries =
         [
@@ -260,7 +260,7 @@ public sealed class LegacyNetworkSplitTests
         var plugins = new PluginManager(NullLogger<PluginManager>.Instance,
             new AssembliesListFactory(NullLogger<AssembliesListFactory>.Instance), new DiscoveredPluginFactory(),
             repositories.For<PluginDocument>());
-        var formats = new FileFormatManager([new LegacyScdPlugin(), new LegacyCscdPlugin()]);
+        var formats = new FileFormatManager([new LegacyScdPlugin(), LegacyCscdFixture.Create()]);
         var hostApi = new CatalogSaveHostApi(repositories, state, () => plugins, () => formats);
         var entries = await ReadCatalogRecordsAsync(state);
         var confirmationCount = 0;
@@ -283,7 +283,8 @@ public sealed class LegacyNetworkSplitTests
 
         Assert.Equal(1, confirmationCount);
         Assert.Equal(2, result.Parts.Count);
-        var reopened = await ReopenAsync(formats, result.Parts[1].Path);
+        var parts = await Task.WhenAll(result.Parts.Select(part => ReopenAsync(formats, part.Path)));
+        var reopened = parts.SelectMany(part => part).ToArray();
         var urlEntry = Assert.Single(reopened, entry => entry.Type == CatalogDocumentType.NetworkResource);
         Assert.Equal(url, urlEntry.Name);
         Assert.Equal(roundedSize, urlEntry.Size);
@@ -301,7 +302,7 @@ public sealed class LegacyNetworkSplitTests
         const string fileUrl = "https://files.example.test/report?version=1";
         const string literalUrl = "https://literal.example.test/payload";
         using var workspace = new TestWorkspace();
-        var formats = new FileFormatManager([new LegacyScdPlugin(), new LegacyCscdPlugin()]);
+        var formats = new FileFormatManager([new LegacyScdPlugin(), LegacyCscdFixture.Create()]);
         var output = workspace.GetPath("direct" + extension);
         await formats.WriteCatalogAsync(formatId, output, new CatalogRecord[]
         {

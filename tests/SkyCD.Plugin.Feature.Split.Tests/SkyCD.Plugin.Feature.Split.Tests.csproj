@@ -15,17 +15,17 @@
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" />
-        <PackageReference Include="SkyCD.Plugin.FileFormat.CompressedTextSkyCD" Version="[3.0.3]" />
-        <PackageReference Include="SkyCD.Plugin.FileFormat.Csv.Export" Version="[0.1.1]" />
-        <PackageReference Include="SkyCD.Plugin.FileFormat.Json.Export" Version="[0.1.2]" />
-        <PackageReference Include="SkyCD.Plugin.FileFormat.LegacySkyCD" Version="[3.0.4]" />
-        <PackageReference Include="SkyCD.Plugin.FileFormat.NativeSkyCD" Version="[3.0.7]" />
-        <PackageReference Include="SkyCD.Plugin.FileFormat.Toml.Export" Version="[0.1.1]" />
-        <PackageReference Include="SkyCD.Plugin.FileFormat.Yaml.Export" Version="[0.1.1]" />
+        <PackageReference Include="SkyCD.Plugin.FileFormat.CompressedTextSkyCD" Version="[3.0.6]" />
+        <PackageReference Include="SkyCD.Plugin.FileFormat.Csv.Export" Version="[0.1.5]" />
+        <PackageReference Include="SkyCD.Plugin.FileFormat.Json.Export" Version="[0.1.6]" />
+        <PackageReference Include="SkyCD.Plugin.FileFormat.LegacySkyCD" Version="[3.0.9]" />
+        <PackageReference Include="SkyCD.Plugin.FileFormat.NativeSkyCD" Version="[3.0.9]" />
+        <PackageReference Include="SkyCD.Plugin.FileFormat.Toml.Export" Version="[0.1.2]" />
+        <PackageReference Include="SkyCD.Plugin.FileFormat.Yaml.Export" Version="[0.1.2]" />
         <ProjectReference Include="../../src/SkyCD.Plugin.Feature.Split/SkyCD.Plugin.Feature.Split.csproj" />
         <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.Presentation/SkyCD.Presentation.csproj" />
         <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.Plugin.Runtime/SkyCD.Plugin.Runtime.csproj" />
-        <PackageReference Include="SkyCD.UI.Localization" Version="[0.1.0-alpha.3]" />
+        <PackageReference Include="SkyCD.UI.Localization" Version="[0.1.0-alpha.5]" />
         <ProjectReference Include="$(SkyCDHostRoot)/tests/SkyCD.TestSupport/SkyCD.TestSupport.csproj" />
         <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.App/SkyCD.App.csproj" />
     </ItemGroup>

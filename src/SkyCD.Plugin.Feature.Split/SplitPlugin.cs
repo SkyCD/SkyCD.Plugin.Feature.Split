@@ -32,18 +32,17 @@ namespace SkyCD.Plugin.Feature.Split;
 public sealed class SplitPlugin : IMenuPluginCapability
 {
     internal Func<string, double, double, Func<Action, Control>, Task> ShowWizardAsync { get; init; } = ContentDialog.ShowAsync;
-    private readonly ITranslationProvider text;
+    private readonly ITranslationService text;
     private readonly ICatalogService catalog;
     private readonly IFileFormatService fileFormats;
 
-    public SplitPlugin(ITranslationProvider translationProvider,
-        ICatalogService catalog, IFileFormatService fileFormats,
-        ITranslationRegistry? registry = null)
+    public SplitPlugin(ITranslationService translationProvider,
+        ICatalogService catalog, IFileFormatService fileFormats)
     {
         text = translationProvider ?? throw new ArgumentNullException(nameof(translationProvider));
         this.catalog = catalog;
         this.fileFormats = fileFormats;
-        registry?.RegisterCatalog(Catalogs);
+        text.RegisterCatalog(Catalogs);
     }
 
     /// <summary>The File-menu command id. It is persisted menu state, so it must not change.</summary>
@@ -141,7 +140,7 @@ public sealed class SplitPlugin : IMenuPluginCapability
     }
 
     internal static (string Title, string Question, QuestionButtons Buttons, IReadOnlyList<string> Details) BuildDataLossQuestion(SplitDataLossPreview preview,
-        ITranslationProvider localization)
+        ITranslationService localization)
     {
         var paragraphs = new List<string>(2);
         if (preview.PromotedEntryCount > 0)
