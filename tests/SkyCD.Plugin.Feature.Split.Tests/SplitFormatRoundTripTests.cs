@@ -42,8 +42,8 @@ public sealed class SplitFormatRoundTripTests
             Size = index
         }).ToArray();
         var manager = new FileFormatManager([
-            new CsvCatalogPlugin(), new CsvListExportPlugin(), new JsonCatalogPlugin(),
-            NativeAscdReaderFixture.CreateReader(), new LegacyCscdPlugin(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
+            new CsvCatalogPlugin(), new CsvListExportPlugin(new TestTranslationRegistry()), new JsonCatalogPlugin(new TestTranslationRegistry()),
+            NativeAscdReaderFixture.CreateReader(), LegacyCscdFixture.Create(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
         ]);
         var catalog = new TestCatalog(documents, manager);
         Assert.Contains(catalog.WritableFormats,
@@ -88,7 +88,7 @@ public sealed class SplitFormatRoundTripTests
         string formatId, string extension, int maxEntries, long expectedChildren)
     {
         using var workspace = new TestWorkspace();
-        var manager = new FileFormatManager([new JsonCatalogPlugin(), NativeAscdReaderFixture.CreateReader()]);
+        var manager = new FileFormatManager([new JsonCatalogPlugin(new TestTranslationRegistry()), NativeAscdReaderFixture.CreateReader()]);
         var catalog = new TestCatalog([
             new CatalogDocument
             {

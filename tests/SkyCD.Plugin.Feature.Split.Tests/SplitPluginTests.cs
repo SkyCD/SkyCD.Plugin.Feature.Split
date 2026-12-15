@@ -1,3 +1,5 @@
+using SkyCD.TestSupport;
+using SkyCD.SDK.Services;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -52,13 +54,13 @@ public sealed class SplitPluginTests
         try
         {
             localizer.SetCulture(CultureInfo.GetCultureInfo("en"));
-            ITranslationProvider? injected = null;
+            ILocalizationScope? injected = null;
             var catalog = SampleCatalog();
             var factory = new DiscoveredPluginFactory(resolveTranslations: namespaceName =>
             {
                 Assert.Equal(SplitKeys.Namespace, namespaceName);
-                injected = new ScopedTranslationProvider(localizer.ForNamespace(namespaceName));
-                return injected;
+                injected = localizer.ForNamespace(namespaceName);
+                return ((Func<string, string>)(key => injected.Get(key)), (key, arguments) => injected.Format(key, arguments));
             }, resolveCatalogService: _ => catalog.Api, resolveFileFormatService: () => catalog);
             var discovered = factory.BuildFromAssembly(typeof(SplitPlugin).Assembly);
             var plugin = Assert.Single(discovered.Capabilities.OfType<SplitPlugin>());
@@ -150,7 +152,7 @@ public sealed class SplitPluginTests
         var host = new RecordingHostCommandApi();
         var dialogs = new RecordingDialogService();
         var catalog = new TestCatalog(SampleCatalog().Documents,
-            new FileFormatManager(includeCsvExporter ? [new CsvListExportPlugin()] : []));
+            new FileFormatManager(includeCsvExporter ? [new CsvListExportPlugin(new TestTranslationRegistry())] : []));
         var plugin = CreatePlugin(catalog, dialogs);
 
         await plugin.ExecuteMenuCommandAsync(SplitPlugin.SplitCommandId, Context(host));
@@ -166,7 +168,7 @@ public sealed class SplitPluginTests
     public async Task APopulatedCatalogShowsTheSplitFormInAHostOwnedWindow(string? sourcePath)
     {
         var catalog = new TestCatalog(SampleCatalog().Documents,
-            new FileFormatManager([new LegacyScdPlugin(), new CsvListExportPlugin()]));
+            new FileFormatManager([new LegacyScdPlugin(), new CsvListExportPlugin(new TestTranslationRegistry())]));
         catalog.OpenedCatalogPath = sourcePath;
         var host = new RecordingHostCommandApi();
         var dialogs = new RecordingDialogService();

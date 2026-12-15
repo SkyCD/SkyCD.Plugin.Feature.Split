@@ -78,16 +78,9 @@ public sealed class LocalizationCatalogTests
 
     private static EmbeddedTranslationCatalog RegisteredCatalog()
     {
-        var registry = new RecordingRegistry();
-        _ = new SplitPlugin(SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance, registry: registry);
-        return Assert.IsType<EmbeddedTranslationCatalog>(registry.Registered);
-    }
-
-    private sealed class RecordingRegistry : ITranslationRegistry
-    {
-        public EmbeddedTranslationCatalog? Registered { get; private set; }
-
-        public void RegisterCatalog(EmbeddedTranslationCatalog catalog) => Registered = catalog;
+        var registry = new SkyCD.TestSupport.TestTranslationRegistry();
+        _ = new SplitPlugin(registry, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance);
+        return Assert.Single(registry.Catalogs);
     }
 
     private static Dictionary<string, string?> Parse(string yaml)

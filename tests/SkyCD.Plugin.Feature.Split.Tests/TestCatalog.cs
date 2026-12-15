@@ -37,7 +37,7 @@ internal sealed class TestCatalog : IFileFormatService
     {
         Documents = documents;
         byId = documents.ToDictionary(static document => document.Id, StringComparer.Ordinal);
-        Manager = manager ?? new FileFormatManager([new LegacyScdPlugin(), new JsonCatalogPlugin()]);
+        Manager = manager ?? new FileFormatManager([new LegacyScdPlugin(), new JsonCatalogPlugin(new TestTranslationRegistry())]);
         Api = new TestCatalogApi(this);
     }
 
@@ -71,6 +71,8 @@ internal sealed class TestCatalog : IFileFormatService
     private sealed class TestCatalogApi(TestCatalog catalog) : ICatalogService
     {
         public string? OpenedCatalogPath { get; set; } = "catalog.json";
+
+        public IQueryable<CatalogRecord> QueryDocuments() => catalog.Entries().AsQueryable();
 
         public IAsyncEnumerable<CatalogRecord> ReadDocumentsAsync(CancellationToken cancellationToken = default)
         {
@@ -168,8 +170,7 @@ internal sealed class TestCatalog : IFileFormatService
     {
         var documents = selection.Select(record => byId[record.Id]).ToArray();
         var entries = documents.Select(Project).ToArray();
-        var rows = CatalogSaveSnapshot.BuildStandaloneRows(formatId, documents, entries, byId,
-            preserveExactProperties: true);
+        var rows = CatalogSaveSnapshot.BuildStandaloneRows(formatId, documents, entries, byId);
         return documents.Select((document, index) =>
         {
             var row = rows[index];

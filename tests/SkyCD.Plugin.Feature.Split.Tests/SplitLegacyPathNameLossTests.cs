@@ -30,7 +30,7 @@ public sealed class SplitLegacyPathNameLossTests
     {
         using var workspace = new TestWorkspace();
         var folder = workspace.GetPath("parts");
-        var formats = new FileFormatManager([new LegacyScdPlugin(), new LegacyCscdPlugin(), new LegacyScdBinaryPlugin()]);
+        var formats = new FileFormatManager([new LegacyScdPlugin(), LegacyCscdFixture.Create(), new LegacyScdBinaryPlugin()]);
         var catalog = new TestCatalog([
             new CatalogDocument
             {

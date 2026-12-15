@@ -18,6 +18,8 @@ internal sealed class ClosedSplitCatalogService : ICatalogService, IFileFormatSe
     public IAsyncEnumerable<CatalogRecord> ReadDocumentsAsync(CancellationToken cancellationToken = default) =>
         AsyncEnumerable.Empty<CatalogRecord>();
 
+    public IQueryable<CatalogRecord> QueryDocuments() => Array.Empty<CatalogRecord>().AsQueryable();
+
     public IReadOnlyList<FileFormatDescriptor> WritableFormats => throw new NotSupportedException();
 
     public IReadOnlyList<FileFormatDescriptor> ReadableFormats => throw new NotSupportedException();

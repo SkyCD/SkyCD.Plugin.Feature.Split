@@ -1,28 +1,26 @@
 using SkyCD.Plugin.Feature.Split.Tests;
 using SkyCD.TestSupport;
 using SkyCD.Plugin.Feature.Split.Localization;
-using SkyCD.SDK.Localization;
+using SkyCD.SDK.Services;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Feature.Split;
 
 internal static class SplitTranslations
 {
-    internal static ITranslationProvider Provider { get; } =
-        new ScopedTranslationProvider(LocalizationService.Current.ForNamespace(SplitKeys.Namespace));
+    internal static ITranslationService Provider
+    {
+        get
+        {
+            var scope = LocalizationService.Current.ForNamespace(SplitKeys.Namespace);
+            return new TestTranslationRegistry(key => scope.Get(key), (key, arguments) => scope.Format(key, arguments));
+        }
+    }
 
     internal static void Register(ILocalizationService service, string namespaceName)
     {
-        var registry = new CatalogRegistry();
-        _ = new SplitPlugin(Provider, ClosedSplitCatalogService.Instance,
-            ClosedSplitCatalogService.Instance, registry);
-        service.Register(namespaceName, registry.Catalog!.GetCatalog);
-    }
-
-    private sealed class CatalogRegistry : ITranslationRegistry
-    {
-        public EmbeddedTranslationCatalog? Catalog { get; private set; }
-
-        public void RegisterCatalog(EmbeddedTranslationCatalog catalog) => Catalog = catalog;
+        var catalogs = TestTranslationRegistry.Collect(translations =>
+            new SplitPlugin(translations, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance));
+        TranslationCatalogRegistration.Register(service, namespaceName, catalogs);
     }
 }

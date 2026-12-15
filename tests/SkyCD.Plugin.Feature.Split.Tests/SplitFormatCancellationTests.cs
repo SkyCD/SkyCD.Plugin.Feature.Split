@@ -24,7 +24,7 @@ public sealed class SplitFormatCancellationTests
     public async Task StructuredCatalogWriters_PropagateCancellationDuringARecordStream(string formatId)
     {
         var manager = new FileFormatManager([
-            new CsvCatalogPlugin(), new JsonCatalogPlugin(), new TomlCatalogPlugin(),
+            new CsvCatalogPlugin(), new JsonCatalogPlugin(new TestTranslationRegistry()), new TomlCatalogPlugin(),
             new YamlCatalogPlugin()
         ]);
         using var workspace = new TestWorkspace();
