@@ -4,8 +4,10 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Markup.Xaml.Styling;
 using SkyCD.App.Icons;
+using SkyCD.App.Localization;
 using SkyCD.Presentation.ViewModels;
 using SkyCD.UI.Styles;
+using SkyCD.UI.Localization;
 
 [assembly: AvaloniaTestApplication(typeof(SkyCD.Plugin.Feature.Split.Tests.TestAppBuilder))]
 
@@ -26,11 +28,13 @@ public static class TestAppBuilder
             // host has to do the same, or the status picker searches an empty catalog.
             StatusIconCatalog.RegisterKeys(StatusIconResolver.GetAllKeys());
 
+            AppControlTranslations.Register(LocalizationService.Current);
             Styles.Add(new SkyCdTheme());
             foreach (var style in new[]
                      {
                          "TreeViewStyles",
                          "MenuStyles",
+                         "ControlLabels",
                      })
             {
                 var uri = new Uri($"avares://SkyCD.App/Styles/{style}.axaml");

@@ -17,7 +17,6 @@ using Avalonia.VisualTree;
 using SkyCD.Plugin.Feature.Split.Localization;
 using SkyCD.Plugin.Feature.Split.ViewModels;
 using SkyCD.UI.Controls.Wizards;
-using SkyCD.UI.Components.Localization;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Feature.Split.Views;
@@ -301,7 +300,7 @@ public partial class SplitEditor : UserControl
         }
 
         var cancel = Wizard.FindControl<Button>("CancelButton")!;
-        cancel.Content = LocalizationService.Current.Get(summary ? UiKeys.Close : UiKeys.Cancel);
+        cancel.Content = LocalizationService.Current.Get(summary ? "core.common.close" : "core.common.cancel");
         cancel.IsDefault = summary;
         UpdateArtVisibility(Bounds.Width);
         Dispatcher.UIThread.Post(() =>

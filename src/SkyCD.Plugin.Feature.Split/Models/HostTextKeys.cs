@@ -42,6 +42,5 @@ internal static class HostTextKeys
     internal const string DataLossStatusDefinitions = "core.window.general.data_loss_status_definitions";
     internal const string DataLossTagDefinitions = "core.window.general.data_loss_tag_definitions";
     internal const string DataLossVirtualCollections = "core.window.general.data_loss_virtual_collections";
-    internal const string LegacyHttpsDotSegment = "core.message.shell.legacy_https_dot_segment";
     internal const string PhysicalLocation = "core.window.general.physical_location";
 }
