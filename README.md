@@ -6,10 +6,10 @@
 
 # Split Catalog
 
-Have a game library or collection that grew too large to handle in one file? This plugin adds a
+If your game library or collection has grown too large to handle in one file, this plugin adds a
 **File → Split...** command to SkyCD that cuts the open catalog into smaller, numbered part
-catalogs you can open individually. You decide the limits — a maximum number of entries per part,
-a target maximum part size, or both — and where the part files are written. Splitting uses the
+catalogs you can open individually. You decide the limits (a maximum number of entries per part,
+a target maximum part size, or both) and where the part files are written. Splitting uses the
 catalog save formats you already have installed, and the wizard warns you before writing if a part
 cannot keep all of your data.
 
