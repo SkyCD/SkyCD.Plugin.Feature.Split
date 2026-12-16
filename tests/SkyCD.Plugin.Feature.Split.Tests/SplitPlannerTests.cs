@@ -313,7 +313,7 @@ public sealed class SplitPlannerTests
     }
 
     [Fact]
-    public async Task Split_PassesOriginalPartRecordsToEveryFileFormatOperation()
+    public async Task Split_PassesCapturedParentsToEveryFileFormatOperation()
     {
         using var workspace = new TestWorkspace();
         var catalog = new TestCatalog([
@@ -328,18 +328,20 @@ public sealed class SplitPlannerTests
         var planner = new SplitPlanner(catalog);
 
         var result = await planner.SplitAsync(records,
-            Request(workspace.Root, "part {n}.scd", TestCatalog.LegacyFormatId, maxEntries: 3, maxBytes: long.MaxValue),
+            Request(workspace.Root, "part {n}.scd", TestCatalog.LegacyFormatId, maxEntries: 1, maxBytes: long.MaxValue),
             _ => Task.FromResult(true));
 
-        Assert.Equal(3, Assert.Single(result.Parts).EntryCount);
-        Assert.Equal(3, observed.Count);
-        Assert.All(observed, part =>
+        Assert.Equal([1, 1, 1], result.Parts.Select(part => part.EntryCount));
+        Assert.Equal(3, result.TotalEntries);
+        Assert.Equal(9, observed.Count);
+        foreach (var operation in observed.Chunk(3))
         {
-            Assert.Equal(3, part.Count);
-            Assert.Same(records[0], part[0]);
-            Assert.Same(records[1], part[1]);
-            Assert.Same(records[2], part[2]);
-        });
+            Assert.Same(records[0], Assert.Single(operation[0]));
+            Assert.Collection(operation[1], parent => Assert.Same(records[0], parent),
+                child => Assert.Same(records[1], child));
+            Assert.Collection(operation[2], parent => Assert.Same(records[0], parent),
+                child => Assert.Same(records[2], child));
+        }
     }
 
     [Fact]

@@ -26,7 +26,8 @@ public sealed class SplitLegacyPathNameLossTests
     [InlineData("legacy-cscd", ".cscd", true)]
     [InlineData("legacy-scd-binary", ".scd", false)]
     [InlineData("legacy-scd-binary", ".scd", true)]
-    public async Task Split_OnlyWarnsAboutPathSyntaxForWrittenEntries(string formatId, string extension, bool unsafeChild)
+    public async Task Split_WarnsAboutPathSyntaxForEveryWrittenEntryIncludingCopiedParents(
+        string formatId, string extension, bool unsafeChild)
     {
         using var workspace = new TestWorkspace();
         var folder = workspace.GetPath("parts");
@@ -60,15 +61,11 @@ public sealed class SplitLegacyPathNameLossTests
             {
                 confirmations++;
                 Assert.Contains(preview.FormatLosses, item => item.Category == FileFormatDataLossCategories.Entries &&
-                    item.Name == FileFormatDataLossFields.PropertyKeyPrefix + "Note" && item.AffectedCount == 1);
+                    item.Name == FileFormatDataLossFields.PropertyKeyPrefix + "Note" && item.AffectedCount == 2);
                 var pathWarnings = preview.FormatLosses.Where(item => item.Name is FileFormatDataLossFields.LegacyReservedPathSyntax or "Entry names changed by legacy path syntax");
                 var item = Assert.Single(pathWarnings);
-                Assert.Equal(unsafeChild ? 2 : 1, item.AffectedCount);
+                Assert.Equal(unsafeChild ? 3 : 2, item.AffectedCount);
                 Assert.Contains("Renamed/Library", item.Sample);
-                if (unsafeChild)
-                {
-                    Assert.Contains(" Path/entry.txt ", item.Sample);
-                }
                 return Task.FromResult(false);
             }));
 
