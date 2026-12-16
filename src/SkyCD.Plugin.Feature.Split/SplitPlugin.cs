@@ -11,7 +11,6 @@ using SkyCD.Plugin.Feature.Split.ViewModels;
 using SkyCD.Plugin.Feature.Split.Views;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.Menu;
-using SkyCD.SDK.Capabilities.Ui;
 using SkyCD.SDK.Localization;
 using SkyCD.SDK.Services;
 using SkyCD.UI.Localization;

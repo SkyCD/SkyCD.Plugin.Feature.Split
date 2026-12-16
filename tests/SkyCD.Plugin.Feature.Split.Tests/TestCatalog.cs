@@ -171,7 +171,7 @@ internal sealed class TestCatalog : IFileFormatService
     private IEnumerable<CatalogRecord> ProjectPart(IEnumerable<CatalogRecord> selection)
     {
         var documents = selection.Select(record => byId[record.Id]).ToArray();
-        var rows = CatalogSaveSnapshot.BuildStandaloneRows(documents);
+        var rows = CatalogSaveSnapshot.BuildStandaloneRows(documents, byId);
         return documents.Select((document, index) =>
         {
             var row = rows[index];
@@ -180,6 +180,7 @@ internal sealed class TestCatalog : IFileFormatService
             {
                 ParentId = row["parentId"] as string,
                 Path = row.GetValueOrDefault("path") as string,
+                SourceAncestors = row.GetValueOrDefault("sourceAncestors") as IReadOnlyList<CatalogAncestor> ?? [],
                 Size = document.Size,
                 ChildrenCount = (long)row["childrenCount"]!,
                 ContentsState = (CatalogRecordContentsState)document.ContentsState,
@@ -210,6 +211,8 @@ internal static class SplitTestLocalization
             }
 
             SplitTranslations.Register(LocalizationService.Current, Namespace);
+            TranslationCatalogRegistration.Register(LocalizationService.Current, "plugins.fileformat.legacyskycd",
+                TestTranslationRegistry.Collect(translations => new LegacyScdPlugin(translations)));
             registered = true;
         }
     }

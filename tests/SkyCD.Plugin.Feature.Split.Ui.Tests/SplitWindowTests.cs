@@ -32,12 +32,10 @@ using SkyCD.Plugin.Feature.Split.Views;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Services;
 using SkyCD.SDK.Capabilities.FileFormats;
-using SkyCD.SDK.Capabilities.Ui;
 using SkyCD.TestSupport;
 using SkyCD.UI.Controls.Wizards;
 using SkyCD.UI.Dialogs;
 using SkyCD.UI.Controls.Inputs;
-using SkyCD.UI.Components.Localization;
 using SkyCD.UI.Localization;
 using Xunit;
 
@@ -350,7 +348,7 @@ public sealed class SplitWindowTests
             var firstCancelPosition = cancel.TranslatePoint(default, window);
             var firstAction = Assert.Single(editor.GetVisualDescendants().OfType<Button>(), button =>
                 button.IsDefault && button.IsEffectivelyVisible);
-            Assert.Equal(localization.Get(UiKeys.Next), firstAction.Content);
+            Assert.Equal(localization.Get("core.dialog.wizard.next"), firstAction.Content);
             Assert.False(window.CanResize);
             Assert.True(viewModel.IsWelcomeStep);
             Assert.Contains("catalog", viewModel.WelcomeText);
