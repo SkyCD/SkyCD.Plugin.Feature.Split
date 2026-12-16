@@ -17,7 +17,7 @@
         <PackageReference Include="Humanizer.Core" Version="3.0.10" />
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" PrivateAssets="all" />
         <PackageReference Include="SkyCD.UI.Components" Version="[0.1.0-alpha.16]" PrivateAssets="all" />
-        <PackageReference Include="SkyCD.UI.Localization" Version="[0.1.0-alpha.5]" PrivateAssets="all" />
+        <PackageReference Include="SkyCD.UI.Localization" Version="[0.1.0-alpha.6]" PrivateAssets="all" />
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="Avalonia" Version="12.1.6" />
