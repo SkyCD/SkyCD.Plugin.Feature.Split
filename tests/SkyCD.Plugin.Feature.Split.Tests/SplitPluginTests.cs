@@ -41,8 +41,8 @@ public sealed class SplitPluginTests
         Assert.Equal("File", contribution.Location);
         Assert.Equal(140, contribution.Order);
         Assert.True(contribution.RequiresWritableFormat);
-        Assert.True(contribution.RequiresCatalogEntries);
-        Assert.True(contribution.DisableHostTimeout);
+        Assert.True(contribution.CanExecute!(new([], true)));
+        Assert.False(contribution.CanExecute(new([], false)));
         Assert.False(contribution.RequiresLocalFile);
     }
 
