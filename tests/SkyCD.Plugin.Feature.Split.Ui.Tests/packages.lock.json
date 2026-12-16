@@ -41,7 +41,7 @@
         "type": "Direct",
         "requested": "[3.0.0-alpha.85, 3.0.0-alpha.85]",
         "resolved": "3.0.0-alpha.85",
-        "contentHash": "rrv//5I/hB36MGHHAjlrX22OI0pS5gjALkvE9kSD2iV84M/OekMI6kBt0CSJR5po9ktBAKxrxHloNK1/7bvZlA=="
+        "contentHash": "SAaCw8AZhQqigL5HcGnk9i38e8exEKK6cR7QwktVib3bmrpvTWj0ZSfiyeU4jMkuYQSzcoTLOTrdw8Wki95inw=="
       },
       "SkyCD.UI.Components": {
         "type": "Direct",
@@ -1642,7 +1642,6 @@
           "SkyCD.Logging": "[0.1.0-alpha.1, )",
           "SkyCD.Plugin.Runtime": "[1.0.0, )",
           "SkyCD.SDK": "[3.0.0-alpha.85, 3.0.0-alpha.85]",
-          "SkyCD.Text.Encodings": "[1.0.0, )",
           "SkyCD.UI.Localization": "[0.1.0-alpha.5, 0.1.0-alpha.5]"
         }
       },

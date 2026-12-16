@@ -120,8 +120,9 @@ internal sealed class TestCatalog : IFileFormatService
     {
         var selection = await records.ToArrayAsync(cancellationToken);
         ObservePartRecords?.Invoke(selection);
-        var losses = await Manager.AssessDataLossAsync(formatId, fileName, ProjectPart(formatId, selection)
-            .ToAsyncEnumerable(), ScopeItems, cancellationToken);
+        var projected = ProjectPart(selection).Select(record => record with { ParentId = byId[record.Id].ParentId });
+        var losses = await Manager.AssessDataLossAsync(formatId, fileName, projected.ToAsyncEnumerable(),
+            ScopeItems, cancellationToken);
         return losses;
     }
 
@@ -164,14 +165,13 @@ internal sealed class TestCatalog : IFileFormatService
 
         ObservePartRecords?.Invoke(selection);
         return await Manager.WriteCatalogAsync(formatId, destinationPath,
-            ProjectPart(formatId, selection).ToAsyncEnumerable(), metadata, cancellationToken);
+            ProjectPart(selection).ToAsyncEnumerable(), metadata, cancellationToken);
     }
 
-    private IEnumerable<CatalogRecord> ProjectPart(string formatId, IEnumerable<CatalogRecord> selection)
+    private IEnumerable<CatalogRecord> ProjectPart(IEnumerable<CatalogRecord> selection)
     {
         var documents = selection.Select(record => byId[record.Id]).ToArray();
-        var entries = documents.Select(Project).ToArray();
-        var rows = CatalogSaveSnapshot.BuildStandaloneRows(formatId, documents, entries, byId);
+        var rows = CatalogSaveSnapshot.BuildStandaloneRows(documents);
         return documents.Select((document, index) =>
         {
             var row = rows[index];
