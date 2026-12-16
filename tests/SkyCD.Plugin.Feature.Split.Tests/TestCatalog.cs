@@ -10,6 +10,7 @@ using SkyCD.Plugin.FileFormat.Json.Export;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
 using SkyCD.Plugin.Runtime.Managers;
 using SkyCD.Plugin.Feature.Split.Localization;
+using SkyCD.Core.Catalog;
 using SkyCD.Presentation.Catalog;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Services;
