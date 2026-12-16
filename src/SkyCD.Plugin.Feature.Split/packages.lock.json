@@ -27,9 +27,9 @@
       },
       "SkyCD.SDK": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.85, 3.0.0-alpha.85]",
-        "resolved": "3.0.0-alpha.85",
-        "contentHash": "SAaCw8AZhQqigL5HcGnk9i38e8exEKK6cR7QwktVib3bmrpvTWj0ZSfiyeU4jMkuYQSzcoTLOTrdw8Wki95inw=="
+        "requested": "[3.0.0-alpha.86, 3.0.0-alpha.86]",
+        "resolved": "3.0.0-alpha.86",
+        "contentHash": "jUVhHi78NSg2TU8q9awXqbc79xeYsoBbMnyZ6E3EEHVHPZNWNiXLoMIu8v472Wu1FBDqioWWVygiKj/YIsz4mQ=="
       },
       "SkyCD.UI.Components": {
         "type": "Direct",
@@ -48,14 +48,13 @@
       },
       "SkyCD.UI.Localization": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.5, 0.1.0-alpha.5]",
-        "resolved": "0.1.0-alpha.5",
-        "contentHash": "lQMr8axlmHNuV6zZXQJ/9zZuXzEKSLzellfGAxlYoMjMUuaVXnz05xzVco+3SQ9F2WAziePvzrTEY0VOwqQBDA==",
+        "requested": "[0.1.0-alpha.6, 0.1.0-alpha.6]",
+        "resolved": "0.1.0-alpha.6",
+        "contentHash": "JVHnNGg7ZONFmAOmRzN9830u9cuCXQHDPDHbER8cVYTVGu505iqGmHlbzWWIh25hXhWfJiMe7Wm5GFUs7pSLUw==",
         "dependencies": {
           "Avalonia": "12.1.6",
           "I18Next.Net": "2.0.0",
           "I18Next.Net.Yaml": "2.0.0",
-          "SkyCD.SDK": "[3.0.0-alpha.79]",
           "SmartFormat": "3.6.2",
           "YamlDotNet": "18.1.0"
         }
