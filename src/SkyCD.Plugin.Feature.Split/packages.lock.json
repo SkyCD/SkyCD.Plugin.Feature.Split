@@ -27,15 +27,15 @@
       },
       "SkyCD.SDK": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.79, 3.0.0-alpha.79]",
-        "resolved": "3.0.0-alpha.79",
-        "contentHash": "kyRt2UjJfw4B5/Vh3jeRknpHN6i4WXA121QLVB+rbsOd11++vIwZCwtOQ5erDQ0wiDYLeaEcq1UWAXj4KeVLTw=="
+        "requested": "[3.0.0-alpha.85, 3.0.0-alpha.85]",
+        "resolved": "3.0.0-alpha.85",
+        "contentHash": "3omMrWi4luPxVpzq/AEhw7oAMf988m0MMw5syrxUcDL2gdQ4gdsA/Zho/6C3ZX0se653eVy2pgqGVuBlJL7e6Q=="
       },
       "SkyCD.UI.Components": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.14, 0.1.0-alpha.14]",
-        "resolved": "0.1.0-alpha.14",
-        "contentHash": "Hb3jrz7UodWQSzBJ+i7bisfU2ucniHmrYPQQvFib6KZuzfx+Qm//acc1IIcmbr2sNmr2e2m3gHlg2Zg5Z+FuqA==",
+        "requested": "[0.1.0-alpha.15, 0.1.0-alpha.15]",
+        "resolved": "0.1.0-alpha.15",
+        "contentHash": "G54n+92Jc1ZwRWYtxrGCiGc0nOsM7yIJJLnYwig0DAz5nrRzMQ6PvLNQfHIRWrBh1JtkiuI9Zxn4JbSNsdZiiQ==",
         "dependencies": {
           "Avalonia": "12.1.6",
           "Avalonia.Skia": "12.1.6",

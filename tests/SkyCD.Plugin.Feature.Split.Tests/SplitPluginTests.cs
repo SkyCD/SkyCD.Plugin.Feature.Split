@@ -16,6 +16,7 @@ using SkyCD.Plugin.FileFormat.LegacySkyCD;
 using SkyCD.Plugin.Runtime.Factories;
 using SkyCD.Plugin.Runtime.Managers;
 using SkyCD.Presentation.Localization;
+using SkyCD.Core.Localization;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.SDK.Capabilities.Menu;
@@ -40,6 +41,8 @@ public sealed class SplitPluginTests
         Assert.Equal("File", contribution.Location);
         Assert.Equal(140, contribution.Order);
         Assert.True(contribution.RequiresWritableFormat);
+        Assert.True(contribution.RequiresCatalogEntries);
+        Assert.True(contribution.DisableHostTimeout);
         Assert.False(contribution.RequiresLocalFile);
     }
 

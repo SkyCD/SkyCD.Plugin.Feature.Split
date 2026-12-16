@@ -58,6 +58,10 @@ public sealed class SplitPlugin : IMenuPluginCapability
     [
         new(SplitCommandId, text.Get(SplitKeys.MenuTitle), FileMenuLocation,
             FileMenuOrder, RequiresWritableFormat: true)
+        {
+            RequiresCatalogEntries = true,
+            DisableHostTimeout = true
+        }
     ];
 
     /// <inheritdoc />

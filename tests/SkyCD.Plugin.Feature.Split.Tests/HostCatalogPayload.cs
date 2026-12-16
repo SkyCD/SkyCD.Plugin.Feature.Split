@@ -5,8 +5,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using SkyCD.Documents;
 using SkyCD.Plugin.Runtime.Managers;
-using SkyCD.Presentation.Catalog;
-using SkyCD.Presentation.ViewModels;
+using SkyCD.Core.Catalog;
 using SkyCD.SDK.Capabilities.Catalog;
 using Xunit;
 
@@ -28,7 +27,7 @@ internal static class HostCatalogPayload
     private static IReadOnlyList<CatalogDocument> Extract(object? payload, string formatId)
     {
         // Use the host's format-aware import so legacy path records rebuild the original hierarchy.
-        var importer = typeof(MainWindowViewModel).Assembly.GetType("SkyCD.Presentation.Catalog.CatalogImport", true)!;
+        var importer = typeof(CatalogLoadService).Assembly.GetType("SkyCD.Core.Catalog.CatalogImport", true)!;
         var extract = importer.GetMethod("ExtractCatalogEntriesForFormat", BindingFlags.NonPublic | BindingFlags.Static)!;
         return Assert.IsAssignableFrom<IReadOnlyList<CatalogDocument>>(
             extract.Invoke(null, [payload, formatId, (Action)(() => { }), null]));
