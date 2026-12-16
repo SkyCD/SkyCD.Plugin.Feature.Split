@@ -171,7 +171,7 @@ internal sealed class TestCatalog : IFileFormatService
     private IEnumerable<CatalogRecord> ProjectPart(IEnumerable<CatalogRecord> selection)
     {
         var documents = selection.Select(record => byId[record.Id]).ToArray();
-        var rows = CatalogSaveSnapshot.BuildStandaloneRows(documents, byId);
+        var rows = CatalogSaveSnapshot.BuildStandaloneRows(documents);
         return documents.Select((document, index) =>
         {
             var row = rows[index];
@@ -180,7 +180,6 @@ internal sealed class TestCatalog : IFileFormatService
             {
                 ParentId = row["parentId"] as string,
                 Path = row.GetValueOrDefault("path") as string,
-                SourceAncestors = row.GetValueOrDefault("sourceAncestors") as IReadOnlyList<CatalogAncestor> ?? [],
                 Size = document.Size,
                 ChildrenCount = (long)row["childrenCount"]!,
                 ContentsState = (CatalogRecordContentsState)document.ContentsState,

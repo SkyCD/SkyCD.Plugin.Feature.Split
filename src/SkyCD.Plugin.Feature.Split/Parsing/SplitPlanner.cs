@@ -95,7 +95,7 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
                     while (true)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
-                        var records = SelectPartForWrite(entries, sourceById, first, count, request.FormatId).ToAsyncEnumerable();
+                        var records = SelectPartForWrite(entries, sourceById, first, count).ToAsyncEnumerable();
                         try
                         {
                             await writer.WriteAsync(trialPath, records, cancellationToken: cancellationToken)
@@ -194,7 +194,7 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
 
         var sourceById = entries.ToDictionary(entry => entry.Id, StringComparer.Ordinal);
         var parts = plans.Select(plan => (plan.FileName,
-            Records: SelectPartForWrite(entries, sourceById, plan.FirstEntry, plan.EntryCount, request.FormatId).ToAsyncEnumerable())).ToArray();
+            Records: SelectPartForWrite(entries, sourceById, plan.FirstEntry, plan.EntryCount).ToAsyncEnumerable())).ToArray();
         cancellationToken.ThrowIfCancellationRequested();
         var writer = GetWriter();
         var losses = new List<FileFormatDataLossItem>();
@@ -334,7 +334,7 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
     private static IReadOnlyList<FileFormatDataLossItem> CombineLosses(IEnumerable<FileFormatDataLossItem> losses) =>
         losses.GroupBy(item => (item.Category, item.Name)).Select(group =>
         {
-            // Entries are disjoint between parts, while each part sees the same catalog-wide settings.
+            // Count entry losses per output, including copied parents. Count catalog-wide settings once.
             var isEntryLoss = group.Key.Category == FileFormatDataLossCategories.Entries;
             var count = isEntryLoss
                 ? (int)Math.Min(int.MaxValue, group.Sum(item => (long)item.AffectedCount))
@@ -368,9 +368,6 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
         }
     }
 
-    private static bool IsLegacyPathFormat(string formatId) =>
-        formatId.ToLowerInvariant() is "legacy-scd" or "legacy-cscd" or "legacy-scd-binary";
-
     private void PublishPart(string stagedPath, string target)
     {
         try
@@ -397,15 +394,10 @@ public sealed class SplitPlanner(IFileFormatService fileFormats)
 
     private static IEnumerable<CatalogRecord> SelectPartForWrite(
         IReadOnlyList<CatalogRecord> entries, IReadOnlyDictionary<string, CatalogRecord> byId,
-        int first, int count, string formatId)
+        int first, int count)
     {
         var selected = SelectPart(entries, first, count).ToArray();
-        if (IsLegacyPathFormat(formatId))
-        {
-            return selected;
-        }
-
-        // Ancestors are context, not additional entries assigned to this part.
+        // Include missing parents in the export without counting them toward the part's assigned entries.
         var included = selected.Select(entry => entry.Id).ToHashSet(StringComparer.Ordinal);
         var ancestors = new List<CatalogRecord>();
         foreach (var entry in selected)

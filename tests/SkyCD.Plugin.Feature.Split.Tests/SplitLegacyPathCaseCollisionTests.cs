@@ -64,7 +64,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
         var destination = workspace.GetPath("save" + extension);
         Assert.False(await saver.SaveAsync(destination, documents, [], preview =>
         {
-            AssertWarnings(preview.Items, collision: true);
+            AssertWarnings(preview.Items, collisionCount: 4);
             return Task.FromResult(false);
         }, selectedFormatId: formatId));
         Assert.False(File.Exists(destination));
@@ -74,7 +74,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
         await Assert.ThrowsAsync<OperationCanceledException>(() => planner.SplitAsync(catalog.Entries,
             Request(output, formatId, extension, documents.Length), preview =>
             {
-                AssertWarnings(preview.FormatLosses, collision: true);
+                AssertWarnings(preview.FormatLosses, collisionCount: 4);
                 return Task.FromResult(false);
             }));
         Assert.False(Directory.Exists(output));
@@ -85,32 +85,19 @@ public sealed class SplitLegacyPathCaseCollisionTests
         Assert.Single(reopened, entry => entry.Name == "report.txt");
         AssertDirectlyUnderDisc(reopened, "notes.txt");
 
-        // A detached part receives a stored path. The current reader can reconstruct the blank
-        // ancestor from that path even though the writer reports it as a possible loss.
+        // The copied blank folder collapses into Disc when it is exported in a separate part too.
         var result = await planner.SplitAsync(catalog.Entries, Request(output, formatId, extension, 1), preview =>
         {
-            AssertWarnings(preview.FormatLosses, collision: false);
+            AssertWarnings(preview.FormatLosses, collisionCount: 6);
             return Task.FromResult(true);
         });
         var notes = await Reopen(result.Parts[^1].Path);
-        var detachedDisc = Assert.Single(notes, entry => entry.Name == "Disc");
-        var detachedParent = Assert.Single(notes, entry => entry.ParentId == detachedDisc.Id);
-        Assert.Equal(" ", detachedParent.Name);
-        Assert.Equal(CatalogDocumentType.Folder, detachedParent.Type);
-        Assert.Equal(detachedParent.Id, Assert.Single(notes, entry => entry.Name == "notes.txt").ParentId);
+        AssertDirectlyUnderDisc(notes, "notes.txt");
 
-        static void AssertWarnings(IReadOnlyList<FileFormatDataLossItem> items, bool collision)
+        static void AssertWarnings(IReadOnlyList<FileFormatDataLossItem> items, int collisionCount)
         {
             Assert.Equal(2, Assert.Single(items, item => item.Name == blankAncestorLoss).AffectedCount);
-            if (collision)
-            {
-                // Both the blank folder and its report merge with their counterparts under Disc.
-                Assert.Equal(4, Assert.Single(items, item => item.Name == NormalizedLoss).AffectedCount);
-            }
-            else
-            {
-                Assert.DoesNotContain(items, item => item.Name == NormalizedLoss);
-            }
+            Assert.Equal(collisionCount, Assert.Single(items, item => item.Name == NormalizedLoss).AffectedCount);
         }
 
         Task<IReadOnlyList<CatalogDocument>> Reopen(string path) => HostCatalogPayload.LoadAsync(catalog.Formats, path);
@@ -321,7 +308,8 @@ public sealed class SplitLegacyPathCaseCollisionTests
         var separated = await planner.SplitAsync(catalog.Entries,
             Request(workspace.GetPath("separate"), formatId, extension, 1), preview =>
             {
-                Assert.DoesNotContain(preview.FormatLosses, item => item.Name == NormalizedLoss);
+                // The blank folder still collapses into the media root in the two parts containing it.
+                Assert.Equal(4, Assert.Single(preview.FormatLosses, item => item.Name == NormalizedLoss).AffectedCount);
                 return Task.FromResult(true);
             });
         Assert.Equal(4, separated.Parts.Count);
@@ -421,7 +409,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             var loss = Assert.Single(preview.FormatLosses, item => item.Name == FileFolderLoss);
             Assert.Equal(1, loss.AffectedCount);
             Assert.Contains("branch", loss.Sample);
-            Assert.DoesNotContain(preview.FormatLosses, item => item.Name == NormalizedLoss);
+            Assert.Equal(2, Assert.Single(preview.FormatLosses, item => item.Name == NormalizedLoss).AffectedCount);
             return Task.FromResult(accept);
         }
     }
