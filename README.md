@@ -53,6 +53,5 @@ cannot keep all of your data.
 
 ## License
 
-This plugin is licensed under BSD-3-Clause. The license matches the archived legacy
+The BSD-3-Clause license matches the archived legacy
 [SkyCD Split](https://github.com/SkyCD/Split) tool, which this plugin replaces for SkyCD 3.0.
-See [LICENSE](LICENSE).
