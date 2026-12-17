@@ -81,7 +81,7 @@ public sealed class SplitHierarchyRoundTripTests
         string formatId, List<SplitDataLossPreview> warnings)
     {
         var format = catalog.WritableFormats.Single(format => format.FormatId == formatId);
-        var result = await new SplitPlanner(catalog).SplitAsync(catalog.Entries(), new SplitRequest
+        var result = await new SplitPlanner(catalog, catalog.Api).SplitAsync(catalog.Entries(), new SplitRequest
         {
             FormatId = formatId,
             SourceName = "catalog",

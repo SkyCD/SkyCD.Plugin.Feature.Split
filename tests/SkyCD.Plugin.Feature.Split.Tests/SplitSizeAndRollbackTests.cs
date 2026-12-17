@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -38,7 +39,7 @@ public sealed class SplitSizeAndRollbackTests
             NativeAscdReaderFixture.CreateReader(), LegacyCscdFixture.Create(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
         ]);
         var catalog = new TestCatalog(documents, manager);
-        var result = await new SplitPlanner(catalog).SplitAsync(catalog.Entries(), new SplitRequest
+        var result = await new SplitPlanner(catalog, catalog.Api).SplitAsync(catalog.Entries(), new SplitRequest
         {
             FormatId = formatId,
             SourceName = "catalog",
@@ -94,7 +95,7 @@ public sealed class SplitSizeAndRollbackTests
             NativeAscdReaderFixture.CreateReader(), LegacyCscdFixture.Create(), new LegacyScdPlugin(), new LegacyScdBinaryPlugin()
         ]);
         var catalog = new TestCatalog(documents, manager);
-        var result = await new SplitPlanner(catalog).SplitAsync(catalog.Entries(), new SplitRequest
+        var result = await new SplitPlanner(catalog, catalog.Api).SplitAsync(catalog.Entries(), new SplitRequest
         {
             FormatId = formatId,
             SourceName = "catalog",
@@ -132,7 +133,7 @@ public sealed class SplitSizeAndRollbackTests
         var before = documents.Select(document => (document.Id, document.Name, document.Size)).ToArray();
 
         var error = await Record.ExceptionAsync(() =>
-            new SplitPlanner(catalog).SplitAsync(catalog.Entries(), new SplitRequest
+            new SplitPlanner(catalog, catalog.Api).SplitAsync(catalog.Entries(), new SplitRequest
             {
                 FormatId = writer.SupportedFormat.FormatId,
                 SourceName = "catalog",
@@ -156,7 +157,7 @@ public sealed class SplitSizeAndRollbackTests
         public FileFormatDescriptor SupportedFormat { get; } =
             new("test-partial-writer", "Test writer", [".test"], ["application/test"], false, true);
 
-        public async Task<long> WriteAsync(string destinationPath, IAsyncEnumerable<CatalogRecord> records,
+        public async Task<long> WriteAsync(string destinationPath, ICatalogReadRepository repository,
             IReadOnlyDictionary<string, object?>? metadata = null, CancellationToken cancellationToken = default)
         {
             await using var target = new FileStream(destinationPath, FileMode.CreateNew);

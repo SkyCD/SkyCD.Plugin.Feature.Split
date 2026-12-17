@@ -1,3 +1,4 @@
+using SkyCD.Testing;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -54,6 +55,8 @@ internal sealed class TestCatalog : IFileFormatService
         set => ((TestCatalogApi)Api).OpenedCatalogPath = value;
     }
 
+    public string? CurrentCatalogFilePath => OpenedCatalogPath;
+
     public IReadOnlyList<FileFormatDataLossItem> ScopeItems { get; set; } = [];
 
     public IReadOnlyList<CatalogRecord> Entries() => Documents.Select(document =>
@@ -69,9 +72,13 @@ internal sealed class TestCatalog : IFileFormatService
 
     private CatalogEntry Project(CatalogDocument document) => CatalogEntryProjection.Project(document, byId);
 
-    private sealed class TestCatalogApi(TestCatalog catalog) : ICatalogService
+    private sealed class TestCatalogApi(TestCatalog catalog) : ICatalogService, ICatalogRepository
     {
         public string? OpenedCatalogPath { get; set; } = "catalog.json";
+        public string Id => "split-test";
+        public ICatalogRepository GetCatalogRepository(string? catalogId = null) => this;
+        public ICatalogRepository CreateTemporaryCatalogRepository() => new InMemoryCatalogRepository();
+        public void Dispose() { }
 
         public IQueryable<CatalogRecord> QueryDocuments() => catalog.Entries().AsQueryable();
 
@@ -121,7 +128,7 @@ internal sealed class TestCatalog : IFileFormatService
         var selection = await records.ToArrayAsync(cancellationToken);
         ObservePartRecords?.Invoke(selection);
         var projected = ProjectPart(selection).Select(record => record with { ParentId = byId[record.Id].ParentId });
-        var losses = await Manager.AssessDataLossAsync(formatId, fileName, projected.ToAsyncEnumerable(),
+        var losses = await Manager.AssessDataLossAsync(formatId, fileName, new InMemoryCatalogRepository(projected),
             ScopeItems, cancellationToken);
         return losses;
     }
@@ -141,15 +148,15 @@ internal sealed class TestCatalog : IFileFormatService
     {
         public FileFormatDescriptor SupportedFormat => format;
 
-        public Task<long> WriteAsync(string destinationPath, IAsyncEnumerable<CatalogRecord> records,
+        public Task<long> WriteAsync(string destinationPath, ICatalogReadRepository repository,
             IReadOnlyDictionary<string, object?>? metadata = null, CancellationToken cancellationToken = default) =>
-            catalog.WriteCatalogPartAsync(format.FormatId, destinationPath, records, metadata, cancellationToken);
+            catalog.WriteCatalogPartAsync(format.FormatId, destinationPath, repository.ReadDocumentsAsync(cancellationToken), metadata, cancellationToken);
 
         public Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string fileName,
-            IAsyncEnumerable<CatalogRecord> records,
+            ICatalogReadRepository repository,
             CancellationToken cancellationToken = default)
         {
-            return catalog.AssessDataLossAsync(format.FormatId, fileName, records, cancellationToken);
+            return catalog.AssessDataLossAsync(format.FormatId, fileName, repository.ReadDocumentsAsync(cancellationToken), cancellationToken);
         }
     }
 
@@ -165,7 +172,7 @@ internal sealed class TestCatalog : IFileFormatService
 
         ObservePartRecords?.Invoke(selection);
         return await Manager.WriteCatalogAsync(formatId, destinationPath,
-            ProjectPart(selection).ToAsyncEnumerable(), metadata, cancellationToken);
+            new InMemoryCatalogRepository(ProjectPart(selection)), metadata, cancellationToken);
     }
 
     private IEnumerable<CatalogRecord> ProjectPart(IEnumerable<CatalogRecord> selection)

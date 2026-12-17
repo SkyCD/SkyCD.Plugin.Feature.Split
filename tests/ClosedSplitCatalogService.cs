@@ -1,3 +1,4 @@
+using SkyCD.Testing;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,12 +14,9 @@ internal sealed class ClosedSplitCatalogService : ICatalogService, IFileFormatSe
 {
     internal static ClosedSplitCatalogService Instance { get; } = new();
 
-    public string? OpenedCatalogPath => null;
-
-    public IAsyncEnumerable<CatalogRecord> ReadDocumentsAsync(CancellationToken cancellationToken = default) =>
-        AsyncEnumerable.Empty<CatalogRecord>();
-
-    public IQueryable<CatalogRecord> QueryDocuments() => Array.Empty<CatalogRecord>().AsQueryable();
+    public string? CurrentCatalogFilePath => null;
+    public ICatalogRepository GetCatalogRepository(string? catalogId = null) => new InMemoryCatalogRepository();
+    public ICatalogRepository CreateTemporaryCatalogRepository() => new InMemoryCatalogRepository();
 
     public IReadOnlyList<FileFormatDescriptor> WritableFormats => throw new NotSupportedException();
 
@@ -34,12 +32,4 @@ internal sealed class ClosedSplitCatalogService : ICatalogService, IFileFormatSe
 
     public IFileWriter GetWriter(string formatId) => throw new NotSupportedException();
 
-    public Task ReplaceDocumentsAsync(IAsyncEnumerable<CatalogRecord> documents,
-        CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-    public Task UpsertAsync(ICatalogMediaToken token, CatalogRecord record,
-        CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-    public Task DeleteAsync(ICatalogMediaToken token, string sourceRecordId,
-        CancellationToken cancellationToken = default) => throw new NotSupportedException();
 }

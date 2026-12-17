@@ -1,3 +1,5 @@
+using SkyCD.SDK.Services;
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -30,11 +32,17 @@ public sealed class SplitFormatCancellationTests
         using var workspace = new TestWorkspace();
         using var cancellation = new CancellationTokenSource();
         var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            manager.WriteCatalogAsync(formatId, workspace.GetPath("catalog"), CancelDuringRead(cancellation),
+            manager.WriteCatalogAsync(formatId, workspace.GetPath("catalog"), new StreamingCatalogRepository(CancelDuringRead(cancellation)),
                 cancellationToken: cancellation.Token));
 
         Assert.True(cancellation.IsCancellationRequested);
         Assert.Equal(cancellation.Token, exception.CancellationToken);
+    }
+
+    private sealed class StreamingCatalogRepository(IAsyncEnumerable<CatalogRecord> records) : ICatalogReadRepository
+    {
+        public IQueryable<CatalogRecord> QueryDocuments() => throw new NotSupportedException();
+        public IAsyncEnumerable<CatalogRecord> ReadDocumentsAsync(CancellationToken cancellationToken = default) => records;
     }
 
     private static async IAsyncEnumerable<CatalogRecord> CancelDuringRead(CancellationTokenSource cancellation,

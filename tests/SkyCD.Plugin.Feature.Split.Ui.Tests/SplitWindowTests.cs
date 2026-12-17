@@ -451,7 +451,7 @@ public sealed class SplitWindowTests
         using var workspace = new TestWorkspace();
         var output = workspace.CreateDirectory("parts");
         var blockedFolder = Path.Combine(workspace.CreateFile("block", "keep"), "parts");
-        var planner = new SplitPlanner(new StagingFileFormats());
+        var planner = new SplitPlanner(new StagingFileFormats(), ClosedSplitCatalogService.Instance);
         CatalogRecord[] entries =
         [
             new("entry", "readme.txt", CatalogRecordKind.File) { Path = "/readme.txt", Size = 1 }
@@ -547,10 +547,10 @@ public sealed class SplitWindowTests
             public FileFormatDescriptor SupportedFormat { get; } =
                 new(formatId, "JSON", [".json"], ["application/json"], false, true);
 
-            public Task<long> WriteAsync(string destinationPath, IAsyncEnumerable<CatalogRecord> records,
+            public Task<long> WriteAsync(string destinationPath, ICatalogReadRepository repository,
                 IReadOnlyDictionary<string, object?>? metadata = null, CancellationToken cancellationToken = default) =>
                 formats.WriteCatalogPartAsync(formatId, Path.GetFileName(destinationPath),
-                    records, destinationPath, cancellationToken);
+                    repository.ReadDocumentsAsync(cancellationToken), destinationPath, cancellationToken);
         }
 
         protected virtual async Task<long> WriteCatalogPartAsync(string formatId, string fileName,
@@ -886,7 +886,7 @@ public sealed class SplitWindowTests
         var writerFailure = new InvalidOperationException("The writer could not finish this part.");
         var deletionFailure = new IOException("The file is locked.");
         var planner = new SplitPlanner(
-            new CleanupTestExportSnapshot(writerStarted, releaseWriter.Task, writerFailure), path =>
+            new CleanupTestExportSnapshot(writerStarted, releaseWriter.Task, writerFailure), ClosedSplitCatalogService.Instance, path =>
             {
                 if (Path.GetFileName(path) == "part #3.json")
                 {
@@ -999,7 +999,7 @@ public sealed class SplitWindowTests
         var firstPart = Path.Combine(output, "part #1.json");
         var secondPart = Path.Combine(output, "part #2.json");
         var targetFailure = new PathTooLongException("The destination exceeds the volume limit.");
-        var planner = new SplitPlanner(new StagingFileFormats(), File.Delete, (source, target) =>
+        var planner = new SplitPlanner(new StagingFileFormats(), ClosedSplitCatalogService.Instance, File.Delete, (source, target) =>
         {
             if (target == secondPart)
             {
@@ -1224,7 +1224,7 @@ public sealed class SplitWindowTests
         var output = workspace.CreateDirectory("parts");
         var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseWriter = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var planner = new SplitPlanner(new GatedFileFormats(started, releaseWriter.Task));
+        var planner = new SplitPlanner(new GatedFileFormats(started, releaseWriter.Task), ClosedSplitCatalogService.Instance);
         CatalogRecord[] entries =
         [
             new("entry", "readme.txt", CatalogRecordKind.File) { Path = "/readme.txt", Size = 1 }

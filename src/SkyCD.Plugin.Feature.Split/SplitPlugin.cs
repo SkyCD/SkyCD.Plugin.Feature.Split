@@ -76,8 +76,9 @@ public sealed class SplitPlugin : IMenuPluginCapability
             return;
         }
 
-        var sourcePath = catalog.OpenedCatalogPath;
-        IReadOnlyList<CatalogRecord> entries = await catalog.ReadDocumentsAsync(cancellationToken)
+        var sourcePath = fileFormats.CurrentCatalogFilePath;
+        using var repository = catalog.GetCatalogRepository();
+        IReadOnlyList<CatalogRecord> entries = await repository.ReadDocumentsAsync(cancellationToken)
             .ToArrayAsync(cancellationToken).ConfigureAwait(false);
         if (entries.Count == 0 && sourcePath is null)
         {
@@ -106,7 +107,7 @@ public sealed class SplitPlugin : IMenuPluginCapability
             return;
         }
 
-        var planner = new SplitPlanner(fileFormats);
+        var planner = new SplitPlanner(fileFormats, catalog);
         var viewModel = new SplitDialogViewModel(
             text,
             string.IsNullOrWhiteSpace(sourcePath)

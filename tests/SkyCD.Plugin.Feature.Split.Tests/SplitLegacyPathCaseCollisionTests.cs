@@ -1,3 +1,4 @@
+using SkyCD.Testing;
 using SkyCD.App;
 using System;
 using System.Collections.Generic;
@@ -69,7 +70,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
         }, selectedFormatId: formatId));
         Assert.False(File.Exists(destination));
 
-        var planner = new SplitPlanner(catalog.Host.FileFormats);
+        var planner = new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog);
         var output = workspace.GetPath("parts");
         await Assert.ThrowsAsync<OperationCanceledException>(() => planner.SplitAsync(catalog.Entries,
             Request(output, formatId, extension, documents.Length), preview =>
@@ -120,7 +121,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             new CatalogDocument { Id = "file", Name = "[1 Bytes] report", Size = -1 }
         ]);
         var output = workspace.GetPath("parts");
-        var planner = new SplitPlanner(catalog.Host.FileFormats);
+        var planner = new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog);
         await Assert.ThrowsAsync<OperationCanceledException>(() => planner.SplitAsync(
             catalog.Entries, Request(output, formatId, extension, 1), preview =>
             {
@@ -140,7 +141,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             new CatalogDocument { Id = "folder", Name = "[1 Bytes] report", Type = CatalogDocumentType.Folder },
             new CatalogDocument { Id = "child", ParentId = "folder", Name = "file.txt", Size = 24 }
         ]);
-        var result = await new SplitPlanner(catalog.Host.FileFormats).SplitAsync(catalog.Entries,
+        var result = await new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog).SplitAsync(catalog.Entries,
             Request(workspace.Root, "legacy-scd-binary", ".scd", limit), preview =>
             {
                 var warning = preview.FormatLosses.Where(item => item.Name == SizeNameLoss).ToArray();
@@ -164,7 +165,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
         ]);
         var output = workspace.GetPath("together");
         var entries = catalog.Entries;
-        var planner = new SplitPlanner(catalog.Host.FileFormats);
+        var planner = new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog);
         await Assert.ThrowsAsync<OperationCanceledException>(() => planner.SplitAsync(entries,
             Request(output, formatId, extension, 2), preview =>
             {
@@ -187,7 +188,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
 
         var trialPath = workspace.GetPath("trial" + extension);
         await catalog.Host.FileFormats.GetWriter(formatId).WriteAsync(trialPath,
-            new[] { entries[0] }.ToAsyncEnumerable());
+            new InMemoryCatalogRepository([entries[0]]));
         var measuredSize = new FileInfo(trialPath).Length;
         var bySize = await planner.SplitAsync(entries,
             Request(workspace.GetPath("by-size"), formatId, extension, 2, measuredSize), NoCaseCollision);
@@ -212,7 +213,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
         ]);
         catalog.AddVirtualCollection();
         var confirmations = 0;
-        var result = await new SplitPlanner(catalog.Host.FileFormats).SplitAsync(catalog.Entries,
+        var result = await new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog).SplitAsync(catalog.Entries,
             Request(workspace.Root, formatId, extension, 2), preview =>
             {
                 confirmations++;
@@ -247,7 +248,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             new CatalogDocument { Id = "mixed", Name = "https://example.com/Readme", Size = 24 },
             new CatalogDocument { Id = "upper", Name = "https://example.com/README", Size = 24 }
         ]);
-        var result = await new SplitPlanner(catalog.Host.FileFormats).SplitAsync(catalog.Entries,
+        var result = await new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog).SplitAsync(catalog.Entries,
             Request(workspace.Root, formatId, extension, 2), NoCaseCollision);
         Assert.Single(result.Parts);
     }
@@ -260,7 +261,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             new CatalogDocument { Id = "ambiguous", Name = "[1MB] README.txt", Type = CatalogDocumentType.Folder },
             new CatalogDocument { Id = "file", Name = "Readme.txt", Size = 24 }
         ]);
-        var result = await new SplitPlanner(catalog.Host.FileFormats).SplitAsync(catalog.Entries,
+        var result = await new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog).SplitAsync(catalog.Entries,
             Request(workspace.Root, "legacy-scd-binary", ".scd", 2), preview =>
             {
                 Assert.All(preview.FormatLosses.Where(item => item.Name == CaseLoss),
@@ -284,7 +285,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             new CatalogDocument { Id = "sibling", Name = "report", ParentId = "media", Size = 48 }
         ]);
         var output = workspace.GetPath("together");
-        var planner = new SplitPlanner(catalog.Host.FileFormats);
+        var planner = new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog);
         var request = Request(output, formatId, extension, 4);
         await Assert.ThrowsAsync<OperationCanceledException>(() => planner.SplitAsync(catalog.Entries, request,
             preview => Confirm(preview, false)));
@@ -336,7 +337,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             new CatalogDocument { Id = "upper", Name = "REPORT", ParentId = "media", Size = 96 }
         ]);
         var output = workspace.GetPath("together");
-        var planner = new SplitPlanner(catalog.Host.FileFormats);
+        var planner = new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog);
         await Assert.ThrowsAsync<OperationCanceledException>(() => planner.SplitAsync(
             catalog.Entries, Request(output, "legacy-scd", ".scd", 5), preview =>
             {
@@ -362,7 +363,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             new CatalogDocument { Id = "other", Name = "other", Size = 96 }
         ]);
         var output = workspace.GetPath("together");
-        var planner = new SplitPlanner(catalog.Host.FileFormats);
+        var planner = new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog);
         var request = Request(output, formatId, extension, 2);
         await Assert.ThrowsAsync<OperationCanceledException>(() => planner.SplitAsync(catalog.Entries, request,
             preview => Confirm(preview, false)));
@@ -429,7 +430,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             new CatalogDocument { Id = "other", Name = "other", Size = 96 }
         ]);
 
-        var planner = new SplitPlanner(catalog.Host.FileFormats);
+        var planner = new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog);
         var result = await planner.SplitAsync(catalog.Entries,
             Request(workspace.GetPath("together"), formatId, extension, 2), preview =>
             {
@@ -477,7 +478,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
         Assert.Equal("original", File.ReadAllText(destination));
 
         var output = workspace.GetPath("together");
-        var planner = new SplitPlanner(catalog.Host.FileFormats);
+        var planner = new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog);
         var request = Request(output, formatId, extension, catalog.Entries.Count);
         await Assert.ThrowsAsync<OperationCanceledException>(() => planner.SplitAsync(catalog.Entries, request,
             preview =>
@@ -565,7 +566,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             foreach (var (limit, size) in new[] { (1, ""), (2, ""), (2, "1") })
             {
                 var output = workspace.GetPath($"parts-{limit}-{size}");
-                var planner = new SplitPlanner(catalog.Host.FileFormats);
+                var planner = new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog);
                 var viewModel = new SplitDialogViewModel(
                     SplitTranslations.Provider, "catalog", catalog.Entries.Count, output,
                     [new SplitFormatOption(formatId, "Legacy", extension, [extension])], formatId,
@@ -615,7 +616,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
         }, selectedFormatId: formatId));
         await AssertReopened(destination);
 
-        var split = await new SplitPlanner(catalog.Host.FileFormats).SplitAsync(catalog.Entries,
+        var split = await new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog).SplitAsync(catalog.Entries,
             Request(workspace.GetPath("parts"), formatId, extension, 3), preview =>
             {
                 AssertReservedWarning(preview.FormatLosses);
@@ -656,7 +657,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
                 }
             }
         ]);
-        var result = await new SplitPlanner(catalog.Host.FileFormats).SplitAsync(catalog.Entries,
+        var result = await new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog).SplitAsync(catalog.Entries,
             Request(workspace.GetPath("orphan"), formatId, extension, 1), preview =>
             {
                 Assert.Equal(1, Assert.Single(preview.FormatLosses, item => item.Name is FileFormatDataLossFields.LegacyDirectorySizes or "Stored folder sizes").AffectedCount);
@@ -682,7 +683,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             }
         ], formats);
         var output = workspace.GetPath("fallback");
-        var planner = new SplitPlanner(catalog.Host.FileFormats);
+        var planner = new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog);
         await Assert.ThrowsAsync<OperationCanceledException>(() => planner.SplitAsync(
             catalog.Entries, Request(output, "legacy-scd", ".scd", 1), preview =>
             {
@@ -705,9 +706,9 @@ public sealed class SplitLegacyPathCaseCollisionTests
             }
         ]);
         var output = workspace.GetPath("cycle");
-        var planner = new SplitPlanner(catalog.Host.FileFormats);
+        var planner = new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog);
         var confirmed = false;
-        await Assert.ThrowsAsync<InvalidDataException>(() => planner.SplitAsync(
+        await Assert.ThrowsAsync<SkyCD.Presentation.Exceptions.InvalidCatalogRecordStreamException>(() => planner.SplitAsync(
             catalog.Entries, Request(output, "legacy-scd", ".scd", 1), _ =>
             {
                 confirmed = true;
@@ -731,7 +732,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
         ], originalFormats, () => activeFormats);
         var documents = catalog.Repositories.For<CatalogDocument>();
         var confirmations = 0;
-        var result = await new SplitPlanner(catalog.Host.FileFormats).SplitAsync(catalog.Entries,
+        var result = await new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog).SplitAsync(catalog.Entries,
             Request(workspace.GetPath("parts"), "legacy-scd", ".scd", 1, maxBytes: 1024 * 1024), preview =>
             {
                 confirmations++;
@@ -768,10 +769,10 @@ public sealed class SplitLegacyPathCaseCollisionTests
             first.State.Attach(null);
         }
 
-        var records = await first.Catalog.ReadDocumentsAsync().ToArrayAsync();
+        var records = await first.Catalog.GetCatalogRepository().ReadDocumentsAsync().ToArrayAsync();
         if (!wasMissing)
         {
-            _ = await first.Host.FileFormats.GetWriter("legacy-scd").AssessDataLossAsync("part.scd", records.ToAsyncEnumerable());
+            _ = await first.Host.FileFormats.GetWriter("legacy-scd").AssessDataLossAsync("part.scd", new InMemoryCatalogRepository(records));
         }
 
         first.State.Attach(Assert.IsType<SkyCD.Documents.Repository.CatalogDocumentRepository>(
@@ -783,7 +784,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
         }
 
         var path = firstWorkspace.GetPath("part.scd");
-        await first.Host.FileFormats.GetWriter("legacy-scd").WriteAsync(path, records.ToAsyncEnumerable());
+        await first.Host.FileFormats.GetWriter("legacy-scd").WriteAsync(path, new InMemoryCatalogRepository(records));
 
         var reopened = await HostCatalogPayload.LoadAsync(first.Formats, path);
         Assert.Contains(reopened, entry => entry.Name == "First");
@@ -795,16 +796,16 @@ public sealed class SplitLegacyPathCaseCollisionTests
         private readonly LegacyScdPlugin provider = new();
         public FileFormatDescriptor SupportedFormat => provider.SupportedFormat;
         public Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string fileName,
-            IAsyncEnumerable<CatalogRecord> records,
+            ICatalogReadRepository repository,
             CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<FileFormatDataLossItem>>(
                 [new(FileFormatDataLossCategories.Entries, "Stored folder sizes", 7, null)]);
         public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default) =>
             provider.ReadAsync(sourcePath, cancellationToken);
-        public Task<long> WriteAsync(string destinationPath, IAsyncEnumerable<CatalogRecord> records,
+        public Task<long> WriteAsync(string destinationPath, ICatalogReadRepository repository,
             IReadOnlyDictionary<string, object?>? metadata = null, CancellationToken cancellationToken = default) => failOnWrite
                 ? throw new InvalidOperationException("The selected writer changed after confirmation.")
-                : provider.WriteAsync(destinationPath, records, metadata, cancellationToken);
+                : provider.WriteAsync(destinationPath, repository, metadata, cancellationToken);
     }
 
     private static Task<bool> NoCaseCollision(SplitDataLossPreview preview)
@@ -823,7 +824,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             new CatalogDocument { Id = "folder", Name = "LIbrary", Type = CatalogDocumentType.Folder },
             new CatalogDocument { Id = "folder-child", Name = "x.txt", ParentId = "folder", Size = 24 }
         ]);
-        var result = await new SplitPlanner(catalog.Host.FileFormats).SplitAsync(catalog.Entries,
+        var result = await new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog).SplitAsync(catalog.Entries,
             Request(workspace.Root, "legacy-scd-binary", ".scd", 4), preview =>
             {
                 Assert.All(preview.FormatLosses.Where(item => item.Name == CaseLoss),
@@ -861,9 +862,9 @@ public sealed class SplitLegacyPathCaseCollisionTests
             var state = new OpenCatalogState();
             state.Attach(catalog);
             var host = new CatalogSaveHostApi(repositories, state, () => plugins, getFormats ?? (() => formats));
-            var catalogService = new CatalogServiceHost(state, () => throw new NotSupportedException(), (_, _) => { })
+            var catalogService = new CatalogServiceHost(state, () => throw new NotSupportedException(), (_, _) => { }, catalogDatabases: database)
                 .ForPlugin("split.tests");
-            var entryById = await catalogService.ReadDocumentsAsync().ToDictionaryAsync(entry => entry.Id);
+            var entryById = await catalogService.GetCatalogRepository().ReadDocumentsAsync().ToDictionaryAsync(entry => entry.Id);
             return new SplitCatalog(database, repositories, formats, host, catalogService, state,
                 documents.Select(document => entryById[document.Id]).ToArray());
         }

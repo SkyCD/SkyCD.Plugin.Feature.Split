@@ -49,7 +49,7 @@ public sealed class SplitFormatRoundTripTests
         Assert.Contains(catalog.WritableFormats,
             format => format.FormatId == formatId && format.Extensions.Contains(extension));
 
-        var result = await new SplitPlanner(catalog).SplitAsync(catalog.Entries(), new SplitRequest
+        var result = await new SplitPlanner(catalog, catalog.Api).SplitAsync(catalog.Entries(), new SplitRequest
         {
             SourceName = "catalog",
             OutputFolder = workspace.Root,
@@ -103,7 +103,7 @@ public sealed class SplitFormatRoundTripTests
             new CatalogDocument { Id = "outside", ParentId = "archive", Name = "Outside.txt" }
         ], manager);
 
-        var split = await new SplitPlanner(catalog).SplitAsync(catalog.Entries(), new SplitRequest
+        var split = await new SplitPlanner(catalog, catalog.Api).SplitAsync(catalog.Entries(), new SplitRequest
         {
             SourceName = "catalog",
             OutputFolder = workspace.Root,
@@ -163,14 +163,14 @@ public sealed class SplitFormatRoundTripTests
             repositories.For<PluginDocument>());
         var state = new OpenCatalogState { Path = workspace.GetPath("catalog.ascd") };
         state.Attach(repository);
-        var catalog = new CatalogServiceHost(state, () => throw new InvalidOperationException(), (_, error) => throw error)
+        var catalog = new CatalogServiceHost(state, () => throw new InvalidOperationException(), (_, error) => throw error, catalogDatabases: databaseManager)
             .ForPlugin("split.tests");
-        var byId = await catalog.ReadDocumentsAsync().ToDictionaryAsync(record => record.Id);
+        var byId = await catalog.GetCatalogRepository().ReadDocumentsAsync().ToDictionaryAsync(record => record.Id);
         var records = new[] { byId["archive"], byId["first"], byId["second"] };
         var fileFormats = new CatalogSaveHostApi(repositories, state, () => plugins, () => formats).FileFormats;
         Assert.Equal("legacy-ascd", fileFormats.DefaultWritingFormatId);
 
-        var split = await new SplitPlanner(fileFormats).SplitAsync(records, new SplitRequest
+        var split = await new SplitPlanner(fileFormats, catalog).SplitAsync(records, new SplitRequest
         {
             SourceName = "catalog",
             OutputFolder = workspace.GetPath("parts"),
