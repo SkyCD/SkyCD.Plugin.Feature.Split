@@ -114,7 +114,7 @@ public class SplitDialogViewModelTests
         var sibling = workspace.CreateDirectory("Parts");
         var selected = workspace.CreateDirectory("Parts ");
         var catalog = new TestCatalog([new CatalogDocument { Id = "entry", Name = "readme.txt" }]);
-        var planner = new SplitPlanner(catalog);
+        var planner = new SplitPlanner(catalog, catalog.Api);
         var viewModel = new SplitDialogViewModel(
             SplitTranslations.Provider, "catalog", 1, usePicker ? sibling : selected,
             [Json], Json.FormatId, (request, progress, token) =>

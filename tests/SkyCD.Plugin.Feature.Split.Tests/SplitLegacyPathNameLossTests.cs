@@ -50,7 +50,7 @@ public sealed class SplitLegacyPathNameLossTests
         ], formats);
         var confirmations = 0;
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
-            new SplitPlanner(catalog).SplitAsync(catalog.Entries(), new SplitRequest
+            new SplitPlanner(catalog, catalog.Api).SplitAsync(catalog.Entries(), new SplitRequest
             {
                 SourceName = "catalog",
                 OutputFolder = folder,
@@ -94,7 +94,7 @@ public sealed class SplitLegacyPathNameLossTests
         };
 
         var failure = await Assert.ThrowsAnyAsync<IOException>(() =>
-            new SplitPlanner(catalog).SplitAsync(catalog.Entries(), request, _ => Task.FromResult(true)));
+            new SplitPlanner(catalog, catalog.Api).SplitAsync(catalog.Entries(), request, _ => Task.FromResult(true)));
 
         Assert.Contains("NUL character", failure.Message);
         Assert.Empty(Directory.GetFileSystemEntries(workspace.Root));

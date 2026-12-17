@@ -303,7 +303,7 @@ public sealed class SplitPlannerTests
         var catalog = SampleCatalog();
         var output = workspace.CreateDirectory("parts");
         var denied = new UnauthorizedAccessException();
-        var planner = new SplitPlanner(catalog, File.Delete, createStagingFolder: _ => throw denied);
+        var planner = new SplitPlanner(catalog, catalog.Api, File.Delete, createStagingFolder: _ => throw denied);
 
         var failure = await Assert.ThrowsAsync<SplitOutputFolderException>(() => planner.SplitAsync(catalog.Entries(),
             Request(output, "part {n}.scd", TestCatalog.LegacyFormatId, maxEntries: 7), _ => Task.FromResult(true)));
@@ -325,7 +325,7 @@ public sealed class SplitPlannerTests
         var records = catalog.Entries();
         var observed = new List<IReadOnlyList<CatalogRecord>>();
         catalog.ObservePartRecords = observed.Add;
-        var planner = new SplitPlanner(catalog);
+        var planner = new SplitPlanner(catalog, catalog.Api);
 
         var result = await planner.SplitAsync(records,
             Request(workspace.Root, "part {n}.scd", TestCatalog.LegacyFormatId, maxEntries: 1, maxBytes: long.MaxValue),
@@ -357,7 +357,7 @@ public sealed class SplitPlannerTests
         var assessed = new List<IReadOnlyList<CatalogRecord>>();
         catalog.ObservePartRecords = assessed.Add;
 
-        await Assert.ThrowsAsync<OperationCanceledException>(() => new SplitPlanner(catalog).SplitAsync(records,
+        await Assert.ThrowsAsync<OperationCanceledException>(() => new SplitPlanner(catalog, catalog.Api).SplitAsync(records,
             Request(workspace.Root, "part {n}.scd", TestCatalog.LegacyFormatId, maxEntries: 1), preview =>
             {
                 Assert.Equal(2, Assert.Single(preview.FormatLosses, item =>
@@ -380,7 +380,7 @@ public sealed class SplitPlannerTests
         var output = workspace.CreateDirectory("parts");
         var firstPart = Path.Combine(output, "part 1.scd");
         var secondPart = Path.Combine(output, "part 2.scd");
-        var planner = new SplitPlanner(catalog, File.Delete, (source, target) =>
+        var planner = new SplitPlanner(catalog, catalog.Api, File.Delete, (source, target) =>
         {
             if (target == secondPart)
             {
@@ -423,7 +423,7 @@ public sealed class SplitPlannerTests
         using var cancellation = new CancellationTokenSource();
         var catalog = SampleCatalog();
         var output = workspace.CreateDirectory("parts");
-        var planner = new SplitPlanner(catalog, File.Delete, (source, target) =>
+        var planner = new SplitPlanner(catalog, catalog.Api, File.Delete, (source, target) =>
         {
             File.Move(source, target);
             cancellation.Cancel();
@@ -453,7 +453,7 @@ public sealed class SplitPlannerTests
         var renamedPart = Path.Combine(output, "renamed.scd");
         const string sentinel = "new external file";
         var moveFailure = new IOException("The second part could not be moved.");
-        var planner = new SplitPlanner(catalog, File.Delete, (source, target) =>
+        var planner = new SplitPlanner(catalog, catalog.Api, File.Delete, (source, target) =>
         {
             if (target == firstPart)
             {
@@ -732,7 +732,7 @@ public sealed class SplitPlannerTests
             }
         };
 
-        var plans = await new SplitPlanner(catalog).PlanAsync(catalog.Entries(),
+        var plans = await new SplitPlanner(catalog, catalog.Api).PlanAsync(catalog.Entries(),
             BoundRequest("output", "part {n} of {total}.json", maxEntries: 5, maxBytes: 450));
 
         Assert.Equal([(0, 4), (4, 4), (8, 4), (12, 1)],
@@ -750,7 +750,7 @@ public sealed class SplitPlannerTests
     public async Task Plan_KeepsASingleOversizedEntryAlone()
     {
         var catalog = new TestCatalog(SkewedEntries()) { WritePart = WriteTrial };
-        var plans = await new SplitPlanner(catalog).PlanAsync(catalog.Entries(),
+        var plans = await new SplitPlanner(catalog, catalog.Api).PlanAsync(catalog.Entries(),
             BoundRequest("output", "part #N.json", maxEntries: 13, maxBytes: 450));
 
         Assert.Equal(Enumerable.Range(0, 13),
@@ -776,7 +776,7 @@ public sealed class SplitPlannerTests
         };
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new SplitPlanner(catalog).PlanAsync(catalog.Entries(),
+            new SplitPlanner(catalog, catalog.Api).PlanAsync(catalog.Entries(),
                 BoundRequest("output", "part #N.json", maxEntries: 5, maxBytes: 450), cancellation.Token));
 
         Assert.NotNull(trialPath);
@@ -796,7 +796,7 @@ public sealed class SplitPlannerTests
                 : WriteTrial(name, records, path, token)
         };
 
-        await Assert.ThrowsAsync<SplitPartSizeException>(() => new SplitPlanner(catalog).SplitAsync(catalog.Entries(),
+        await Assert.ThrowsAsync<SplitPartSizeException>(() => new SplitPlanner(catalog, catalog.Api).SplitAsync(catalog.Entries(),
             BoundRequest(workspace.Root, "part #N.json", maxEntries: 4, maxBytes: 450),
             _ => Task.FromResult(true)));
         Assert.Empty(Directory.GetFileSystemEntries(workspace.Root));
@@ -820,7 +820,7 @@ public sealed class SplitPlannerTests
     public async Task Plan_WithoutASizeCapDoesNotSelectAWriter()
     {
         var catalog = SampleCatalog();
-        var plans = await new SplitPlanner(catalog).PlanAsync(catalog.Entries(),
+        var plans = await new SplitPlanner(catalog, catalog.Api).PlanAsync(catalog.Entries(),
             BoundRequest("output", "part #N.json", maxEntries: 5, maxBytes: 0));
 
         Assert.Equal([5, 5, 3], plans.Select(plan => plan.EntryCount));
@@ -831,14 +831,14 @@ public sealed class SplitPlannerTests
     public async Task Plan_RejectsAMissingEntryLimit()
     {
         var catalog = SampleCatalog();
-        var planner = new SplitPlanner(catalog);
+        var planner = new SplitPlanner(catalog, catalog.Api);
 
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => planner.PlanAsync(catalog.Entries(),
             BoundRequest("output", "part #N.json", maxEntries: 0, maxBytes: 0),
             CancellationToken.None));
     }
 
-    private static SplitPlanner Planner(TestCatalog catalog) => new(catalog);
+    private static SplitPlanner Planner(TestCatalog catalog) => new(catalog, catalog.Api);
 
     private static SplitRequest Request(string output, string pattern, string formatId, int maxEntries,
         long maxBytes = 0) => new()
