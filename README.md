@@ -49,7 +49,9 @@ cannot keep all of your data.
 - Development setup: the current .NET SDK; check out [SkyCD](https://github.com/SkyCD/SkyCD) at `main`
   under `.host/SkyCD` (or point the MSBuild property `SkyCDHostRoot` at that checkout);
   restore requires access to the SkyCD GitHub Packages feed.
-- Build and test: `dotnet build SkyCD.slnx -c Release` and `dotnet test SkyCD.slnx -c Release --no-build`.
+- Build and test: `dotnet build src/SkyCD.Plugin.Feature.Split/SkyCD.Plugin.Feature.Split.csproj -c Release`
+  and `dotnet test tests/SkyCD.Plugin.Feature.Split.Tests/SkyCD.Plugin.Feature.Split.Tests.csproj -c Release`;
+  the UI tests run with `dotnet test tests/SkyCD.Plugin.Feature.Split.Ui.Tests/SkyCD.Plugin.Feature.Split.Ui.Tests.csproj -c Release`.
 
 ## License
 
