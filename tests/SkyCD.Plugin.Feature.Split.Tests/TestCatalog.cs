@@ -192,7 +192,7 @@ internal sealed class TestCatalog : IFileFormatService
                 ContentsState = (CatalogRecordContentsState)document.ContentsState,
                 Status = document.Status,
                 UnresolvedStatusName = document.UnresolvedAscdStatus,
-                Properties = properties
+                Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
             };
         });
     }

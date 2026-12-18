@@ -310,12 +310,12 @@ public sealed class LegacyNetworkSplitTests
             new("network", "branch", CatalogRecordKind.NetworkFolder)
             {
                 ParentId = "missing", Path = "/branch", Size = 24,
-                Properties = new Dictionary<string, object?> { [KnownPropertyKeys.FullName] = url }
+                Properties = new SkyCD.SDK.Properties.PropertiesCollection { [KnownPropertyKeys.FullName] = url }
             },
             new("file", "report", CatalogRecordKind.File)
             {
                 ParentId = "missing", Path = "/report", Size = 12,
-                Properties = new Dictionary<string, object?> { [KnownPropertyKeys.FullName] = fileUrl }
+                Properties = new SkyCD.SDK.Properties.PropertiesCollection { [KnownPropertyKeys.FullName] = fileUrl }
             },
             new("literal", literalUrl, CatalogRecordKind.File)
             {
