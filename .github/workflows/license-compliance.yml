@@ -38,6 +38,18 @@ jobs:
           while IFS= read -r -d '' project; do
             dotnet restore "$project" --locked-mode
           done < <(git ls-files -z -- '*.csproj')
+          # Restore both lock graphs for projects that have configuration-specific locks.
+          while IFS= read -r -d '' project; do
+            if [[ -f "$(dirname "$project")/packages.Debug.lock.json" ]]; then
+              dotnet restore "$project" --locked-mode -p:Configuration=Release
+            fi
+          done < <(git ls-files -z -- '*.csproj')
+          # Trivy discovers NuGet lock files by their standard filename.
+          while IFS= read -r -d '' lock; do
+            destination="license-scan-inputs/$lock"
+            mkdir -p "$destination"
+            cp "$lock" "$destination/packages.lock.json"
+          done < <(git ls-files -z -- '*/packages.*.lock.json')
       - name: Scan dependency licenses
         uses: aquasecurity/trivy-action@v0.36.0
         with:
