@@ -1,4 +1,5 @@
 using System;
+using SkyCD.SDK.Models;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -13,9 +14,12 @@ namespace SkyCD.Plugin.Feature.Split.Tests;
 
 internal static class HostCatalogPayload
 {
-    internal static Task<CatalogRecord[]> ReadRecordsAsync(FileFormatManager formats, string path,
-        string? formatId = null) =>
-        formats.ReadCatalog(path, formatId).Records.ToArrayAsync().AsTask();
+    internal static async Task<CatalogItem[]> ReadRecordsAsync(FileFormatManager formats, string path,
+        string? formatId = null)
+    {
+        using var catalog = await formats.ReadCatalog(path, formatId);
+        return await catalog.Items.GetAll().ToArrayAsync();
+    }
 
     internal static Task<IReadOnlyList<CatalogDocument>> LoadAsync(FileFormatManager formats, string path)
     {
@@ -30,6 +34,6 @@ internal static class HostCatalogPayload
         var importer = typeof(CatalogLoadService).Assembly.GetType("SkyCD.Core.Catalog.CatalogImport", true)!;
         var extract = importer.GetMethod("ExtractCatalogEntriesForFormat", BindingFlags.NonPublic | BindingFlags.Static)!;
         return Assert.IsAssignableFrom<IReadOnlyList<CatalogDocument>>(
-            extract.Invoke(null, [payload, formatId, (Action)(() => { }), null]));
+            extract.Invoke(null, [payload, formatId, (Action)(() => { }), null, null]));
     }
 }

@@ -61,7 +61,7 @@
                     <input:LabeledInput Label="{i18n:Translate {x:Static loc:SplitKeys.EntriesPerPart}, Namespace={x:Static loc:SplitKeys.Namespace}}"
                                         Tooltip="{Binding EntriesValidationMessage}"
                                         State="{Binding EntriesValidationMessage, Converter={x:Static input:LabeledInput.ErrorStateFromTooltip}}">
-                        <input:SkyNumericUpDown Name="EntriesInput" Minimum="0" Maximum="2147483647"
+                        <input:NumericUpDownControl Name="EntriesInput" Minimum="0" Maximum="2147483647"
                                                 Value="{Binding EntriesPerPartValue, Mode=TwoWay}" />
                     </input:LabeledInput>
                 </StackPanel>

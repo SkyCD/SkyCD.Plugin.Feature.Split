@@ -100,7 +100,7 @@ public sealed class SplitPickerLifecycleTests
         {
             Assert.NotEmpty(priorError);
             Assert.Equal(priorError, dialog.ViewModel.ErrorText);
-            var entries = dialog.Editor.FindControl<SkyNumericUpDown>("EntriesInput")!;
+            var entries = dialog.Editor.FindControl<NumericUpDownControl>("EntriesInput")!;
             Assert.Same(Assert.Single(entries.GetVisualDescendants().OfType<TextBox>()), priorFocus);
             Assert.Same(priorFocus, dialog.Window.FocusManager?.GetFocusedElement());
         }

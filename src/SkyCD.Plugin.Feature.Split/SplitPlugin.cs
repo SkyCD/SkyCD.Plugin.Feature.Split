@@ -1,4 +1,6 @@
 using System;
+using SkyCD.SDK.Collections;
+using SkyCD.SDK.Models;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -32,11 +34,11 @@ public sealed class SplitPlugin : IMenuPluginCapability
 {
     internal Func<string, double, double, Func<Action, Control>, Task> ShowWizardAsync { get; init; } = ContentDialog.ShowAsync;
     private readonly ITranslationService text;
-    private readonly ICatalogService catalog;
+    private readonly ICatalogCollection catalog;
     private readonly IFileFormatService fileFormats;
 
     public SplitPlugin(ITranslationService translationProvider,
-        ICatalogService catalog, IFileFormatService fileFormats)
+        ICatalogCollection catalog, IFileFormatService fileFormats)
     {
         text = translationProvider ?? throw new ArgumentNullException(nameof(translationProvider));
         this.catalog = catalog;
@@ -77,8 +79,8 @@ public sealed class SplitPlugin : IMenuPluginCapability
         }
 
         var sourcePath = fileFormats.CurrentCatalogFilePath;
-        using var repository = catalog.GetCatalogRepository();
-        IReadOnlyList<CatalogRecord> entries = await repository.ReadDocumentsAsync(cancellationToken)
+        using var repository = catalog.Active;
+        IReadOnlyList<CatalogItem> entries = await repository.Items.GetAll(cancellationToken)
             .ToArrayAsync(cancellationToken).ConfigureAwait(false);
         if (entries.Count == 0 && sourcePath is null)
         {

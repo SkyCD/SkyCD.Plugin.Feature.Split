@@ -1,4 +1,9 @@
+using System.Collections;
+using System.Linq.Expressions;
+using SkyCD.SDK.Collections;
+using SkyCD.SDK.Properties;
 using SkyCD.SDK.Services;
+using SkyCD.SDK.Models;
 using System.Linq;
 using System;
 using System.Collections.Generic;
@@ -39,16 +44,28 @@ public sealed class SplitFormatCancellationTests
         Assert.Equal(cancellation.Token, exception.CancellationToken);
     }
 
-    private sealed class StreamingCatalogRepository(IAsyncEnumerable<CatalogRecord> records) : ICatalogReadRepository
+    private sealed class StreamingCatalogRepository(IAsyncEnumerable<CatalogItem> records) : ICatalog, ICatalogItemsCollection
     {
-        public IQueryable<CatalogRecord> QueryDocuments() => throw new NotSupportedException();
-        public IAsyncEnumerable<CatalogRecord> ReadDocumentsAsync(CancellationToken cancellationToken = default) => records;
+        public string Id { get; } = Guid.NewGuid().ToString("N");
+        public PropertiesCollection Properties { get; } = new();
+        public ICatalogItemsCollection Items => this;
+        public Type ElementType => typeof(CatalogItem);
+        public Expression Expression => throw new NotSupportedException();
+        public IQueryProvider Provider => throw new NotSupportedException();
+        public IEnumerator<CatalogItem> GetEnumerator() => throw new NotSupportedException();
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        public IAsyncEnumerable<CatalogItem> GetAll(CancellationToken cancellationToken = default) => records;
+        public Task SaveAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task ReplaceAsync(IAsyncEnumerable<CatalogItem> documents, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task UpsertAsync(ICatalogMediaToken token, CatalogItem record, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task DeleteAsync(ICatalogMediaToken token, string sourceRecordId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public void Dispose() { }
     }
 
-    private static async IAsyncEnumerable<CatalogRecord> CancelDuringRead(CancellationTokenSource cancellation,
+    private static async IAsyncEnumerable<CatalogItem> CancelDuringRead(CancellationTokenSource cancellation,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        yield return new CatalogRecord("file", "readme.txt", CatalogRecordKind.File) { Size = 10 };
+        yield return new CatalogItem("file", "readme.txt", CatalogItemKind.File) { Size = 10 };
         await Task.Yield();
         cancellation.Cancel();
         cancellationToken.ThrowIfCancellationRequested();

@@ -64,7 +64,7 @@ public sealed class SplitPluginTests
                 Assert.Equal(SplitKeys.Namespace, namespaceName);
                 injected = localizer.ForNamespace(namespaceName);
                 return ((Func<string, string>)(key => injected.Get(key)), (key, arguments) => injected.Format(key, arguments));
-            }, resolveCatalogService: _ => catalog.Api, resolveFileFormatService: () => catalog);
+            }, resolveCatalogCollection: _ => catalog.Api, resolveFileFormatService: () => catalog);
             var discovered = factory.BuildFromAssembly(typeof(SplitPlugin).Assembly);
             var plugin = Assert.Single(discovered.Capabilities.OfType<SplitPlugin>());
             Assert.Equal(SplitKeys.MenuTitle, Assert.Single(plugin.GetMenuContributions()).Title);

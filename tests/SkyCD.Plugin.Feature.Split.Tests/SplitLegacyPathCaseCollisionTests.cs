@@ -1,4 +1,6 @@
 using SkyCD.Testing;
+using SkyCD.SDK.Collections;
+using SkyCD.SDK.Models;
 using SkyCD.App;
 using System;
 using System.Collections.Generic;
@@ -708,7 +710,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
         var output = workspace.GetPath("cycle");
         var planner = new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog);
         var confirmed = false;
-        await Assert.ThrowsAsync<SkyCD.Presentation.Exceptions.InvalidCatalogRecordStreamException>(() => planner.SplitAsync(
+        await Assert.ThrowsAsync<SkyCD.Presentation.Exceptions.InvalidCatalogItemStreamException>(() => planner.SplitAsync(
             catalog.Entries, Request(output, "legacy-scd", ".scd", 1), _ =>
             {
                 confirmed = true;
@@ -769,7 +771,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             first.State.Attach(null);
         }
 
-        var records = await first.Catalog.GetCatalogRepository().ReadDocumentsAsync().ToArrayAsync();
+        var records = await first.Catalog.Active.Items.GetAll().ToArrayAsync();
         if (!wasMissing)
         {
             _ = await first.Host.FileFormats.GetWriter("legacy-scd").AssessDataLossAsync("part.scd", new InMemoryCatalogRepository(records));
@@ -796,16 +798,16 @@ public sealed class SplitLegacyPathCaseCollisionTests
         private readonly LegacyScdPlugin provider = new();
         public FileFormatDescriptor SupportedFormat => provider.SupportedFormat;
         public Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string fileName,
-            ICatalogReadRepository repository,
+            ICatalog repository,
             CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<FileFormatDataLossItem>>(
                 [new(FileFormatDataLossCategories.Entries, "Stored folder sizes", 7, null)]);
-        public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default) =>
-            provider.ReadAsync(sourcePath, cancellationToken);
-        public Task<long> WriteAsync(string destinationPath, ICatalogReadRepository repository,
-            IReadOnlyDictionary<string, object?>? metadata = null, CancellationToken cancellationToken = default) => failOnWrite
+        public Task ReadAsync(string sourcePath, ICatalog catalog, CancellationToken cancellationToken = default) =>
+            provider.ReadAsync(sourcePath, catalog, cancellationToken);
+        public Task<long> WriteAsync(string destinationPath, ICatalog repository,
+            CancellationToken cancellationToken = default) => failOnWrite
                 ? throw new InvalidOperationException("The selected writer changed after confirmation.")
-                : provider.WriteAsync(destinationPath, repository, metadata, cancellationToken);
+                : provider.WriteAsync(destinationPath, repository, cancellationToken);
     }
 
     private static Task<bool> NoCaseCollision(SplitDataLossPreview preview)
@@ -864,7 +866,7 @@ public sealed class SplitLegacyPathCaseCollisionTests
             var host = new CatalogSaveHostApi(repositories, state, () => plugins, getFormats ?? (() => formats));
             var catalogService = new CatalogServiceHost(state, () => throw new NotSupportedException(), (_, _) => { }, catalogDatabases: database)
                 .ForPlugin("split.tests");
-            var entryById = await catalogService.GetCatalogRepository().ReadDocumentsAsync().ToDictionaryAsync(entry => entry.Id);
+            var entryById = await catalogService.Active.Items.GetAll().ToDictionaryAsync(entry => entry.Id);
             return new SplitCatalog(database, repositories, formats, host, catalogService, state,
                 documents.Select(document => entryById[document.Id]).ToArray());
         }
@@ -876,8 +878,8 @@ public sealed class SplitLegacyPathCaseCollisionTests
     }
 
     private sealed record SplitCatalog(DatabaseManager Database, RepositoryManager Repositories,
-        FileFormatManager Formats, CatalogSaveHostApi Host, ICatalogService Catalog, OpenCatalogState State,
-        IReadOnlyList<CatalogRecord> Entries) : IDisposable
+        FileFormatManager Formats, CatalogSaveHostApi Host, ICatalogCollection Catalog, OpenCatalogState State,
+        IReadOnlyList<CatalogItem> Entries) : IDisposable
     {
         public void AddVirtualCollection() =>
             Repositories.For<VirtualCollectionDocument>().Save("custom",

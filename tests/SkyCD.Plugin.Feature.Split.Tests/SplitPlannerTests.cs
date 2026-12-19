@@ -1,4 +1,5 @@
 using System;
+using SkyCD.SDK.Models;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -148,7 +149,7 @@ public sealed class SplitPlannerTests
         Assert.Equal(3, parts.Length);
         var root = Assert.Single(parts[2], record => record.Name == "Root");
         var folder = Assert.Single(parts[2], record => record.Name == "Folder");
-        var file = Assert.Single(parts[2], record => record.Kind == CatalogRecordKind.File);
+        var file = Assert.Single(parts[2], record => record.Kind == CatalogItemKind.File);
         Assert.Equal(root.Id, folder.ParentId);
         Assert.Equal(folder.Id, file.ParentId);
         Assert.Equal(@"Root\Folder\child.txt", file.Path);
@@ -174,7 +175,7 @@ public sealed class SplitPlannerTests
             new CatalogDocument { Id = "file", ParentId = "folder", Name = "Song.txt", Type = CatalogDocumentType.File }
         ], new FileFormatManager([new LegacyScdPlugin(), LegacyCscdFixture.Create()]));
         var request = Request(workspace.Root, "part #N" + extension, formatId, maxEntries);
-        var observed = new List<IReadOnlyList<CatalogRecord>>();
+        var observed = new List<IReadOnlyList<CatalogItem>>();
         catalog.ObservePartRecords = observed.Add;
 
         var result = await Planner(catalog).SplitAsync(catalog.Entries(), request, _ => Task.FromResult(true));
@@ -323,7 +324,7 @@ public sealed class SplitPlannerTests
         ]);
         catalog.ScopeItems = LossyScopeItems();
         var records = catalog.Entries();
-        var observed = new List<IReadOnlyList<CatalogRecord>>();
+        var observed = new List<IReadOnlyList<CatalogItem>>();
         catalog.ObservePartRecords = observed.Add;
         var planner = new SplitPlanner(catalog, catalog.Api);
 
@@ -354,7 +355,7 @@ public sealed class SplitPlannerTests
         ]);
         catalog.ScopeItems = LossyScopeItems();
         var records = catalog.Entries();
-        var assessed = new List<IReadOnlyList<CatalogRecord>>();
+        var assessed = new List<IReadOnlyList<CatalogItem>>();
         catalog.ObservePartRecords = assessed.Add;
 
         await Assert.ThrowsAsync<OperationCanceledException>(() => new SplitPlanner(catalog, catalog.Api).SplitAsync(records,
@@ -809,7 +810,7 @@ public sealed class SplitPlannerTests
         }
     }
 
-    private static async Task<long> WriteTrial(string name, IReadOnlyList<CatalogRecord> records, string path,
+    private static async Task<long> WriteTrial(string name, IReadOnlyList<CatalogItem> records, string path,
         CancellationToken token)
     {
         await File.WriteAllBytesAsync(path, new byte[records.Sum(entry => entry.Size)], token);
@@ -918,7 +919,7 @@ public sealed class SplitPlannerTests
         return elements;
     }
 
-    private static Task<CatalogRecord[][]> ReadLegacyBackAsync(TestCatalog catalog, IReadOnlyList<SplitPart> parts) =>
+    private static Task<CatalogItem[][]> ReadLegacyBackAsync(TestCatalog catalog, IReadOnlyList<SplitPart> parts) =>
         Task.WhenAll(parts.Select(part =>
             HostCatalogPayload.ReadRecordsAsync(catalog.Manager, part.Path, TestCatalog.LegacyFormatId)));
 

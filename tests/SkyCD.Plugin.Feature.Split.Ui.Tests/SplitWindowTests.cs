@@ -1,4 +1,5 @@
 using System;
+using SkyCD.SDK.Models;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -360,7 +361,7 @@ public sealed class SplitWindowTests
             PressEnter(window);
             Assert.True(viewModel.IsLimitsStep);
             AssertStepArtwork(editor, "Limits");
-            var entries = editor.FindControl<SkyNumericUpDown>("EntriesInput")!;
+            var entries = editor.FindControl<NumericUpDownControl>("EntriesInput")!;
             var entriesEditor = Assert.Single(entries.GetVisualDescendants().OfType<TextBox>());
             var format = editor.FindControl<ComboBox>("FormatPicker")!;
             var size = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>(), control =>
@@ -452,9 +453,9 @@ public sealed class SplitWindowTests
         var output = workspace.CreateDirectory("parts");
         var blockedFolder = Path.Combine(workspace.CreateFile("block", "keep"), "parts");
         var planner = new SplitPlanner(new StagingFileFormats(), ClosedSplitCatalogService.Instance);
-        CatalogRecord[] entries =
+        CatalogItem[] entries =
         [
-            new("entry", "readme.txt", CatalogRecordKind.File) { Path = "/readme.txt", Size = 1 }
+            new("entry", "readme.txt", CatalogItemKind.File) { Path = "/readme.txt", Size = 1 }
         ];
         var localization = LocalizationService.Current;
         var previousCulture = localization.CurrentCulture;
@@ -547,14 +548,14 @@ public sealed class SplitWindowTests
             public FileFormatDescriptor SupportedFormat { get; } =
                 new(formatId, "JSON", [".json"], ["application/json"], false, true);
 
-            public Task<long> WriteAsync(string destinationPath, ICatalogReadRepository repository,
-                IReadOnlyDictionary<string, object?>? metadata = null, CancellationToken cancellationToken = default) =>
+            public Task<long> WriteAsync(string destinationPath, ICatalog repository,
+                CancellationToken cancellationToken = default) =>
                 formats.WriteCatalogPartAsync(formatId, Path.GetFileName(destinationPath),
-                    repository.ReadDocumentsAsync(cancellationToken), destinationPath, cancellationToken);
+                    repository.Items.GetAll(cancellationToken), destinationPath, cancellationToken);
         }
 
         protected virtual async Task<long> WriteCatalogPartAsync(string formatId, string fileName,
-            IAsyncEnumerable<CatalogRecord> records, string destinationPath, CancellationToken cancellationToken = default)
+            IAsyncEnumerable<CatalogItem> records, string destinationPath, CancellationToken cancellationToken = default)
         {
             await using var target = new FileStream(destinationPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             await target.WriteAsync(new byte[] { 1 }, cancellationToken);
@@ -679,7 +680,7 @@ public sealed class SplitWindowTests
             Dispatcher.UIThread.RunJobs();
             var window = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
             var brand = GetWizard(editor).FindControl<Border>("ArtPanel")!;
-            var entries = editor.FindControl<SkyNumericUpDown>("EntriesInput")!;
+            var entries = editor.FindControl<NumericUpDownControl>("EntriesInput")!;
             var size = editor.FindControl<TextBox>("SizeInput")!;
             var units = editor.FindControl<ComboBox>("SizeUnitPicker")!;
             var format = editor.FindControl<ComboBox>("FormatPicker")!;
@@ -895,8 +896,8 @@ public sealed class SplitWindowTests
 
                 File.Delete(path);
             });
-        var entries = Enumerable.Range(1, 3).Select(index => new CatalogRecord(
-            index.ToString(CultureInfo.InvariantCulture), $"file{index}", CatalogRecordKind.File)
+        var entries = Enumerable.Range(1, 3).Select(index => new CatalogItem(
+            index.ToString(CultureInfo.InvariantCulture), $"file{index}", CatalogItemKind.File)
         {
             Path = $"/file{index}",
             Size = 1
@@ -1010,8 +1011,8 @@ public sealed class SplitWindowTests
 
             File.Move(source, target);
         });
-        var entries = Enumerable.Range(1, 2).Select(index => new CatalogRecord(
-            index.ToString(CultureInfo.InvariantCulture), $"file{index}", CatalogRecordKind.File)
+        var entries = Enumerable.Range(1, 2).Select(index => new CatalogItem(
+            index.ToString(CultureInfo.InvariantCulture), $"file{index}", CatalogItemKind.File)
         {
             Path = $"/file{index}",
             Size = 1
@@ -1198,7 +1199,7 @@ public sealed class SplitWindowTests
         private int parts;
 
         protected override async Task<long> WriteCatalogPartAsync(string formatId, string fileName,
-            IAsyncEnumerable<CatalogRecord> records, string destinationPath, CancellationToken cancellationToken = default)
+            IAsyncEnumerable<CatalogItem> records, string destinationPath, CancellationToken cancellationToken = default)
         {
             var length = await base.WriteCatalogPartAsync(formatId, fileName, records, destinationPath, cancellationToken);
             if (++parts == 3)
@@ -1225,9 +1226,9 @@ public sealed class SplitWindowTests
         var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseWriter = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var planner = new SplitPlanner(new GatedFileFormats(started, releaseWriter.Task), ClosedSplitCatalogService.Instance);
-        CatalogRecord[] entries =
+        CatalogItem[] entries =
         [
-            new("entry", "readme.txt", CatalogRecordKind.File) { Path = "/readme.txt", Size = 1 }
+            new("entry", "readme.txt", CatalogItemKind.File) { Path = "/readme.txt", Size = 1 }
         ];
         IProgress<SplitProgress>? runProgress = null;
         var viewModel = new SplitDialogViewModel(SplitTranslations.Provider, "catalog", entries.Length, output,
@@ -1358,7 +1359,7 @@ public sealed class SplitWindowTests
         : StagingFileFormats
     {
         protected override async Task<long> WriteCatalogPartAsync(string formatId, string fileName,
-            IAsyncEnumerable<CatalogRecord> records, string destinationPath, CancellationToken cancellationToken = default)
+            IAsyncEnumerable<CatalogItem> records, string destinationPath, CancellationToken cancellationToken = default)
         {
             var length = await base.WriteCatalogPartAsync(formatId, fileName, records, destinationPath, cancellationToken);
             started.TrySetResult(cancellationToken);

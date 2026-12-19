@@ -1,4 +1,5 @@
 using SkyCD.Testing;
+using SkyCD.SDK.Models;
 using KnownPropertyKeys = SkyCD.SDK.Properties.KnownPropertyKeys;
 using SkyCD.App;
 using System;
@@ -84,7 +85,7 @@ public sealed class LegacyNetworkSplitTests
             new AssembliesListFactory(NullLogger<AssembliesListFactory>.Instance), new DiscoveredPluginFactory(),
             repositories.For<PluginDocument>());
         var host = new CatalogSaveHostApi(repositories, state, () => plugins, () => formats);
-        var records = await ReadCatalogRecordsAsync(state);
+        var records = await ReadCatalogItemsAsync(state);
         var entries = records.OrderBy(entry => entry.Id, StringComparer.Ordinal).ToArray();
         var planner = new SplitPlanner(host.FileFormats, new CatalogServiceHost(state, () => throw new NotSupportedException(), (_, _) => { }, catalogDatabases: database).ForPlugin("split-test"));
         var request = new SplitRequest
@@ -175,7 +176,7 @@ public sealed class LegacyNetworkSplitTests
             new AssembliesListFactory(NullLogger<AssembliesListFactory>.Instance), new DiscoveredPluginFactory(),
             repositories.For<PluginDocument>());
         var hostApi = new CatalogSaveHostApi(repositories, state, () => plugins, () => formats);
-        var sourceRecords = await ReadCatalogRecordsAsync(state);
+        var sourceRecords = await ReadCatalogItemsAsync(state);
         var records = sourceRecords.OrderBy(entry => entry.Id, StringComparer.Ordinal).ToArray();
         var split = await new SplitPlanner(hostApi.FileFormats, new CatalogServiceHost(state, () => throw new NotSupportedException(), (_, _) => { }, catalogDatabases: database).ForPlugin("split-test")).SplitAsync(records, new SplitRequest
         {
@@ -263,7 +264,7 @@ public sealed class LegacyNetworkSplitTests
             repositories.For<PluginDocument>());
         var formats = new FileFormatManager([new LegacyScdPlugin(), LegacyCscdFixture.Create()]);
         var hostApi = new CatalogSaveHostApi(repositories, state, () => plugins, () => formats);
-        var entries = await ReadCatalogRecordsAsync(state);
+        var entries = await ReadCatalogItemsAsync(state);
         var confirmationCount = 0;
         var result = await new SplitPlanner(hostApi.FileFormats, new CatalogServiceHost(state, () => throw new NotSupportedException(), (_, _) => { }, catalogDatabases: database).ForPlugin("split-test")).SplitAsync(entries, new SplitRequest
         {
@@ -305,23 +306,23 @@ public sealed class LegacyNetworkSplitTests
         using var workspace = new TestWorkspace();
         var formats = new FileFormatManager([new LegacyScdPlugin(), LegacyCscdFixture.Create()]);
         var output = workspace.GetPath("direct" + extension);
-        await formats.WriteCatalogAsync(formatId, output, new InMemoryCatalogRepository(new CatalogRecord[]
+        await formats.WriteCatalogAsync(formatId, output, new InMemoryCatalogRepository(new CatalogItem[]
         {
-            new("network", "branch", CatalogRecordKind.NetworkFolder)
+            new("network", "branch", CatalogItemKind.NetworkFolder)
             {
                 ParentId = "missing", Path = "/branch", Size = 24,
                 Properties = new SkyCD.SDK.Properties.PropertiesCollection { [KnownPropertyKeys.FullName] = url }
             },
-            new("file", "report", CatalogRecordKind.File)
+            new("file", "report", CatalogItemKind.File)
             {
                 ParentId = "missing", Path = "/report", Size = 12,
                 Properties = new SkyCD.SDK.Properties.PropertiesCollection { [KnownPropertyKeys.FullName] = fileUrl }
             },
-            new("literal", literalUrl, CatalogRecordKind.File)
+            new("literal", literalUrl, CatalogItemKind.File)
             {
                 ParentId = "missing", Path = literalUrl, Size = 48
             },
-            new("tagged", "tagged", CatalogRecordKind.NetworkFolder)
+            new("tagged", "tagged", CatalogItemKind.NetworkFolder)
             {
                 ParentId = "missing", Path = "https://tagged.example.test/tagged", Size = 96
             }
@@ -353,10 +354,10 @@ public sealed class LegacyNetworkSplitTests
     private static Task<IReadOnlyList<CatalogDocument>> ReopenAsync(FileFormatManager formats, string path) =>
         HostCatalogPayload.LoadAsync(formats, path);
 
-    private static async Task<CatalogRecord[]> ReadCatalogRecordsAsync(OpenCatalogState state)
+    private static async Task<CatalogItem[]> ReadCatalogItemsAsync(OpenCatalogState state)
     {
         var catalog = new CatalogServiceHost(state, () => throw new NotSupportedException(), (_, _) => { })
             .ForPlugin("split.tests");
-        return await catalog.GetCatalogRepository().ReadDocumentsAsync().ToArrayAsync();
+        return await catalog.Active.Items.GetAll().ToArrayAsync();
     }
 }
