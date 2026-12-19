@@ -1,4 +1,5 @@
 using SkyCD.SDK.Services;
+using SkyCD.SDK.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -22,7 +23,7 @@ namespace SkyCD.Plugin.Feature.Split.Tests;
 public sealed class SplitSizeAndRollbackTests
 {
     [Theory]
-    [InlineData("legacy-ascd", ".ascd")]
+    [InlineData("advanced-skycd", ".ascd")]
     [InlineData("legacy-cscd", ".cscd")]
     [InlineData("legacy-scd", ".scd")]
     [InlineData("legacy-scd-binary", ".scd")]
@@ -70,7 +71,7 @@ public sealed class SplitSizeAndRollbackTests
     }
 
     [Theory]
-    [InlineData("legacy-ascd", ".ascd", 440L)]
+    [InlineData("advanced-skycd", ".ascd", 440L)]
     [InlineData("legacy-cscd", ".cscd", 300L)]
     [InlineData("legacy-scd", ".scd", 420L)]
     [InlineData("legacy-scd-binary", ".scd", 6000L)]
@@ -157,8 +158,8 @@ public sealed class SplitSizeAndRollbackTests
         public FileFormatDescriptor SupportedFormat { get; } =
             new("test-partial-writer", "Test writer", [".test"], ["application/test"], false, true);
 
-        public async Task<long> WriteAsync(string destinationPath, ICatalogReadRepository repository,
-            IReadOnlyDictionary<string, object?>? metadata = null, CancellationToken cancellationToken = default)
+        public async Task<long> WriteAsync(string destinationPath, ICatalog repository,
+            CancellationToken cancellationToken = default)
         {
             await using var target = new FileStream(destinationPath, FileMode.CreateNew);
             await target.WriteAsync("partial contents"u8.ToArray(), cancellationToken);

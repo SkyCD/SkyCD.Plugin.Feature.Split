@@ -1,4 +1,5 @@
 using System;
+using SkyCD.SDK.Models;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -27,7 +28,7 @@ namespace SkyCD.Plugin.Feature.Split.Tests;
 public sealed class SplitFormatRoundTripTests
 {
     [Theory]
-    [InlineData("legacy-ascd", ".ascd")]
+    [InlineData("advanced-skycd", ".ascd")]
     [InlineData("legacy-cscd", ".cscd")]
     [InlineData("legacy-scd", ".scd")]
     [InlineData("legacy-scd-binary", ".scd")]
@@ -82,8 +83,8 @@ public sealed class SplitFormatRoundTripTests
     }
 
     [Theory]
-    [InlineData("legacy-ascd", ".ascd", 1, 0)]
-    [InlineData("legacy-ascd", ".ascd", 3, 1)]
+    [InlineData("advanced-skycd", ".ascd", 1, 0)]
+    [InlineData("advanced-skycd", ".ascd", 3, 1)]
     public async Task Split_ArchiveChildCountReflectsOnlyDirectChildrenInThePart(
         string formatId, string extension, int maxEntries, long expectedChildren)
     {
@@ -118,7 +119,7 @@ public sealed class SplitFormatRoundTripTests
         var archive = Assert.Single(reopened, record => record.Id == "archive");
         Assert.Equal(expectedChildren, archive.ChildrenCount);
         Assert.Equal(200L, archive.Size);
-        Assert.Equal(CatalogRecordContentsState.Incomplete, archive.ContentsState);
+        Assert.Equal(CatalogItemContentsState.Incomplete, archive.ContentsState);
 
         Assert.Equal(2L, catalog.Documents[0].ChildrenCount);
     }
@@ -165,17 +166,17 @@ public sealed class SplitFormatRoundTripTests
         state.Attach(repository);
         var catalog = new CatalogServiceHost(state, () => throw new InvalidOperationException(), (_, error) => throw error, catalogDatabases: databaseManager)
             .ForPlugin("split.tests");
-        var byId = await catalog.GetCatalogRepository().ReadDocumentsAsync().ToDictionaryAsync(record => record.Id);
+        var byId = await catalog.Active.Items.GetAll().ToDictionaryAsync(record => record.Id);
         var records = new[] { byId["archive"], byId["first"], byId["second"] };
         var fileFormats = new CatalogSaveHostApi(repositories, state, () => plugins, () => formats).FileFormats;
-        Assert.Equal("legacy-ascd", fileFormats.DefaultWritingFormatId);
+        Assert.Equal("advanced-skycd", fileFormats.DefaultWritingFormatId);
 
         var split = await new SplitPlanner(fileFormats, catalog).SplitAsync(records, new SplitRequest
         {
             SourceName = "catalog",
             OutputFolder = workspace.GetPath("parts"),
             FileNamePattern = "part #N.ascd",
-            FormatId = "legacy-ascd",
+            FormatId = "advanced-skycd",
             MaxEntriesPerPart = 2
         }, _ => Task.FromResult(true));
 

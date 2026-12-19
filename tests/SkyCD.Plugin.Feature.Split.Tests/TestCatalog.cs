@@ -1,4 +1,6 @@
 using SkyCD.Testing;
+using SkyCD.SDK.Collections;
+using SkyCD.SDK.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -25,7 +27,7 @@ using SkyCD.UI.Localization;
 namespace SkyCD.Plugin.Feature.Split.Tests;
 
 /// <summary>
-/// Stands in for the host: exposes the catalog through <see cref="ICatalogService"/> and writes through
+/// Stands in for the host: exposes the catalog through <see cref="ICatalogCollection"/> and writes through
 /// <see cref="IFileFormatService"/> using real format plugins, so every split writes files a loaded format reads back.
 /// </summary>
 internal sealed class TestCatalog : IFileFormatService
@@ -47,7 +49,7 @@ internal sealed class TestCatalog : IFileFormatService
 
     public FileFormatManager Manager { get; }
 
-    public ICatalogService Api { get; }
+    public ICatalogCollection Api { get; }
 
     public string? OpenedCatalogPath
     {
@@ -59,46 +61,46 @@ internal sealed class TestCatalog : IFileFormatService
 
     public IReadOnlyList<FileFormatDataLossItem> ScopeItems { get; set; } = [];
 
-    public IReadOnlyList<CatalogRecord> Entries() => Documents.Select(document =>
-    {
-        var entry = Project(document);
-        return new CatalogRecord(entry.Id, entry.Name, (CatalogRecordKind)document.Type)
-        {
-            ParentId = entry.ParentId,
-            Path = entry.Path,
-            Size = entry.Size
-        };
-    }).ToArray();
+    public IReadOnlyList<CatalogItem> Entries() => ProjectPart(Documents.Select(document =>
+        new CatalogItem(document.Id, document.Name, (CatalogItemKind)document.Type))).ToArray();
 
-    private CatalogEntry Project(CatalogDocument document) => CatalogEntryProjection.Project(document, byId);
-
-    private sealed class TestCatalogApi(TestCatalog catalog) : ICatalogService, ICatalogRepository
+    private sealed class TestCatalogApi(TestCatalog catalog) : ICatalogCollection, ICatalog, ICatalogItemsCollection
     {
         public string? OpenedCatalogPath { get; set; } = "catalog.json";
         public string Id => "split-test";
-        public ICatalogRepository GetCatalogRepository(string? catalogId = null) => this;
-        public ICatalogRepository CreateTemporaryCatalogRepository() => new InMemoryCatalogRepository();
+        public ICatalog Active => this;
+        public ICatalog CreateTemporary() => new InMemoryCatalogRepository();
+        public ICatalogItemsCollection Items => this;
+        public SkyCD.SDK.Properties.PropertiesCollection Properties { get; } = new();
+        public Task SaveAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        ICatalog? ICatalogQueryableCollection<ICatalog>.FindById(string id) => id == Id ? this : null;
+        Type IQueryable.ElementType => typeof(CatalogItem);
+        System.Linq.Expressions.Expression IQueryable.Expression => QueryDocuments().Expression;
+        IQueryProvider IQueryable.Provider => QueryDocuments().Provider;
+        IEnumerator<ICatalog> IEnumerable<ICatalog>.GetEnumerator() => ((IEnumerable<ICatalog>)new ICatalog[] { this }).GetEnumerator();
+        IEnumerator<CatalogItem> IEnumerable<CatalogItem>.GetEnumerator() => QueryDocuments().GetEnumerator();
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => QueryDocuments().GetEnumerator();
         public void Dispose() { }
 
-        public IQueryable<CatalogRecord> QueryDocuments() => catalog.Entries().AsQueryable();
+        public IQueryable<CatalogItem> QueryDocuments() => catalog.Entries().AsQueryable();
 
-        public IAsyncEnumerable<CatalogRecord> ReadDocumentsAsync(CancellationToken cancellationToken = default)
+        public IAsyncEnumerable<CatalogItem> GetAll(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return catalog.Entries().ToAsyncEnumerable();
         }
 
-        public Task ReplaceDocumentsAsync(IAsyncEnumerable<CatalogRecord> records,
+        public Task ReplaceAsync(IAsyncEnumerable<CatalogItem> records,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task UpsertAsync(ICatalogMediaToken token, CatalogRecord record,
+        public Task UpsertAsync(ICatalogMediaToken token, CatalogItem record,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public Task DeleteAsync(ICatalogMediaToken token, string sourceRecordId,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
-    public Action<IReadOnlyList<CatalogRecord>>? ObservePartRecords { get; set; }
+    public Action<IReadOnlyList<CatalogItem>>? ObservePartRecords { get; set; }
 
     public IReadOnlyList<FileFormatDescriptor> WritableFormats => Manager.GetWritableFormats();
 
@@ -122,7 +124,7 @@ internal sealed class TestCatalog : IFileFormatService
     }
 
     private async Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string formatId, string fileName,
-        IAsyncEnumerable<CatalogRecord> records,
+        IAsyncEnumerable<CatalogItem> records,
         CancellationToken cancellationToken)
     {
         var selection = await records.ToArrayAsync(cancellationToken);
@@ -133,7 +135,7 @@ internal sealed class TestCatalog : IFileFormatService
         return losses;
     }
 
-    public Func<string, IReadOnlyList<CatalogRecord>, string, CancellationToken, Task<long>>? WritePart { get; set; }
+    public Func<string, IReadOnlyList<CatalogItem>, string, CancellationToken, Task<long>>? WritePart { get; set; }
 
     public int WriterSelections { get; private set; }
 
@@ -148,20 +150,20 @@ internal sealed class TestCatalog : IFileFormatService
     {
         public FileFormatDescriptor SupportedFormat => format;
 
-        public Task<long> WriteAsync(string destinationPath, ICatalogReadRepository repository,
-            IReadOnlyDictionary<string, object?>? metadata = null, CancellationToken cancellationToken = default) =>
-            catalog.WriteCatalogPartAsync(format.FormatId, destinationPath, repository.ReadDocumentsAsync(cancellationToken), metadata, cancellationToken);
+        public Task<long> WriteAsync(string destinationPath, ICatalog repository,
+            CancellationToken cancellationToken = default) =>
+            catalog.WriteCatalogPartAsync(format.FormatId, destinationPath, repository.Items.GetAll(cancellationToken), repository.Properties, cancellationToken);
 
         public Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string fileName,
-            ICatalogReadRepository repository,
+            ICatalog repository,
             CancellationToken cancellationToken = default)
         {
-            return catalog.AssessDataLossAsync(format.FormatId, fileName, repository.ReadDocumentsAsync(cancellationToken), cancellationToken);
+            return catalog.AssessDataLossAsync(format.FormatId, fileName, repository.Items.GetAll(cancellationToken), cancellationToken);
         }
     }
 
     private async Task<long> WriteCatalogPartAsync(string formatId, string destinationPath,
-        IAsyncEnumerable<CatalogRecord> records, IReadOnlyDictionary<string, object?>? metadata,
+        IAsyncEnumerable<CatalogItem> records, IReadOnlyDictionary<string, object?>? metadata,
         CancellationToken cancellationToken)
     {
         var selection = await records.ToArrayAsync(cancellationToken);
@@ -172,10 +174,10 @@ internal sealed class TestCatalog : IFileFormatService
 
         ObservePartRecords?.Invoke(selection);
         return await Manager.WriteCatalogAsync(formatId, destinationPath,
-            new InMemoryCatalogRepository(ProjectPart(selection)), metadata, cancellationToken);
+            new InMemoryCatalogRepository(ProjectPart(selection), metadata is null ? null : new SkyCD.SDK.Properties.PropertiesCollection(metadata)), cancellationToken);
     }
 
-    private IEnumerable<CatalogRecord> ProjectPart(IEnumerable<CatalogRecord> selection)
+    private IEnumerable<CatalogItem> ProjectPart(IEnumerable<CatalogItem> selection)
     {
         var documents = selection.Select(record => byId[record.Id]).ToArray();
         var rows = CatalogSaveSnapshot.BuildStandaloneRows(documents);
@@ -183,13 +185,13 @@ internal sealed class TestCatalog : IFileFormatService
         {
             var row = rows[index];
             var properties = (Dictionary<string, object?>)row["properties"]!;
-            return new CatalogRecord(document.Id, document.Name, (CatalogRecordKind)document.Type)
+            return new CatalogItem(document.Id, document.Name, (CatalogItemKind)document.Type)
             {
                 ParentId = row["parentId"] as string,
                 Path = row.GetValueOrDefault("path") as string,
                 Size = document.Size,
                 ChildrenCount = (long)row["childrenCount"]!,
-                ContentsState = (CatalogRecordContentsState)document.ContentsState,
+                ContentsState = (CatalogItemContentsState)document.ContentsState,
                 Status = document.Status,
                 UnresolvedStatusName = document.UnresolvedAscdStatus,
                 Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)

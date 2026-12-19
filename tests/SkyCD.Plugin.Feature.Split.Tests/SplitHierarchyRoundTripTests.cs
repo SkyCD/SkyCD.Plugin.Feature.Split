@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SkyCD.SDK.Models;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -18,7 +19,7 @@ namespace SkyCD.Plugin.Feature.Split.Tests;
 public sealed class SplitHierarchyRoundTripTests
 {
     [Theory]
-    [InlineData("legacy-ascd")]
+    [InlineData("advanced-skycd")]
     public async Task Split_PreservesParentLinksAcrossParts(string formatId)
     {
         using var workspace = new TestWorkspace();
@@ -36,7 +37,7 @@ public sealed class SplitHierarchyRoundTripTests
             secondPart.Select(Links).OrderBy(link => link.Id));
         Assert.Equal("root", catalog.Documents[2].ParentId);
         Assert.Empty(warnings);
-        if (formatId == "legacy-ascd")
+        if (formatId == "advanced-skycd")
         {
             var file = Assert.Single(secondPart, record => record.Id == "second");
             var note = file.Properties["Note"];
@@ -56,7 +57,7 @@ public sealed class SplitHierarchyRoundTripTests
         var reopened = await HostCatalogPayload.ReadRecordsAsync(manager, parts[1].Path, "legacy-scd");
         Assert.Equal([@"Root", @"Root\Nested", @"Root\Nested\Second.txt"],
             reopened.Select(entry => entry.Path));
-        Assert.Equal([true, true, false], reopened.Select(entry => entry.Kind == CatalogRecordKind.Folder));
+        Assert.Equal([true, true, false], reopened.Select(entry => entry.Kind == CatalogItemKind.Folder));
         Assert.Equal(17, reopened[^1].Size);
     }
 
@@ -97,6 +98,6 @@ public sealed class SplitHierarchyRoundTripTests
         return result.Parts;
     }
 
-    private static (string Id, string ParentId) Links(CatalogRecord record) =>
+    private static (string Id, string ParentId) Links(CatalogItem record) =>
         (record.Id, record.ParentId ?? "");
 }

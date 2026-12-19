@@ -1,4 +1,6 @@
 using SkyCD.Testing;
+using SkyCD.SDK.Collections;
+using SkyCD.SDK.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,13 +12,19 @@ using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.Feature.Split.Tests;
 
-internal sealed class ClosedSplitCatalogService : ICatalogService, IFileFormatService
+internal sealed class ClosedSplitCatalogService : ICatalogCollection, IFileFormatService
 {
     internal static ClosedSplitCatalogService Instance { get; } = new();
 
     public string? CurrentCatalogFilePath => null;
-    public ICatalogRepository GetCatalogRepository(string? catalogId = null) => new InMemoryCatalogRepository();
-    public ICatalogRepository CreateTemporaryCatalogRepository() => new InMemoryCatalogRepository();
+    public ICatalog Active => new InMemoryCatalogRepository();
+    public ICatalog CreateTemporary() => new InMemoryCatalogRepository();
+    public ICatalog? FindById(string id) => null;
+    public Type ElementType => typeof(ICatalog);
+    public System.Linq.Expressions.Expression Expression => throw new NotSupportedException();
+    public IQueryProvider Provider => throw new NotSupportedException();
+    public IEnumerator<ICatalog> GetEnumerator() => Enumerable.Empty<ICatalog>().GetEnumerator();
+    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 
     public IReadOnlyList<FileFormatDescriptor> WritableFormats => throw new NotSupportedException();
 

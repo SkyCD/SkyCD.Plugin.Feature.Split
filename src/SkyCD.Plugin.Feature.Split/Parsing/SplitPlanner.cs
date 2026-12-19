@@ -1,4 +1,6 @@
 using System;
+using SkyCD.SDK.Collections;
+using SkyCD.SDK.Models;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -17,13 +19,13 @@ namespace SkyCD.Plugin.Feature.Split.Parsing;
 /// the chosen format through the host. A cancelled or failed run cleans up staged files and
 /// reports any parts already published.
 /// </summary>
-public sealed class SplitPlanner(IFileFormatService fileFormats, ICatalogService catalogService)
+public sealed class SplitPlanner(IFileFormatService fileFormats, ICatalogCollection catalogService)
 {
     private readonly Action<string> deleteFile = File.Delete;
     private readonly Action<string, string> moveFile = File.Move;
     private readonly Action<string> createStagingFolder = CreateStagingFolder;
 
-    internal SplitPlanner(IFileFormatService fileFormats, ICatalogService catalogService, Action<string> deleteFile,
+    internal SplitPlanner(IFileFormatService fileFormats, ICatalogCollection catalogService, Action<string> deleteFile,
         Action<string, string>? moveFile = null, Action<string>? createStagingFolder = null) : this(fileFormats, catalogService)
     {
         this.deleteFile = deleteFile;
@@ -36,13 +38,13 @@ public sealed class SplitPlanner(IFileFormatService fileFormats, ICatalogService
     /// temporary files and shortened until they fit or contain only one entry.
     /// </summary>
     public Task<IReadOnlyList<SplitPartPlan>> PlanAsync(
-        IReadOnlyList<CatalogRecord> entries,
+        IReadOnlyList<CatalogItem> entries,
         SplitRequest request,
         CancellationToken cancellationToken = default) =>
         PlanAsync(entries, request, () => fileFormats.GetWriter(request.FormatId), cancellationToken);
 
     private async Task<IReadOnlyList<SplitPartPlan>> PlanAsync(
-        IReadOnlyList<CatalogRecord> entries,
+        IReadOnlyList<CatalogItem> entries,
         SplitRequest request,
         Func<IFileWriter> getWriter,
         CancellationToken cancellationToken)
@@ -95,8 +97,8 @@ public sealed class SplitPlanner(IFileFormatService fileFormats, ICatalogService
                     while (true)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
-                        using var trial = catalogService.CreateTemporaryCatalogRepository();
-                        await trial.ReplaceDocumentsAsync(SelectPartForWrite(entries, sourceById, first, count).ToAsyncEnumerable(), cancellationToken)
+                        using var trial = catalogService.CreateTemporary();
+                        await trial.Items.ReplaceAsync(SelectPartForWrite(entries, sourceById, first, count).ToAsyncEnumerable(), cancellationToken)
                             .ConfigureAwait(false);
                         try
                         {
@@ -143,7 +145,7 @@ public sealed class SplitPlanner(IFileFormatService fileFormats, ICatalogService
     /// If publication stops early, already-published parts remain at their final paths.
     /// </summary>
     public async Task<SplitResult> SplitAsync(
-        IReadOnlyList<CatalogRecord> entries,
+        IReadOnlyList<CatalogItem> entries,
         SplitRequest request,
         Func<SplitDataLossPreview, Task<bool>> confirmLoss,
         IProgress<SplitProgress>? progress = null,
@@ -195,14 +197,14 @@ public sealed class SplitPlanner(IFileFormatService fileFormats, ICatalogService
         }
 
         var sourceById = entries.ToDictionary(entry => entry.Id, StringComparer.Ordinal);
-        var parts = new List<(string FileName, ICatalogRepository Part)>(plans.Count);
+        var parts = new List<(string FileName, ICatalog Part)>(plans.Count);
         try
         {
             foreach (var plan in plans)
             {
-                var part = catalogService.CreateTemporaryCatalogRepository();
+                var part = catalogService.CreateTemporary();
                 parts.Add((plan.FileName, part));
-                await part.ReplaceDocumentsAsync(SelectPartForWrite(entries, sourceById, plan.FirstEntry, plan.EntryCount).ToAsyncEnumerable(),
+                await part.Items.ReplaceAsync(SelectPartForWrite(entries, sourceById, plan.FirstEntry, plan.EntryCount).ToAsyncEnumerable(),
                     cancellationToken).ConfigureAwait(false);
             }
 
@@ -400,7 +402,7 @@ public sealed class SplitPlanner(IFileFormatService fileFormats, ICatalogService
         }
     }
 
-    private static IEnumerable<CatalogRecord> SelectPart(IReadOnlyList<CatalogRecord> entries, int first, int count)
+    private static IEnumerable<CatalogItem> SelectPart(IReadOnlyList<CatalogItem> entries, int first, int count)
     {
         for (var index = first; index < first + count; index++)
         {
@@ -408,14 +410,14 @@ public sealed class SplitPlanner(IFileFormatService fileFormats, ICatalogService
         }
     }
 
-    private static IEnumerable<CatalogRecord> SelectPartForWrite(
-        IReadOnlyList<CatalogRecord> entries, IReadOnlyDictionary<string, CatalogRecord> byId,
+    private static IEnumerable<CatalogItem> SelectPartForWrite(
+        IReadOnlyList<CatalogItem> entries, IReadOnlyDictionary<string, CatalogItem> byId,
         int first, int count)
     {
         var selected = SelectPart(entries, first, count).ToArray();
         // Include missing parents in the export without counting them toward the part's assigned entries.
         var included = selected.Select(entry => entry.Id).ToHashSet(StringComparer.Ordinal);
-        var ancestors = new List<CatalogRecord>();
+        var ancestors = new List<CatalogItem>();
         foreach (var entry in selected)
         {
             var parentId = entry.ParentId;
