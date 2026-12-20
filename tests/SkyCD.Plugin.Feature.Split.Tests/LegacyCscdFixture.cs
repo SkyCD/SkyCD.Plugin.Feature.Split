@@ -6,12 +6,7 @@ namespace SkyCD.Plugin.Feature.Split.Tests;
 
 internal static class LegacyCscdFixture
 {
-    internal static LegacyCscdPlugin Create()
-    {
-        var plugin = new LegacyCscdPlugin();
-        ((IRequiredPluginConsumer)plugin).InitializeRequiredPlugin(new LegacyProvider());
-        return plugin;
-    }
+    internal static LegacyCscdPlugin Create() => new(services: new LegacyProvider());
 
     private sealed class LegacyProvider : IPluginServiceContainer
     {
