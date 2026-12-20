@@ -22,7 +22,7 @@
         "type": "Direct",
         "requested": "[3.0.0-alpha.13, 3.0.0-alpha.13]",
         "resolved": "3.0.0-alpha.13",
-        "contentHash": "wC/FwdoP1vn7uoWqEtmVL/fVGblNmCL8A4590OZ6iDDaZ4pGftAGQu2yKwHEmMJwmUEpVJ+2gXV8WvHyFL+m2Q==",
+        "contentHash": "KAK9cbIDBCtZ1jNwM2hFUnlqY9bmqK952ZcWDbBBSI13/TCWxWhTQsNdvzALU1k7D0C2NJa8HV75yie7mrkjtQ==",
         "dependencies": {
           "SkyCD.Plugin.FileFormat.LegacySkyCD": "[3.0.0-alpha.14]",
           "SkyCD.SDK": "[3.0.0-alpha.97]"
