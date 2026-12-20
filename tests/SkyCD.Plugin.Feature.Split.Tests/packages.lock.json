@@ -99,7 +99,7 @@
         "type": "Direct",
         "requested": "[3.0.0-alpha.9, 3.0.0-alpha.9]",
         "resolved": "3.0.0-alpha.9",
-        "contentHash": "scWmLEHjtu7wcKv+BJg6p+MiNhJb8pdrUz6I9EpcRaaYPJ73r0sFxqh20fpnKlSdAMje+sXf6GHqw0L0TFEnfg==",
+        "contentHash": "H9L50scKnttrPt4ud7rgeD7KdGsaK/pEMXwIWuDPipn4f6xEHmGFu8BimtPLsQFP6ApRUvnLk9rlEhMqrtN1rA==",
         "dependencies": {
           "SkyCD.SDK": "[3.0.0-alpha.110, 4.0.0)"
         }
