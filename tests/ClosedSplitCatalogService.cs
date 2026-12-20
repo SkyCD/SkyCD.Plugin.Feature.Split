@@ -14,6 +14,7 @@ namespace SkyCD.Plugin.Feature.Split.Tests;
 
 internal sealed class ClosedSplitCatalogService : ICatalogCollection, IFileFormatService
 {
+    event EventHandler<ICatalog>? IQueryableCollection<ICatalog, string>.Changed { add { } remove { } }
     internal static ClosedSplitCatalogService Instance { get; } = new();
 
     public string? CurrentCatalogFilePath => null;

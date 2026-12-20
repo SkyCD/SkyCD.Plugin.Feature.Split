@@ -66,14 +66,17 @@ internal sealed class TestCatalog : IFileFormatService
 
     private sealed class TestCatalogApi(TestCatalog catalog) : ICatalogCollection, ICatalog, ICatalogItemsCollection
     {
+        event EventHandler<ICatalog>? IQueryableCollection<ICatalog, string>.Changed { add { } remove { } }
+        event EventHandler<CatalogItem>? IQueryableCollection<CatalogItem, string>.Changed { add { } remove { } }
         public string? OpenedCatalogPath { get; set; } = "catalog.json";
         public string Id => "split-test";
         public ICatalog Active => this;
         public ICatalog CreateTemporary() => new InMemoryCatalogRepository();
         public ICatalogItemsCollection Items => this;
+
         public SkyCD.SDK.Properties.PropertiesCollection Properties { get; } = new();
         public Task SaveAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        ICatalog? ICatalogQueryableCollection<ICatalog>.FindById(string id) => id == Id ? this : null;
+        ICatalog? IQueryableCollection<ICatalog, string>.FindById(string id) => id == Id ? this : null;
         Type IQueryable.ElementType => typeof(CatalogItem);
         System.Linq.Expressions.Expression IQueryable.Expression => QueryDocuments().Expression;
         IQueryProvider IQueryable.Provider => QueryDocuments().Provider;
@@ -93,11 +96,7 @@ internal sealed class TestCatalog : IFileFormatService
         public Task ReplaceAsync(IAsyncEnumerable<CatalogItem> records,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task UpsertAsync(ICatalogMediaToken token, CatalogItem record,
-            CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task DeleteAsync(ICatalogMediaToken token, string sourceRecordId,
-            CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
     public Action<IReadOnlyList<CatalogItem>>? ObservePartRecords { get; set; }
