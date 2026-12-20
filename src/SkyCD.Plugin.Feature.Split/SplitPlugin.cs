@@ -55,7 +55,7 @@ public sealed class SplitPlugin : IMenuPluginCapability
 
 
     /// <inheritdoc />
-    public IReadOnlyCollection<MenuContribution> GetMenuContributions() =>
+    public IReadOnlyCollection<MenuContribution> MenuContributions =>
     [
         new(SplitCommandId, text.Get(SplitKeys.MenuTitle), FileMenuLocation,
             FileMenuOrder, RequiresWritableFormat: true)
