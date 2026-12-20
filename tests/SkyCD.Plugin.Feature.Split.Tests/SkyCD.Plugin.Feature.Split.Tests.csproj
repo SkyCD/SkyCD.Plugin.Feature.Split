@@ -16,7 +16,7 @@
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" />
-        <PackageReference Include="SkyCD.Plugin.FileFormat.CompressedTextSkyCD" Version="[3.0.0-alpha.11]" />
+        <PackageReference Include="SkyCD.Plugin.FileFormat.CompressedTextSkyCD" Version="[3.0.0-alpha.13]" />
         <PackageReference Include="SkyCD.Plugin.FileFormat.Csv.Export" Version="[0.1.7]" />
         <PackageReference Include="SkyCD.Plugin.FileFormat.Json.Export" Version="[0.1.8]" />
         <PackageReference Include="SkyCD.Plugin.FileFormat.LegacySkyCD" Version="[3.0.0-alpha.14]" />
