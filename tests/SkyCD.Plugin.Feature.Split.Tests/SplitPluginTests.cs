@@ -33,7 +33,7 @@ public sealed class SplitPluginTests
     [Fact]
     public void ContributesOneFileMenuEntryThatNeedsAWritableFormat()
     {
-        var contribution = Assert.Single(new SplitPlugin(SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance).GetMenuContributions());
+        var contribution = Assert.Single(new SplitPlugin(SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance).MenuContributions);
 
         Assert.Equal(SplitPlugin.SplitCommandId, contribution.CommandId);
         Assert.Equal(SplitTranslations.Provider.Get(SplitKeys.MenuTitle), contribution.Title);
@@ -67,19 +67,19 @@ public sealed class SplitPluginTests
             }, resolveCatalogCollection: _ => catalog.Api, resolveFileFormatService: () => catalog);
             var discovered = factory.BuildFromAssembly(typeof(SplitPlugin).Assembly);
             var plugin = Assert.Single(discovered.Capabilities.OfType<SplitPlugin>());
-            Assert.Equal(SplitKeys.MenuTitle, Assert.Single(plugin.GetMenuContributions()).Title);
+            Assert.Equal(SplitKeys.MenuTitle, Assert.Single(plugin.MenuContributions).Title);
 
             var registry = new PluginTranslationRegistry(localizer, NullLogger<PluginTranslationRegistry>.Instance);
             registry.Refresh([discovered]);
-            Assert.Equal("S_plit...", Assert.Single(plugin.GetMenuContributions()).Title);
+            Assert.Equal("S_plit...", Assert.Single(plugin.MenuContributions).Title);
 
             localizer.SetCulture(CultureInfo.GetCultureInfo("lt"));
-            Assert.Equal("S_kaidyti...", Assert.Single(plugin.GetMenuContributions()).Title);
+            Assert.Equal("S_kaidyti...", Assert.Single(plugin.MenuContributions).Title);
             Assert.NotNull(injected);
             Assert.Equal("dialog.split.missing", injected.Format("dialog.split.missing", 42));
 
             registry.Refresh([]);
-            Assert.Equal(SplitKeys.MenuTitle, Assert.Single(plugin.GetMenuContributions()).Title);
+            Assert.Equal(SplitKeys.MenuTitle, Assert.Single(plugin.MenuContributions).Title);
         }
         finally
         {
