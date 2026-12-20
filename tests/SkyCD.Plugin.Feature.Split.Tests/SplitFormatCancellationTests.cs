@@ -1,4 +1,3 @@
-using SkyCD.Testing;
 using System.Collections;
 using System.Linq.Expressions;
 using SkyCD.SDK.Collections;
@@ -51,7 +50,7 @@ public sealed class SplitFormatCancellationTests
         public string Id { get; } = Guid.NewGuid().ToString("N");
         public PropertiesCollection Properties { get; } = new();
         public ICatalogItemsCollection Items => this;
-        public IActionLogCollection ActionLog { get; } = new InMemoryActionLogCollection();
+
         public Type ElementType => typeof(CatalogItem);
         public Expression Expression => throw new NotSupportedException();
         public IQueryProvider Provider => throw new NotSupportedException();
