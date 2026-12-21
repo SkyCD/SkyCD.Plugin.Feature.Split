@@ -33,7 +33,7 @@ internal sealed class ClosedSplitCatalogService : ICatalogCollection, IFileForma
 
     public IReadOnlyList<FileFormatDescriptor> ExportOnlyFormats => throw new NotSupportedException();
 
-    public string? DefaultWritingFormatId => throw new NotSupportedException();
+    public string? DefaultWritingFormatId => null;
 
     public string? DefaultExportFormatId => throw new NotSupportedException();
 
