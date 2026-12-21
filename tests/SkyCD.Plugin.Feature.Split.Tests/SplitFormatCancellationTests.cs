@@ -1,9 +1,10 @@
 using System.Collections;
 using System.Linq.Expressions;
-using SkyCD.SDK.Collections;
-using SkyCD.SDK.Properties;
-using SkyCD.SDK.Services;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
+using SkyCD.SDK.Database.Collections;
+using SkyCD.SDK.Database.Catalog.Properties;
+
+using SkyCD.SDK.Database.Catalog;
 using System.Linq;
 using System;
 using System.Collections.Generic;
@@ -15,7 +16,7 @@ using SkyCD.Plugin.FileFormat.Json.Export;
 using SkyCD.Plugin.FileFormat.Toml.Export;
 using SkyCD.Plugin.FileFormat.Yaml.Export;
 using SkyCD.Plugin.Runtime.Managers;
-using SkyCD.SDK.Capabilities.Catalog;
+
 using SkyCD.TestSupport;
 using Xunit;
 

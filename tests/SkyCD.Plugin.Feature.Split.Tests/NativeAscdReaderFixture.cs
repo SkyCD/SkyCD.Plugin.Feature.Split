@@ -1,7 +1,6 @@
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Localization;
 using SkyCD.TestSupport;
 using SkyCD.Plugin.FileFormat.NativeSkyCD;
-using SkyCD.SDK.Localization;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Feature.Split.Tests;

@@ -1,6 +1,6 @@
 using SkyCD.Plugin.FileFormat.CompressedTextSkyCD;
 using SkyCD.Plugin.FileFormat.LegacySkyCD.Services;
-using SkyCD.SDK.Capabilities.Provisioning;
+using SkyCD.SDK.Plugins;
 
 namespace SkyCD.Plugin.Feature.Split.Tests;
 

@@ -1,5 +1,5 @@
 using System;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -19,7 +19,7 @@ using SkyCD.Plugin.Runtime.Documents;
 using SkyCD.Plugin.Runtime.Factories;
 using SkyCD.Plugin.Runtime.Managers;
 using SkyCD.Presentation.Catalog;
-using SkyCD.SDK.Capabilities.Catalog;
+
 using SkyCD.TestSupport;
 using Xunit;
 

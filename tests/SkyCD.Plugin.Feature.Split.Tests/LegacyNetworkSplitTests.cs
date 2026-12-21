@@ -1,6 +1,7 @@
+using SkyCD.SDK.FileFormats.DataLoss;
 using SkyCD.Testing;
-using SkyCD.SDK.Models;
-using KnownPropertyKeys = SkyCD.SDK.Properties.KnownPropertyKeys;
+using SkyCD.SDK.Database.Catalog.Items;
+using KnownPropertyKeys = SkyCD.SDK.Database.Catalog.Properties.KnownPropertyKeys;
 using SkyCD.App;
 using System;
 using System.Collections.Generic;
@@ -23,8 +24,8 @@ using SkyCD.Plugin.Runtime.Factories;
 using SkyCD.Plugin.Runtime.Managers;
 using SkyCD.Presentation.Catalog;
 using SkyCD.Presentation.ViewModels;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
+
+
 using SkyCD.TestSupport;
 using Xunit;
 
@@ -71,10 +72,10 @@ public sealed class LegacyNetworkSplitTests
             return Task.FromResult(accept);
         }
 
-        Assert.False(await save.SaveAsync(savePath, documents, [], preview => ConfirmSave(preview, false),
+        Assert.False(await save.SaveAsync(savePath, documents, new FileFormatDataLossCollection(), preview => ConfirmSave(preview, false),
             selectedFormatId: formatId));
         Assert.Equal("existing output", await File.ReadAllTextAsync(savePath));
-        Assert.True(await save.SaveAsync(savePath, documents, [], preview => ConfirmSave(preview, true),
+        Assert.True(await save.SaveAsync(savePath, documents, new FileFormatDataLossCollection(), preview => ConfirmSave(preview, true),
             selectedFormatId: formatId));
         Assert.Equal(2, saveConfirmations);
         AssertReopened(await ReopenAsync(formats, savePath));
@@ -154,7 +155,7 @@ public sealed class LegacyNetworkSplitTests
             new() { Id = "local-nested", Name = "LocalNested", ParentId = "local",
                 Type = CatalogDocumentType.NetworkFolder, Size = 48 }
         ];
-        Assert.True(await new CatalogSaveService(formats).SaveAsync(path, entries, [],
+        Assert.True(await new CatalogSaveService(formats).SaveAsync(path, entries, new FileFormatDataLossCollection(),
             preview =>
             {
                 AssertSizeWarning(preview.Items);
@@ -217,14 +218,9 @@ public sealed class LegacyNetworkSplitTests
             Assert.Equal(0L, localNested.Size);
         }
 
-        void AssertSizeWarning(IReadOnlyList<FileFormatDataLossItem> items)
+        void AssertSizeWarning(FileFormatDataLossCollection items)
         {
-            var loss = Assert.Single(items, item => item.Name is FileFormatDataLossFields.LegacyDirectorySizes or "Stored folder sizes");
-            Assert.Equal(formatId == "legacy-scd-binary" ? 3 : 1, loss.AffectedCount);
-            if (formatId != "legacy-scd-binary")
-            {
-                Assert.Contains("LocalNested", loss.Sample);
-            }
+            Assert.Equal(formatId == "legacy-scd-binary" ? 3 : 1, items["plugins.fileformat.legacyskycd.data_loss.directory_sizes"]);
         }
     }
 
@@ -276,10 +272,8 @@ public sealed class LegacyNetworkSplitTests
         }, preview =>
         {
             confirmationCount++;
-            Assert.DoesNotContain(preview.FormatLosses, item => item.Name is FileFormatDataLossFields.LegacyDirectorySizes or "Stored folder sizes");
-            var precision = Assert.Single(preview.FormatLosses, item => item.Name is FileFormatDataLossFields.SizePrecision or "Size precision");
-            Assert.Equal(1, precision.AffectedCount);
-            Assert.Contains(url, precision.Sample);
+            Assert.Equal(0, preview.FormatLosses.CustomReasonCounts.GetValueOrDefault("plugins.fileformat.legacyskycd.data_loss.directory_sizes"));
+            Assert.Equal(1, preview.FormatLosses["plugins.fileformat.legacyskycd.data_loss.size_precision"]);
             return Task.FromResult(true);
         });
 
@@ -311,12 +305,12 @@ public sealed class LegacyNetworkSplitTests
             new("network", "branch", CatalogItemKind.NetworkFolder)
             {
                 ParentId = "missing", Path = "/branch", Size = 24,
-                Properties = new SkyCD.SDK.Properties.PropertiesCollection { [KnownPropertyKeys.FullName] = url }
+                Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection { [KnownPropertyKeys.FullName] = url }
             },
             new("file", "report", CatalogItemKind.File)
             {
                 ParentId = "missing", Path = "/report", Size = 12,
-                Properties = new SkyCD.SDK.Properties.PropertiesCollection { [KnownPropertyKeys.FullName] = fileUrl }
+                Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection { [KnownPropertyKeys.FullName] = fileUrl }
             },
             new("literal", literalUrl, CatalogItemKind.File)
             {
@@ -338,14 +332,10 @@ public sealed class LegacyNetworkSplitTests
         Assert.Equal(CatalogDocumentType.Folder, Assert.Single(reopened, entry => entry.Name == "tagged").Type);
     }
 
-    private static void AssertWarnings(IReadOnlyList<FileFormatDataLossItem> warnings)
+    private static void AssertWarnings(FileFormatDataLossCollection warnings)
     {
-        var kinds = Assert.Single(warnings, item => item.Name is FileFormatDataLossFields.LegacyNetworkKinds or "Network entry kinds cannot be reliably retained");
-        Assert.Equal(3, kinds.AffectedCount);
-        Assert.Contains("Server", kinds.Sample);
-        var sizes = Assert.Single(warnings, item => item.Name is FileFormatDataLossFields.LegacyDirectorySizes or "Stored folder sizes");
-        Assert.Equal(3, sizes.AffectedCount);
-        Assert.Contains("Library", sizes.Sample);
+        Assert.Equal(3, warnings["plugins.fileformat.legacyskycd.data_loss.network_kinds"]);
+        Assert.Equal(3, warnings["plugins.fileformat.legacyskycd.data_loss.directory_sizes"]);
     }
 
     private static (string Id, string Name, string? ParentId, CatalogDocumentType Type, long Size)

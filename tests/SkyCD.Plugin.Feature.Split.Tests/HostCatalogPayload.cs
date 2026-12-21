@@ -1,5 +1,5 @@
 using System;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using SkyCD.Documents;
 using SkyCD.Plugin.Runtime.Managers;
 using SkyCD.Core.Catalog;
-using SkyCD.SDK.Capabilities.Catalog;
+
 using Xunit;
 
 namespace SkyCD.Plugin.Feature.Split.Tests;

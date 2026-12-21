@@ -1,5 +1,6 @@
+using SkyCD.SDK.UI;
 using SkyCD.TestSupport;
-using SkyCD.SDK.Services;
+
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -17,9 +18,9 @@ using SkyCD.Plugin.Runtime.Factories;
 using SkyCD.Plugin.Runtime.Managers;
 using SkyCD.Presentation.Localization;
 using SkyCD.Core.Localization;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
-using SkyCD.SDK.Capabilities.Menu;
+
+
+using SkyCD.SDK.UI.Menu;
 using SkyCD.SDK.Localization;
 using SkyCD.UI.Localization;
 using Xunit;
@@ -99,7 +100,7 @@ public sealed class SplitPluginTests
     [Fact]
     public void UnknownCommandsAreAbsent()
     {
-        var host = new RecordingHostCommandApi();
+        var host = new RecordingUserInterfaceService();
         var plugin = CreatePlugin(SampleCatalog());
 
         Assert.DoesNotContain(plugin.MenuContributions, item => item.CommandId == "skycd.split.other");
@@ -110,7 +111,7 @@ public sealed class SplitPluginTests
     [Fact]
     public async Task WithoutAnOpenCatalogTheCommandIsReported()
     {
-        var host = new RecordingHostCommandApi();
+        var host = new RecordingUserInterfaceService();
         var plugin = new SplitPlugin(SplitTranslations.Provider, ClosedSplitCatalogService.Instance, ClosedSplitCatalogService.Instance, host);
 
         await Assert.Single(plugin.MenuContributions).ExecuteAsync(ClosedSplitCatalogService.Instance.Active);
@@ -122,7 +123,7 @@ public sealed class SplitPluginTests
     public async Task AnEmptyCatalogIsReported()
     {
         var catalog = new TestCatalog([]);
-        var host = new RecordingHostCommandApi();
+        var host = new RecordingUserInterfaceService();
         var plugin = CreatePlugin(catalog, host: host);
 
         await Assert.Single(plugin.MenuContributions).ExecuteAsync(catalog.Api.Active);
@@ -137,7 +138,7 @@ public sealed class SplitPluginTests
         {
             Id = "library", Name = "Library", Type = CatalogDocumentType.Folder
         }]);
-        var host = new RecordingHostCommandApi();
+        var host = new RecordingUserInterfaceService();
         var dialogs = new RecordingDialogService();
 
         await Assert.Single(CreatePlugin(catalog, dialogs, host).MenuContributions).ExecuteAsync(catalog.Api.Active);
@@ -151,7 +152,7 @@ public sealed class SplitPluginTests
     [InlineData(true)]
     public async Task WithoutACatalogSaveFormatTheCommandIsReported(bool includeCsvExporter)
     {
-        var host = new RecordingHostCommandApi();
+        var host = new RecordingUserInterfaceService();
         var dialogs = new RecordingDialogService();
         var catalog = new TestCatalog(SampleCatalog().Documents,
             new FileFormatManager(includeCsvExporter ? [new CsvListExportPlugin(new TestTranslationRegistry())] : []));
@@ -172,7 +173,7 @@ public sealed class SplitPluginTests
         var catalog = new TestCatalog(SampleCatalog().Documents,
             new FileFormatManager([new LegacyScdPlugin(), new CsvListExportPlugin(new TestTranslationRegistry())]));
         catalog.OpenedCatalogPath = sourcePath;
-        var host = new RecordingHostCommandApi();
+        var host = new RecordingUserInterfaceService();
         var dialogs = new RecordingDialogService();
         var plugin = CreatePlugin(catalog, dialogs, host);
 
@@ -185,7 +186,7 @@ public sealed class SplitPluginTests
         Assert.Empty(host.Messages);
     }
 
-    private static SplitPlugin CreatePlugin(TestCatalog catalog, RecordingDialogService? dialogs = null, IHostCommandApi? host = null)
+    private static SplitPlugin CreatePlugin(TestCatalog catalog, RecordingDialogService? dialogs = null, IUserInterfaceService? host = null)
     {
         return new SplitPlugin(SplitTranslations.Provider, catalog.Api, catalog, host)
         {

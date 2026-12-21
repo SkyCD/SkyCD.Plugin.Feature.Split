@@ -11,7 +11,7 @@ using SkyCD.Plugin.Feature.Split.Parsing;
 using SkyCD.Plugin.FileFormat.CompressedTextSkyCD;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
 using SkyCD.Plugin.Runtime.Managers;
-using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.FileFormats.DataLoss;
 using SkyCD.TestSupport;
 using Xunit;
 
@@ -60,12 +60,8 @@ public sealed class SplitLegacyPathNameLossTests
             }, preview =>
             {
                 confirmations++;
-                Assert.Contains(preview.FormatLosses, item => item.Category == FileFormatDataLossCategories.Entries &&
-                    item.Name == FileFormatDataLossFields.PropertyKeyPrefix + "Note" && item.AffectedCount == 2);
-                var pathWarnings = preview.FormatLosses.Where(item => item.Name is FileFormatDataLossFields.LegacyReservedPathSyntax or "Entry names changed by legacy path syntax");
-                var item = Assert.Single(pathWarnings);
-                Assert.Equal(unsafeChild ? 3 : 2, item.AffectedCount);
-                Assert.Contains("Renamed/Library", item.Sample);
+                Assert.Equal(2, preview.FormatLosses[FileFormatDataLossCategories.EntryProperties]);
+                Assert.Equal(unsafeChild ? 3 : 2, preview.FormatLosses["plugins.fileformat.legacyskycd.data_loss.reserved_path_syntax"]);
                 return Task.FromResult(false);
             }));
 
