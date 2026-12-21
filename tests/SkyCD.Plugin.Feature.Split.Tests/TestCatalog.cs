@@ -1,6 +1,9 @@
+using SkyCD.SDK.FileFormats.DataLoss;
+using SkyCD.SDK.UI;
 using SkyCD.Testing;
-using SkyCD.SDK.Collections;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Catalog.Items;
+using SkyCD.SDK.Database.Collections;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,10 +18,11 @@ using SkyCD.Plugin.Runtime.Managers;
 using SkyCD.Plugin.Feature.Split.Localization;
 using SkyCD.Core.Catalog;
 using SkyCD.Presentation.Catalog;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Services;
-using SkyCD.SDK.Capabilities.FileFormats;
-using SkyCD.SDK.Capabilities.Menu;
+
+using SkyCD.SDK.FileFormats;
+using SkyCD.SDK.FileFormats.Reading;
+using SkyCD.SDK.FileFormats.Writing;
+using SkyCD.SDK.UI.Menu;
 using Avalonia.Controls;
 using SkyCD.SDK.Localization;
 using SkyCD.TestSupport;
@@ -59,7 +63,7 @@ internal sealed class TestCatalog : IFileFormatService
 
     public string? CurrentCatalogFilePath => OpenedCatalogPath;
 
-    public IReadOnlyList<FileFormatDataLossItem> ScopeItems { get; set; } = [];
+    public FileFormatDataLossCollection ScopeItems { get; set; } = new();
 
     public IReadOnlyList<CatalogItem> Entries() => ProjectPart(Documents.Select(document =>
         new CatalogItem(document.Id, document.Name, (CatalogItemKind)document.Type))).ToArray();
@@ -74,7 +78,7 @@ internal sealed class TestCatalog : IFileFormatService
         public ICatalog CreateTemporary() => new InMemoryCatalogRepository();
         public ICatalogItemsCollection Items => this;
 
-        public SkyCD.SDK.Properties.PropertiesCollection Properties { get; } = new();
+        public SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection Properties { get; } = new();
         public Task SaveAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
         ICatalog? IQueryableCollection<ICatalog, string>.FindById(string id) => id == Id ? this : null;
         Type IQueryable.ElementType => typeof(CatalogItem);
@@ -111,7 +115,7 @@ internal sealed class TestCatalog : IFileFormatService
 
     public string? DefaultExportFormatId => ResolveDefault(ExportOnlyFormats);
 
-    public IFileReader GetReader(string fileName) => ((IFileFormatService)Manager).GetReader(fileName);
+    public IFileReaderCapability GetReader(string fileName) => ((IFileFormatService)Manager).GetReader(fileName);
 
     private string? ResolveDefault(IReadOnlyList<FileFormatDescriptor> formats)
     {
@@ -122,7 +126,7 @@ internal sealed class TestCatalog : IFileFormatService
             .FirstOrDefault()?.FormatId;
     }
 
-    private async Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string formatId, string fileName,
+    private async Task<FileFormatDataLossCollection> AssessDataLossAsync(string formatId, string fileName,
         IAsyncEnumerable<CatalogItem> records,
         CancellationToken cancellationToken)
     {
@@ -138,14 +142,14 @@ internal sealed class TestCatalog : IFileFormatService
 
     public int WriterSelections { get; private set; }
 
-    public IFileWriter GetWriter(string formatId)
+    public IFileWriterCapability GetWriter(string formatId)
     {
         WriterSelections++;
         return new Writer(this, WritableFormats.Single(format =>
             string.Equals(format.FormatId, formatId, StringComparison.OrdinalIgnoreCase)));
     }
 
-    private sealed class Writer(TestCatalog catalog, FileFormatDescriptor format) : IFileWriter
+    private sealed class Writer(TestCatalog catalog, FileFormatDescriptor format) : IFileWriterCapability
     {
         public FileFormatDescriptor SupportedFormat => format;
 
@@ -153,7 +157,7 @@ internal sealed class TestCatalog : IFileFormatService
             CancellationToken cancellationToken = default) =>
             catalog.WriteCatalogPartAsync(format.FormatId, destinationPath, repository.Items.GetAll(cancellationToken), repository.Properties, cancellationToken);
 
-        public Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string fileName,
+        public Task<FileFormatDataLossCollection> AssessDataLossAsync(string fileName,
             ICatalog repository,
             CancellationToken cancellationToken = default)
         {
@@ -173,7 +177,7 @@ internal sealed class TestCatalog : IFileFormatService
 
         ObservePartRecords?.Invoke(selection);
         return await Manager.WriteCatalogAsync(formatId, destinationPath,
-            new InMemoryCatalogRepository(ProjectPart(selection), metadata is null ? null : new SkyCD.SDK.Properties.PropertiesCollection(metadata)), cancellationToken);
+            new InMemoryCatalogRepository(ProjectPart(selection), metadata is null ? null : new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection(metadata)), cancellationToken);
     }
 
     private IEnumerable<CatalogItem> ProjectPart(IEnumerable<CatalogItem> selection)
@@ -193,7 +197,7 @@ internal sealed class TestCatalog : IFileFormatService
                 ContentsState = (CatalogItemContentsState)document.ContentsState,
                 Status = document.Status,
                 UnresolvedStatusName = document.UnresolvedAscdStatus,
-                Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
+                Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection(properties)
             };
         });
     }
@@ -226,15 +230,13 @@ internal static class SplitTestLocalization
 
 }
 
-internal sealed class RecordingHostCommandApi : IHostCommandApi
+internal sealed class RecordingUserInterfaceService : TestUserInterfaceService
 {
     public List<string> Messages { get; } = [];
 
-    public Task NavigateToNodeAsync(long nodeId, CancellationToken cancellationToken = default) =>
-        Task.CompletedTask;
-
-    public Task NotifyAsync(string message, CancellationToken cancellationToken = default)
+    public override Task NotifyAsync(string message, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         Messages.Add(message);
         return Task.CompletedTask;
     }

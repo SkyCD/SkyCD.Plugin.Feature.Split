@@ -1,5 +1,6 @@
 using System;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -30,9 +31,11 @@ using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
 using SkyCD.Plugin.Feature.Split.ViewModels;
 using SkyCD.Plugin.Feature.Split.Views;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Services;
-using SkyCD.SDK.Capabilities.FileFormats;
+
+using SkyCD.SDK.FileFormats;
+using SkyCD.SDK.FileFormats.DataLoss;
+using SkyCD.SDK.FileFormats.Reading;
+using SkyCD.SDK.FileFormats.Writing;
 using SkyCD.TestSupport;
 using SkyCD.UI.Controls.Wizards;
 using SkyCD.UI.Dialogs;
@@ -141,21 +144,17 @@ public sealed class SplitWindowTests
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
-            var items = new List<FileFormatDataLossItem>
-            {
-                new(FileFormatDataLossCategories.Entries, "propertyNameOlderReaderCompatibility", 2),
-                new(FileFormatDataLossCategories.Entries, "propertyNameOlderReaderCompatibilityUnchecked", 3)
-            };
+            var items = new FileFormatDataLossCollection();
+            items.Add(cultureName == "lt" ? "Skaitytuvas gali sujungti laukus" : "Older readers may merge fields", 2);
+            items.Add(cultureName == "lt" ? "Nepavyko iki galo įvertinti suderinamumo" : "Compatibility could not be fully assessed", 3);
             if (includeActualLoss)
             {
-                items.Add(new FileFormatDataLossItem(FileFormatDataLossCategories.Entries, FileFormatDataLossFields.Status, 4));
+                items.Add(FileFormatDataLossCategories.EntryStatuses, 4);
             }
 
             var split = SplitPlugin.BuildDataLossQuestion(
                 new SplitDataLossPreview(format, items, 1), SplitTranslations.Provider);
-            var intro = cultureName == "lt"
-                ? "Prieš tęsdami peržiūrėkite formato „Example format“ įspėjimus."
-                : "Review the warnings for Example format before continuing.";
+            var intro = SplitTranslations.Provider.Format(SplitKeys.FormatLossWarning, format);
             Assert.EndsWith(intro, split.Question);
             Assert.Contains(cultureName == "lt" ? "Atidarius dalį atskirai" : "opened independently", split.Question);
 
@@ -166,11 +165,11 @@ public sealed class SplitWindowTests
                 Assert.Equal(QuestionButtons.SaveAnywayCancel, request.Buttons);
                 var details = dialog.FindControl<ItemsControl>("DetailsList")!.Items.Cast<string>().ToArray();
                 Assert.Equal(includeActualLoss ? 3 : 2, details.Length);
-                Assert.Contains(cultureName == "lt" ? "gali sujungti" : "may merge", details[0]);
-                Assert.Contains(cultureName == "lt" ? "Nepavyko iki galo įvertinti" : "could not be fully assessed", details[1]);
+                Assert.Contains(details, detail => detail.Contains(cultureName == "lt" ? "gali sujungti" : "may merge"));
+                Assert.Contains(details, detail => detail.Contains(cultureName == "lt" ? "Nepavyko iki galo įvertinti" : "could not be fully assessed"));
                 if (includeActualLoss)
                 {
-                    Assert.Contains(cultureName == "lt" ? "Elementų būsenos" : "Item statuses", details[2]);
+                    Assert.Contains(cultureName == "lt" ? "Įrašų būsenos (4)" : "Entry statuses (4)", details);
                 }
             }
         }
@@ -199,9 +198,8 @@ public sealed class SplitWindowTests
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
             var formatName = hasFormatLoss ? "Example format" : "SkyCD JSON";
-            FileFormatDataLossItem[] losses = hasFormatLoss
-                ? [new(FileFormatDataLossCategories.Entries, FileFormatDataLossFields.Status, 7)]
-                : [];
+            var losses = new FileFormatDataLossCollection();
+            if (hasFormatLoss) losses.Add(FileFormatDataLossCategories.EntryStatuses, 7);
             var request = SplitPlugin.BuildDataLossQuestion(
                 new SplitDataLossPreview(formatName, losses, promotedCount), SplitTranslations.Provider);
             var dialog = new QuestionDialog(request.Title, request.Question, request.Buttons, request.Details, QuestionIcon.Warning);
@@ -251,8 +249,8 @@ public sealed class SplitWindowTests
         try
         {
             localization.SetCulture(CultureInfo.GetCultureInfo(cultureName));
-            var losses = Enumerable.Range(1, 25).Select(index => new FileFormatDataLossItem(
-                FileFormatDataLossCategories.Entries, $"Metadata field {index}", index)).ToArray();
+            var losses = new FileFormatDataLossCollection();
+            foreach (var index in Enumerable.Range(1, 25)) losses.Add($"Metadata field {index}", index);
             var request = SplitPlugin.BuildDataLossQuestion(
                 new SplitDataLossPreview("Legacy SCD", losses, 0), SplitTranslations.Provider);
             Assert.Equal(25, request.Details!.Count);
@@ -539,11 +537,11 @@ public sealed class SplitWindowTests
 
         public string? DefaultExportFormatId => null;
 
-        public IFileReader GetReader(string fileName) => throw new NotSupportedException();
+        public IFileReaderCapability GetReader(string fileName) => throw new NotSupportedException();
 
-        public IFileWriter GetWriter(string formatId) => new Writer(this, formatId);
+        public IFileWriterCapability GetWriter(string formatId) => new Writer(this, formatId);
 
-        private sealed class Writer(StagingFileFormats formats, string formatId) : IFileWriter
+        private sealed class Writer(StagingFileFormats formats, string formatId) : IFileWriterCapability
         {
             public FileFormatDescriptor SupportedFormat { get; } =
                 new(formatId, "JSON", [".json"], ["application/json"], false, true);

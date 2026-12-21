@@ -1,3 +1,4 @@
+using SkyCD.SDK.FileFormats.DataLoss;
 using System;
 using System.IO;
 using System.Linq;
@@ -7,7 +8,7 @@ using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
 using SkyCD.Plugin.Runtime.Managers;
-using SkyCD.SDK.Capabilities.FileFormats;
+
 using SkyCD.TestSupport;
 using Xunit;
 
@@ -16,7 +17,7 @@ namespace SkyCD.Plugin.Feature.Split.Tests;
 public sealed class SplitBinaryScdNameLossTests
 {
     private const string FormatId = "legacy-scd-binary";
-    private const string NameLoss = "Entry names changed by Windows-1252 encoding";
+    private const string NameLoss = "plugins.fileformat.legacyskycd.data_loss.binary_name_encoding";
 
     [Fact]
     public async Task Split_BinaryScdWarnsOnceAndUsesTheSameReplacementInTheWrittenPart()
@@ -38,20 +39,18 @@ public sealed class SplitBinaryScdNameLossTests
             MaxEntriesPerPart = 1
         };
         var planner = new SplitPlanner(catalog, catalog.Api);
-        FileFormatDataLossItem? item = null;
+        long? count = null;
         var confirmations = 0;
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
             planner.SplitAsync(catalog.Entries(), request, preview =>
             {
                 confirmations++;
-                item = Assert.Single(preview.FormatLosses, candidate => candidate.Name is FileFormatDataLossFields.Windows1252Names or NameLoss);
+                count = preview.FormatLosses[NameLoss];
                 return Task.FromResult(false);
             }));
         Assert.Equal(1, confirmations);
         Assert.False(Directory.Exists(output));
-        Assert.NotNull(item);
-        Assert.Equal(2, item.AffectedCount);
-        Assert.StartsWith(catalog.Documents[0].Name + " → ", item.Sample);
+        Assert.Equal(2, count);
 
         var result = await planner.SplitAsync(catalog.Entries(), request, _ => Task.FromResult(true));
         Assert.Equal(3, result.Parts.Count);

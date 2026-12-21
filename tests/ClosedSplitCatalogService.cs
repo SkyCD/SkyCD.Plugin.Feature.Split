@@ -1,14 +1,15 @@
 using SkyCD.Testing;
-using SkyCD.SDK.Collections;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Collections;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
-using SkyCD.SDK.Services;
+
+using SkyCD.SDK.FileFormats;
+using SkyCD.SDK.FileFormats.Reading;
+using SkyCD.SDK.FileFormats.Writing;
 
 namespace SkyCD.Plugin.Feature.Split.Tests;
 
@@ -37,8 +38,8 @@ internal sealed class ClosedSplitCatalogService : ICatalogCollection, IFileForma
 
     public string? DefaultExportFormatId => throw new NotSupportedException();
 
-    public IFileReader GetReader(string fileName) => throw new NotSupportedException();
+    public IFileReaderCapability GetReader(string fileName) => throw new NotSupportedException();
 
-    public IFileWriter GetWriter(string formatId) => throw new NotSupportedException();
+    public IFileWriterCapability GetWriter(string formatId) => throw new NotSupportedException();
 
 }

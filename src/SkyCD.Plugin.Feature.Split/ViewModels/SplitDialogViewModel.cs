@@ -1,4 +1,4 @@
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -13,7 +13,6 @@ using SkyCD.Plugin.Feature.Split.Exceptions;
 using SkyCD.Plugin.Feature.Split.Localization;
 using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
-using SkyCD.SDK.Localization;
 using SkyCD.UI.Localization;
 using Humanizer;
 

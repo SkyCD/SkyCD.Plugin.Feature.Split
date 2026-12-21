@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -10,7 +10,7 @@ using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
 using SkyCD.Plugin.Runtime.Managers;
-using SkyCD.SDK.Capabilities.Catalog;
+
 using SkyCD.TestSupport;
 using Xunit;
 

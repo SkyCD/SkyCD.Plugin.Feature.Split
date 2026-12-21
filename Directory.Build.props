@@ -1,11 +1,12 @@
 <Project>
     <PropertyGroup>
-        <SkyCdSdkVersion>3.0.0-alpha.120</SkyCdSdkVersion>
+        <SkyCdSdkVersion>3.0.0-alpha.121</SkyCdSdkVersion>
         <SkyCDHostRoot Condition="'$(SkyCDHostRoot)' == ''">$(MSBuildThisFileDirectory).host/SkyCD</SkyCDHostRoot>
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     </PropertyGroup>
     <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
-        <!-- SkyCD.Testing still pins SDK alpha.2; the host runs it against the newer SDK. -->
+        <!-- Integration tests load the host and multiple writers in one process. Their compatible
+             SkyCD.Text.Formatting versions can differ; retain NU1608 warnings for this test graph. -->
         <MSBuildWarningsNotAsErrors>$(MSBuildWarningsNotAsErrors);NU1608</MSBuildWarningsNotAsErrors>
     </PropertyGroup>
     <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">

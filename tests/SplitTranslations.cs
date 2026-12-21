@@ -4,7 +4,6 @@ using SkyCD.Plugin.Feature.Split.Tests;
 using SkyCD.TestSupport;
 using SkyCD.Plugin.Feature.Split.Localization;
 using SkyCD.SDK.Localization;
-using SkyCD.SDK.Services;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Feature.Split;

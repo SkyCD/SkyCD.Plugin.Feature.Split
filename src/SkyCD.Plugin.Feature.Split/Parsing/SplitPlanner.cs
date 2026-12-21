@@ -1,6 +1,6 @@
 using System;
-using SkyCD.SDK.Collections;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -8,9 +8,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Feature.Split.Exceptions;
 using SkyCD.Plugin.Feature.Split.Models;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
-using SkyCD.SDK.Services;
+
+using SkyCD.SDK.FileFormats.DataLoss;
+using SkyCD.SDK.FileFormats.Writing;
+using SkyCD.SDK.FileFormats;
 
 namespace SkyCD.Plugin.Feature.Split.Parsing;
 
@@ -46,7 +47,7 @@ public sealed class SplitPlanner(IFileFormatService fileFormats, ICatalogCollect
     private async Task<IReadOnlyList<SplitPartPlan>> PlanAsync(
         IReadOnlyList<CatalogItem> entries,
         SplitRequest request,
-        Func<IFileWriter> getWriter,
+        Func<IFileWriterCapability> getWriter,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(entries);
@@ -161,8 +162,8 @@ public sealed class SplitPlanner(IFileFormatService fileFormats, ICatalogCollect
         }
 
         var outputFolder = Path.GetFullPath(request.OutputFolder);
-        IFileWriter? selectedWriter = null;
-        IFileWriter GetWriter() => selectedWriter ??= fileFormats.GetWriter(request.FormatId);
+        IFileWriterCapability? selectedWriter = null;
+        IFileWriterCapability GetWriter() => selectedWriter ??= fileFormats.GetWriter(request.FormatId);
         var plans = await PlanAsync(entries, request, GetWriter, cancellationToken).ConfigureAwait(false);
 
         progress?.Report(new SplitProgress(0, plans.Count, 0, entries.Count) { IsPreparing = true });
@@ -210,16 +211,29 @@ public sealed class SplitPlanner(IFileFormatService fileFormats, ICatalogCollect
 
             cancellationToken.ThrowIfCancellationRequested();
             var writer = GetWriter();
-            var losses = new List<FileFormatDataLossItem>();
+            var formatLosses = new FileFormatDataLossCollection();
             foreach (var (fileName, part) in parts)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                losses.AddRange(await writer.AssessDataLossAsync(fileName, part, cancellationToken: cancellationToken)
-                    .ConfigureAwait(false));
+                var partLoss = await writer.AssessDataLossAsync(fileName, part, cancellationToken: cancellationToken)
+                    .ConfigureAwait(false);
+                foreach (var (category, count) in partLoss.CategoryCounts)
+                {
+                    if (category is FileFormatDataLossCategories.CatalogMetadata or FileFormatDataLossCategories.Statuses or FileFormatDataLossCategories.MalformedCatalogProperties)
+                    {
+                        formatLosses.TryGetValue(category, out var previous);
+                        formatLosses.Add(category, Math.Max(0, count - previous));
+                    }
+                    else
+                    {
+                        formatLosses.Add(category, count);
+                    }
+                }
+                foreach (var (reason, count) in partLoss.CustomReasonCounts)
+                    formatLosses.Add(reason, count);
             }
 
-            var formatLosses = CombineLosses(losses);
-            if (formatLosses.Count > 0)
+            if (formatLosses.HasLoss)
             {
                 var displayName = writer.SupportedFormat.DisplayName;
                 if (!await confirmLoss(new SplitDataLossPreview(displayName, formatLosses, 0)).ConfigureAwait(false))
@@ -348,21 +362,6 @@ public sealed class SplitPlanner(IFileFormatService fileFormats, ICatalogCollect
             foreach (var (_, part) in parts) part.Dispose();
         }
     }
-
-    private static IReadOnlyList<FileFormatDataLossItem> CombineLosses(IEnumerable<FileFormatDataLossItem> losses) =>
-        losses.GroupBy(item => (item.Category, item.Name)).Select(group =>
-        {
-            // Count entry losses per output, including copied parents. Count catalog-wide settings once.
-            var isEntryLoss = group.Key.Category == FileFormatDataLossCategories.Entries;
-            var count = isEntryLoss
-                ? (int)Math.Min(int.MaxValue, group.Sum(item => (long)item.AffectedCount))
-                : group.Max(item => item.AffectedCount);
-            var samples = group.Select(item => item.Sample)
-                .Where(sample => !string.IsNullOrWhiteSpace(sample))
-                .Distinct(StringComparer.Ordinal).Take(isEntryLoss ? 3 : 1);
-            var sample = string.Join(", ", samples);
-            return new FileFormatDataLossItem(group.Key.Category, group.Key.Name, count, sample.Length == 0 ? null : sample);
-        }).ToArray();
 
     private static void ValidateFileNameLength(string fileName)
     {

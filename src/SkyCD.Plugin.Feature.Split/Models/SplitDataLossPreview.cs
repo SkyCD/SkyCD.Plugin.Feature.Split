@@ -1,5 +1,5 @@
-using System.Collections.Generic;
-using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.FileFormats.DataLoss;
+
 
 namespace SkyCD.Plugin.Feature.Split.Models;
 
@@ -9,5 +9,5 @@ namespace SkyCD.Plugin.Feature.Split.Models;
 /// <param name="PromotedEntryCount">Entries whose parent is assigned to another part.</param>
 public sealed record SplitDataLossPreview(
     string FormatDisplayName,
-    IReadOnlyList<FileFormatDataLossItem> FormatLosses,
+    FileFormatDataLossCollection FormatLosses,
     int PromotedEntryCount);

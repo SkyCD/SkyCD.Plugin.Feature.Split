@@ -1,5 +1,5 @@
-using SkyCD.SDK.Services;
-using SkyCD.SDK.Models;
+
+using SkyCD.SDK.Database.Catalog;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,8 +13,9 @@ using SkyCD.Plugin.Feature.Split.Parsing;
 using SkyCD.Plugin.FileFormat.CompressedTextSkyCD;
 using SkyCD.Plugin.FileFormat.LegacySkyCD;
 using SkyCD.Plugin.Runtime.Managers;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
+
+using SkyCD.SDK.FileFormats;
+using SkyCD.SDK.FileFormats.Writing;
 using SkyCD.TestSupport;
 using Xunit;
 
@@ -150,7 +151,7 @@ public sealed class SplitSizeAndRollbackTests
         Assert.Equal([sentinel], Directory.GetFileSystemEntries(workspace.Root));
     }
 
-    private sealed class FailingSecondPartWriter(string outputFolder) : IFileWriter
+    private sealed class FailingSecondPartWriter(string outputFolder) : IFileWriterCapability
     {
         internal IOException WriteException { get; } =
             new("Test writer failed after writing part of the second file");

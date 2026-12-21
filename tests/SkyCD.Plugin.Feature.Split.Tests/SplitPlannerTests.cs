@@ -1,5 +1,5 @@
 using System;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -16,8 +16,8 @@ using SkyCD.Plugin.Feature.Split.Exceptions;
 using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
 using SkyCD.Plugin.Runtime.Managers;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
+
+using SkyCD.SDK.FileFormats.DataLoss;
 using SkyCD.TestSupport;
 using Xunit;
 
@@ -77,7 +77,7 @@ public sealed class SplitPlannerTests
             new CatalogDocument { Id = "child", ParentId = "root", Name = "Nested", Type = CatalogDocumentType.Folder },
             new CatalogDocument { Id = "leaf", ParentId = "child", Name = "Second.txt" }
         ]);
-        var formatLosses = includeFormatLoss ? LossyScopeItems() : [];
+        var formatLosses = includeFormatLoss ? LossyScopeItems() : new FileFormatDataLossCollection();
         catalog.ScopeItems = formatLosses;
         var request = Request(workspace.Root, "part #N.json", TestCatalog.JsonFormatId, maxEntries: 2);
 
@@ -94,7 +94,7 @@ public sealed class SplitPlannerTests
         {
             var warning = Assert.Single(confirmations);
             Assert.Equal(0, warning.PromotedEntryCount);
-            Assert.Equal(formatLosses, warning.FormatLosses);
+            Assert.Equal(formatLosses.CategoryCounts[FileFormatDataLossCategories.MalformedCatalogProperties], warning.FormatLosses.CategoryCounts[FileFormatDataLossCategories.MalformedCatalogProperties]);
         }
         else
         {
@@ -222,8 +222,7 @@ public sealed class SplitPlannerTests
         });
 
         Assert.NotNull(preview);
-        Assert.Contains(preview.FormatLosses, item => item.Category == FileFormatDataLossCategories.Entries &&
-            item.Name == FileFormatDataLossFields.PropertyKeyPrefix + "Note" && item.AffectedCount == 1);
+        Assert.Equal(1, preview.FormatLosses[FileFormatDataLossCategories.EntryProperties]);
         Assert.Equal(2, result.TotalEntries);
     }
 
@@ -361,10 +360,8 @@ public sealed class SplitPlannerTests
         await Assert.ThrowsAsync<OperationCanceledException>(() => new SplitPlanner(catalog, catalog.Api).SplitAsync(records,
             Request(workspace.Root, "part {n}.scd", TestCatalog.LegacyFormatId, maxEntries: 1), preview =>
             {
-                Assert.Equal(2, Assert.Single(preview.FormatLosses, item =>
-                    item.Category == FileFormatDataLossCategories.Entries &&
-                    item.Name == FileFormatDataLossFields.Status).AffectedCount);
-                Assert.All(catalog.ScopeItems, item => Assert.Contains(item, preview.FormatLosses));
+                Assert.Equal(2, preview.FormatLosses[FileFormatDataLossCategories.EntryStatuses]);
+                Assert.Equal(catalog.ScopeItems[FileFormatDataLossCategories.MalformedCatalogProperties], preview.FormatLosses[FileFormatDataLossCategories.MalformedCatalogProperties]);
                 return Task.FromResult(false);
             }));
 
@@ -591,7 +588,7 @@ public sealed class SplitPlannerTests
             preview =>
             {
                 confirmations++;
-                Assert.NotEmpty(preview.FormatLosses);
+                Assert.True(preview.FormatLosses.HasLoss);
                 return Task.FromResult(true);
             }, progress: null, cancellationToken: CancellationToken.None);
 
@@ -625,9 +622,8 @@ public sealed class SplitPlannerTests
                 return Task.FromResult(true);
             });
 
-        var warning = Assert.Single(Assert.Single(warnings).FormatLosses);
-        Assert.Equal(new FileFormatDataLossItem(FileFormatDataLossCategories.Entries,
-            FileFormatDataLossFields.ContentsState, 2, "Unscanned disc, Partial disc"), warning);
+        var warning = Assert.Single(warnings).FormatLosses;
+        Assert.Equal(2, warning[FileFormatDataLossCategories.EntryContentsStates]);
         Assert.Equal(3, result.Parts.Count);
         Assert.All(result.Parts, part =>
             Assert.Equal("NodeId,ParentId,Kind,Name,SizeBytes", File.ReadLines(part.Path).First()));
@@ -647,7 +643,7 @@ public sealed class SplitPlannerTests
             preview =>
             {
                 confirmations++;
-                Assert.Equal(catalog.ScopeItems, preview.FormatLosses);
+                Assert.Equal(catalog.ScopeItems[FileFormatDataLossCategories.MalformedCatalogProperties], preview.FormatLosses[FileFormatDataLossCategories.MalformedCatalogProperties]);
                 return Task.FromResult(true);
             }, progress: null, cancellationToken: CancellationToken.None);
 
@@ -862,8 +858,12 @@ public sealed class SplitPlannerTests
         MaxPartSizeBytes = maxBytes
     };
 
-    private static IReadOnlyList<FileFormatDataLossItem> LossyScopeItems() =>
-        [new FileFormatDataLossItem("collections", "favorites", 2, "Fav")];
+    private static FileFormatDataLossCollection LossyScopeItems()
+    {
+        var losses = new FileFormatDataLossCollection();
+        losses.Add(FileFormatDataLossCategories.MalformedCatalogProperties, 2);
+        return losses;
+    }
 
     private static TestCatalog SampleCatalog() => new(SampleEntries());
 

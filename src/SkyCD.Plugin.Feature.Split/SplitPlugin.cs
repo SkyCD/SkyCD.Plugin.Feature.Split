@@ -1,6 +1,7 @@
+using SkyCD.SDK.UI;
 using System;
-using SkyCD.SDK.Collections;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -11,10 +12,10 @@ using SkyCD.Plugin.Feature.Split.Models;
 using SkyCD.Plugin.Feature.Split.Parsing;
 using SkyCD.Plugin.Feature.Split.ViewModels;
 using SkyCD.Plugin.Feature.Split.Views;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.Menu;
+
+using SkyCD.SDK.UI.Menu;
 using SkyCD.SDK.Localization;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.FileFormats;
 using SkyCD.UI.Localization;
 using SkyCD.UI.Dialogs;
 using Avalonia;
@@ -36,10 +37,10 @@ public sealed class SplitPlugin : IMenuPluginCapability
     private readonly ITranslationService text;
     private readonly ICatalogCollection catalog;
     private readonly IFileFormatService fileFormats;
-    private readonly IHostCommandApi? hostApi;
+    private readonly IUserInterfaceService? hostApi;
 
     public SplitPlugin(ITranslationService translationProvider,
-        ICatalogCollection catalog, IFileFormatService fileFormats, IHostCommandApi? hostApi = null)
+        ICatalogCollection catalog, IFileFormatService fileFormats, IUserInterfaceService? hostApi = null)
     {
         text = translationProvider ?? throw new ArgumentNullException(nameof(translationProvider));
         this.catalog = catalog;
@@ -147,11 +148,9 @@ public sealed class SplitPlugin : IMenuPluginCapability
             paragraphs.Add(localization.Format(SplitKeys.HierarchyWarning, preview.PromotedEntryCount));
         }
 
-        if (preview.FormatLosses.Count > 0)
+        if (preview.FormatLosses.HasLoss)
         {
-            paragraphs.Add(CatalogDataLossText.HasCompatibilityAdvisory(preview.FormatLosses)
-                ? LocalizationService.Current.Format(HostTextKeys.FormatWarningIntro, preview.FormatDisplayName)
-                : localization.Format(SplitKeys.FormatLossWarning, preview.FormatDisplayName));
+            paragraphs.Add(localization.Format(SplitKeys.FormatLossWarning, preview.FormatDisplayName));
         }
 
         return (localization.Get(SplitKeys.LossWarningTitle),
