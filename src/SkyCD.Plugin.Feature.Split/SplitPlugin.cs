@@ -36,13 +36,15 @@ public sealed class SplitPlugin : IMenuPluginCapability
     private readonly ITranslationService text;
     private readonly ICatalogCollection catalog;
     private readonly IFileFormatService fileFormats;
+    private readonly IHostCommandApi? hostApi;
 
     public SplitPlugin(ITranslationService translationProvider,
-        ICatalogCollection catalog, IFileFormatService fileFormats)
+        ICatalogCollection catalog, IFileFormatService fileFormats, IHostCommandApi? hostApi = null)
     {
         text = translationProvider ?? throw new ArgumentNullException(nameof(translationProvider));
         this.catalog = catalog;
         this.fileFormats = fileFormats;
+        this.hostApi = hostApi;
         text.RegisterCatalog(Catalogs);
     }
 
@@ -55,12 +57,12 @@ public sealed class SplitPlugin : IMenuPluginCapability
 
 
     /// <inheritdoc />
-    public IReadOnlyCollection<MenuContribution> MenuContributions =>
+    public IReadOnlyCollection<IPositionedMenuItem> MenuContributions =>
     [
-        new(SplitCommandId, text.Get(SplitKeys.MenuTitle), FileMenuLocation,
-            FileMenuOrder, RequiresWritableFormat: true)
+        new PluginMenuItem(SplitCommandId, text.Get(SplitKeys.MenuTitle), FileMenuLocation, FileMenuOrder)
         {
-            CanExecute = static context => context.HasCatalogEntries
+            Enabled = (active, _) => Task.FromResult(fileFormats.DefaultWritingFormatId is not null && active.Items.Any()),
+            Run = (active, _, token) => ExecuteAsync(active, token)
         }
     ];
 
@@ -69,28 +71,20 @@ public sealed class SplitPlugin : IMenuPluginCapability
         new(typeof(SplitPlugin).Assembly, "SkyCD.Plugin.Feature.Split.Translations.");
 
     /// <inheritdoc />
-    public async Task ExecuteMenuCommandAsync(string commandId, MenuCommandContext context,
-        CancellationToken cancellationToken = default)
+    private async Task ExecuteAsync(ICatalog activeCatalog, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        if (!string.Equals(commandId, SplitCommandId, StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-
         var sourcePath = fileFormats.CurrentCatalogFilePath;
-        using var repository = catalog.Active;
-        IReadOnlyList<CatalogItem> entries = await repository.Items.GetAll(cancellationToken)
+        IReadOnlyList<CatalogItem> entries = await activeCatalog.Items.GetAll(cancellationToken)
             .ToArrayAsync(cancellationToken).ConfigureAwait(false);
         if (entries.Count == 0 && sourcePath is null)
         {
-            await NotifyAsync(context, text.Get(SplitKeys.NoOpenCatalog), cancellationToken);
+            await NotifyAsync(text.Get(SplitKeys.NoOpenCatalog), cancellationToken);
             return;
         }
 
         if (entries.Count == 0)
         {
-            await NotifyAsync(context, text.Get(SplitKeys.NoEntries),
+            await NotifyAsync(text.Get(SplitKeys.NoEntries),
                 cancellationToken);
             return;
         }
@@ -104,7 +98,7 @@ public sealed class SplitPlugin : IMenuPluginCapability
             .ToArray();
         if (formats.Length == 0)
         {
-            await NotifyAsync(context, text.Get(SplitKeys.NoWritableFormat),
+            await NotifyAsync(text.Get(SplitKeys.NoWritableFormat),
                 cancellationToken);
             return;
         }
@@ -165,7 +159,7 @@ public sealed class SplitPlugin : IMenuPluginCapability
             CatalogDataLossText.BuildLines(preview.FormatLosses));
     }
 
-    private static Task NotifyAsync(MenuCommandContext context, string message,
+    private Task NotifyAsync(string message,
         CancellationToken cancellationToken) =>
-        context.HostApi?.NotifyAsync(message, cancellationToken) ?? Task.CompletedTask;
+        hostApi?.NotifyAsync(message, cancellationToken) ?? Task.CompletedTask;
 }

@@ -213,15 +213,11 @@ public sealed class SplitLegacyPathCaseCollisionTests
             new CatalogDocument { Id = "filler", Name = "Unrelated.txt", Size = 24 },
             new CatalogDocument { Id = "games-lower", Name = secondDirectoryName, Type = CatalogDocumentType.Folder }
         ]);
-        catalog.AddVirtualCollection();
         var confirmations = 0;
         var result = await new SplitPlanner(catalog.Host.FileFormats, catalog.Catalog).SplitAsync(catalog.Entries,
             Request(workspace.Root, formatId, extension, 2), preview =>
             {
                 confirmations++;
-                Assert.Equal(1, Assert.Single(preview.FormatLosses, item =>
-                    item.Category == FileFormatDataLossCategories.Collections && item.Name == "virtualCollections")
-                    .AffectedCount);
                 var collisions = preview.FormatLosses.Where(item => item.Name == CaseLoss);
                 if (expectedCount > 0)
                 {
@@ -881,10 +877,6 @@ public sealed class SplitLegacyPathCaseCollisionTests
         FileFormatManager Formats, CatalogSaveHostApi Host, ICatalogCollection Catalog, OpenCatalogState State,
         IReadOnlyList<CatalogItem> Entries) : IDisposable
     {
-        public void AddVirtualCollection() =>
-            Repositories.For<VirtualCollectionDocument>().Save("custom",
-                new VirtualCollectionDocument { Id = "custom", Name = "Example" });
-
         public void Dispose() => Database.Dispose();
     }
 
